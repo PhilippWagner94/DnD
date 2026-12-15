@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+app/test-results/
+app/scripts/screenshots/
+
+# Private Daten nie committen
+*.xlsx
+*.dnd.json
+app/dist-smoke/
