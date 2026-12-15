@@ -67,7 +67,7 @@ Rechnung: `Gesamt = Volk-Basis + Klassen-Basis + selbst verteilte Skillpunkte + 
 
 **Meshy-Prompt (Stilvorgabe, immer vorne einfügen):**
 ```
-2D fantasy RPG character portrait, stylized hand-painted look, clean bold outline, soft cel shading, front-facing bust shot (head and shoulders), centered, neutral plain light-grey background, consistent proportions and lighting across the whole set, no text, no frame, no watermark, square format
+2D fantasy RPG full-body character illustration, stylized hand-painted look, clean bold outline, soft cel shading, full body, standing in a relaxed neutral pose, front-facing, entire figure from head to feet visible, centered, neutral plain light-grey background, consistent proportions and lighting across the whole set, no text, no frame, no watermark, square format
 ```
 **Zeile pro Figur (hinten anhängen):**
 ```
