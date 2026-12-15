@@ -21,22 +21,33 @@ Kennzeichnung: **[Excel]** = aus eurer Liste dnd_2024 übernommen · **[Idee]** 
 ## 3. Charaktererstellung
 Reihenfolge: **Volk → Geschlecht → Klasse → Skillpunkte verteilen → Name → fertig**.
 
-### 3.1 Völker (Start ca. 8, Ausbau später auf ca. 20; je männlich/weiblich)
-Vorschlag als Startliste, jeweils mit eigenem Stat-Bonus und einer Besonderheit:
-- Menschen: Mensch, Nordmensch, Wüstenmensch **[Idee]**
-- Elfen: Waldelf, Hochelf, Dunkelelf **[Idee]**
-- Zwerge: Bergzwerg, Erdzwerg **[Idee]**
-- Tiermenschen (2–3 Varianten): Wolfsmensch, Katzenmensch, Fuchsmensch, Echsenmensch **[Idee]**
-- Dämonen/Untote: Dämon, Halbdämon, Untoter, Skelett, Geist **[Idee]**
-- Sonstige: Halbling, Ork, Goblin, Drachenblütiger, Meerwesen **[Idee]**
-- Eure Excel kennt bereits „Räuber“ als Volk-Eintrag – gern als Gegnervolk behalten, nicht spielbar.
+### 3.1 Völker (Startauswahl: 8, je männlich/weiblich; Ausbau später auf ca. 20)
+Werte sind Vorschläge (Stat-Namen aus Abschnitt 16) und stehen später in `data/voelker.ts`.
+| Volk | Bonus | Resistenz / Schwäche | Besonderheit |
+|---|---|---|---|
+| Mensch | +1 Charisma, +1 frei | – | lernt schneller (+10 % EP) |
+| Elf | +2 Geschick, +1 Wahrnehmung, −1 Ausdauer | Pflanzen | sieht im Dunkeln |
+| Zwerg | +2 Ausdauer, +1 Stärke, −1 Initiative | Feuer, Schlag | Rüstung +1 |
+| Wolfsmensch | +2 Wahrnehmung, +1 Stärke | Wasser (Kälte) | Witterung: spürt versteckte Gegner |
+| Katzenmensch | +2 Geschick, +1 Initiative, −1 Ausdauer | – | Sturz ohne Schaden, schleicht leise |
+| Dämon | +2 Intelligenz, +1 Stärke, −1 Charisma | Feuer, Dunkelheit / Schwäche Licht | kann einmal pro Kampf Furcht auslösen |
+| Untoter | +2 Ausdauer, +1 Intelligenz, −1 Charisma | Dunkelheit, Stich, Gift / Schwäche Licht | braucht keine Rast |
+| Ork | +2 Stärke, +1 Ausdauer, −1 Intelligenz | Schlag | Wutanfall: einmal pro Kampf +Schaden |
+Warum diese acht: Sie decken die Wünsche ab (Mensch, Elf, Zwerg, zwei Tiermenschen, Dämon, Untoter), jede Richtung hat eigene Stärken, und Tiermenschen, Dämon und Untoter haben genug Eigenheiten für getrennte Bilder. Weitere Kandidaten für später: Halbling, Echsenmensch, Hochelf/Dunkelelf, Meerwesen, Drachenblütiger, Fuchsmensch.
+„Räuber“ aus der Excel bleibt Gegnervolk (nicht spielbar).
 
-Je Volk: Grundwerte-Bonus, **Resistenzen** (z. B. Zwerg Feuer, Dunkelelf Dunkelheit, Meerwesen Wasser) **[Excel]** und eine kleine Fähigkeit (z. B. Untoter: Gift wirkt nicht, Licht schadet doppelt).
-
-### 3.2 Klassen
-- Aus der Excel: **Kämpfer, Range (Bogenschütze), Mage**.
-- Ziel: 6–8 Klassen zum Start. Ideen **[Idee]**: Heiler/Priester (Glauben), Schurke (Stich, „unbemerkt doppelt“), Barde (Charisma, bufft Gruppe), Paladin, Druide (Pflanzen), Beschwörer/Nekromant, Mönch.
-- Je Klasse: eigene Startwerte, erlaubte Waffenarten, Klassen-Skills pro Level.
+### 3.2 Klassen (Startauswahl: 7)
+| Klasse | Rolle | Haupt-Stat | Waffen | Klassenfarbe (Bild) |
+|---|---|---|---|---|
+| Krieger | Frontkämpfer, hält aus | Stärke / Ausdauer | Schwert, Axt, Hammer, Schilde | rot |
+| Magier | Schaden, Elemente | Intelligenz | Stab, Buch | violett |
+| Bogenschütze | Fernkampf, Spähen | Geschick / Wahrnehmung | Bogen, Armbrust, Schleuder | grün |
+| Heiler | Heilung, Wiederbeleben | Glauben | Stab, Buch, leichte Rüstung | weiß/gold |
+| Schurke | Überraschungsangriff (Stich doppelt), Fallen, Schlösser | Geschick / Initiative | Dolch, Pistole | dunkelgrau |
+| Barde | Buffs, Reden, Rätsel helfen | Charisma | Dolch, Instrument | orange |
+| Beschwörer | ruft Verbündete/Fallen, Umgebung | Intelligenz / Glauben | Stab, Buch | blaugrün |
+Warum diese sieben: Sie bilden alle Aufgaben im Kampf ab (Tank, Fernkampf, Magie, Heilung, Burst, Unterstützung, Kontrolle), und der Heiler macht die Wiederbelebung im Kampf möglich. Weitere Kandidaten: Paladin, Druide, Mönch, Nekromant.
+Je Klasse: Startwerte, erlaubte Waffenarten, 1 Klassen-Skill pro Level.
 
 ### 3.3 Stats (Excel war nur ein Test, Werte siehe Abschnitt 16)
 Leben, Ausdauer, Stärke, Charisma, Geschick, Verteidigung, Intelligenz, Glauben, Mana, dazu Erschöpfung.
@@ -45,13 +56,28 @@ Rechnung: `Gesamt = Volk-Basis + Klassen-Basis + selbst verteilte Skillpunkte + 
 - Skillpunkte: z. B. 10 frei verteilbar bei Start, danach pro Level.
 - **[Frage]** Max-Wert pro Stat bei Start (damit niemand alles in einen Wert steckt)?
 
-### 3.4 Icons / Bilder
-- Pro Volk × Geschlecht × Klasse ein kleines Icon. Das wären 20 × 2 × 8 = 320 Kombinationen, daher:
-  - Stufe 1 (günstig): Icon = Emoji/SVG-Symbol für Volk + Klassen-Symbol als kleines Abzeichen darüber.
-  - Stufe 2: Pro Volk/Geschlecht ein Porträt (40 Bilder) über **Meshy** (Bild-/3D-Erzeugung), Klasse nur als Rahmen/Abzeichen.
-  - Stufe 3 (optional): 3D-Figuren mit Meshy für die Kampfkarte.
-- Bilder als Dateien ins Repo (`public/icons/`), nicht in die Sync-Daten.
-- **[Frage]** Soll das Icon auch die Spielfigur auf der Karte sein? (Empfehlung: ja, runde Token mit Farbring pro Spieler.)
+### 3.4 Icons / Bilder (mit Meshy, 2D reicht)
+- 8 Völker × 2 Geschlechter = 16 Porträts als Start. Die Klasse wird als **Farbring/Abzeichen** (Klassenfarbe) über das Porträt gelegt, nicht als eigenes Bild. Das spart Guthaben (statt 8 × 2 × 7 = 112 Bildern).
+- Optional später: eigene Porträts je Klasse für die Hauptkombinationen.
+- Gegner als eigene Bildserie (Räuber, Schwertrobbe, Yeti …) im gleichen Stil, aber dunklerer Farbton.
+- Karten-Token: dasselbe Bild verkleinert im runden Rahmen mit Spielerfarbe, bei Bedarf eigenes Token-Bild.
+- Dateinamen: `volk_geschlecht_klasse.png`, z. B. `elf_w_bogen.png` (oder `elf_w.png` für das Basis-Porträt). Die App ordnet sie automatisch zu.
+- Bilder liegen im Repo unter `public/icons/`, nicht in den Sync-Daten.
+- Ein Bild zuerst testen, Seed/Stil festhalten (falls Meshy es anbietet), dann den Rest erzeugen. Bei knappem Guthaben erst die Basis-Porträts, Klassenbilder später.
+
+**Meshy-Prompt (Stilvorgabe, immer vorne einfügen):**
+```
+2D fantasy RPG character portrait, stylized hand-painted look, clean bold outline, soft cel shading, front-facing bust shot (head and shoulders), centered, neutral plain light-grey background, consistent proportions and lighting across the whole set, no text, no frame, no watermark, square format
+```
+**Zeile pro Figur (hinten anhängen):**
+```
+Volk: {VOLK}, {male/female}. Class: {KLASSE} with {WAFFE/AUSRÜSTUNG}. Main colour: {FARBE}. Feature: {z. B. pointed ears, horns, fur, pale skin}.
+```
+**Gegner:**
+```
+Enemy version: menacing expression, slightly darker palette, same style as the heroes. Creature: {Yeti, Schwertrobbe, Räuber mit Armbrust ...}.
+```
+Beispiele: *forest elf, female, archer with a longbow and leather hood, green, long pointed ears* · *mountain dwarf, male, warrior with steel shield and hammer, iron grey and red, thick braided beard* · *undead, male, mage with staff and torn robes, dark purple, glowing eyes*.
 
 ## 4. Die drei Spieler-Tabs (Handy)
 | Tab | Inhalt |
