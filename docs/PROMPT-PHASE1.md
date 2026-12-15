@@ -36,8 +36,10 @@ Du baust Phase 1 einer privaten DnD-PWA für mich (Philipp, Spielleitung) und 3�
 8. **Backup**: Export/Import der lokalen Daten als JSON mit Formatkennung und Version, `persistenterSpeicher()` gleich einbauen.
 9. **Tests und Prüfung**: `npm test` grün, `npm run build` grün, Smoke-Test mit Playwright (Rollenwahl → Spielleiter-Rückfrage → Missionsauswahl). Danach auf `deploy.yml` achten, damit Pages gebaut wird.
 
+10. **Testmodus (Gerüst)**: Siehe `docs/KONZEPT.md` Abschnitt 24. In Phase 1 nur das Fundament: Schalter „Testmodus“ im Spielleiter-Bereich (aus als Standard); im Geräte-Zustand die Felder `aktiveRolle` (Spielleitung oder Spieler-ID) und `testmodus`; Datenmodell `Charakter` mit `istTest: boolean` und `gesteuertVon?`; eine Umschalter-Leiste in der Kopfzeile („Du spielst als …“), die bei aktivem Testmodus die Rolle wechselt (mit Dummy-Platzhaltern „Testspieler 1–3“, die einfach Namen tragen). Reine Funktionen in `lib/` (z. B. `rolle.ts` mit Regeln: nur im Testmodus darf die Spielleitung andere steuern) mit Tests. „Testdaten löschen“-Knopf als Platzhalter. Die volle Bedienung (Charaktere, Würfel, Kampf als Testspieler) kommt in späteren Phasen.
+
 ## Nicht in Phase 1
-Charaktererstellung, Würfel, Karte, Kampf, EP, NPC. Das kommt in den Phasen 2–8 (`docs/KONZEPT.md`, Abschnitt 14). Baue aber die Datenmodelle so, dass sie dazu passen (Charakter-ID, Mission-ID, Würfel-Log).
+Charaktererstellung, Würfel, Karte, Kampf, EP, NPC und die volle Testmodus-Bedienung. Das kommt in den Phasen 2–8 (`docs/KONZEPT.md`, Abschnitt 14). Baue aber die Datenmodelle so, dass sie dazu passen (Charakter-ID, Mission-ID, Würfel-Log).
 
 ## Arbeitsweise
 - Erst kurz den Plan mit den geplanten Dateien nennen, dann umsetzen. Kleine Commits (z. B. „Phase 1: Gerüst“, „Phase 1: Rollenwahl“, „Phase 1: Sync“).

@@ -186,7 +186,7 @@ Jede Szene hat einen Typ, den die Spielleitung wählt:
 - Datenschutz: nur Spiele-Daten, kein Problem für den Sync. Token mit Contents-Rechte nur auf `Apps_privat`.
 
 ## 14. Umsetzung in Phasen (Vorschlag)
-1. **Gerüst + Rollenwahl** + Sync-Grundlage (Token, Ordner `dnd/`).
+1. **Gerüst + Rollenwahl** + Sync-Grundlage (Token, Ordner `dnd/`) + Datenmodell für Testmodus (Abschnitt 24).
 2. **Charaktererstellung** (Völker, Klassen, Stats, Skillpunkte, Icons Stufe 1) + Charakter-Tab + Gruppen-Tab.
 3. **Würfel** (W20/W6, Anzeige für alle).
 4. **Spielfeld Erkundung** + Szenen-Steuerung durch die Spielleitung + Beispielabenteuer.
@@ -262,6 +262,19 @@ Jede Szene hat einen Typ, den die Spielleitung wählt:
 4. Neue Charaktere in späteren Missionen starten auf Gruppenschnitt.
 5. Karten: Kachel-Generator zuerst, Meshy später.
 6. **Mission 1 = die bisherige „Mission 2“ (Sudeki)** und zugleich Testmission. Alle weiteren bauen darauf auf. Story darf abgewandelt und erweitert werden.
+
+## 24. Testmodus: allein als Spielleitung spielen
+Ziel: Du kannst die App und jede Mission allein testen, ohne dass vier Freunde dabei sind.
+- **Testmodus-Schalter** im Spielleiter-Bereich (standardmäßig aus). Im echten Spiel kann die Spielleitung niemanden übernehmen.
+- **Testspieler anlegen**: Beliebig viele Dummy-Charaktere (mit „Test“-Kennzeichen), mit voller Erstellung oder per Schnellanlage (Zufallsvolk, Zufallsklasse, Standardwerte), alle auf deinem Gerät.
+- **Umschalter in der Kopfzeile**: „Du spielst als: Spielleitung / Testspieler 1 / Testspieler 2 …“. Ein Tipp wechselt die Sicht (Charakter, Gruppe, Spielfeld, Würfel) auf diese Figur. Die Spielleiter-Sicht bleibt erreichbar.
+- **Echte Spieler übernehmen** (nur im Testmodus, nur wenn der Spieler nicht gerade selbst am Zug ist oder zustimmt): Die Spielleitung kann den Charakter eines echten Spielers steuern, z. B. bei Verbindungsproblemen oder wenn jemand fehlt. Im Protokoll steht „gesteuert von Spielleitung“.
+- **Automatische Zugfolge im Kampf**: Wenn ein Testspieler dran ist, schaltet die App auf ihn um (Option an/aus), damit man nicht dauernd manuell wechselt.
+- **Würfeln als Testspieler**: Würfe erscheinen wie sonst bei allen, aber mit dem Zusatz „(Test)“. Optional ein „Würfel festlegen“-Knopf (nur im Testmodus), um gezielt Erfolg/Misserfolg, Patzer oder Kritisch zu prüfen.
+- **Auto-Zug (optional, später)**: Ein Testspieler führt einen einfachen Zug selbst aus (auf nächsten Gegner zulaufen und angreifen), damit man Kämpfe schnell durchspielen kann.
+- **Trennung von echten Daten**: Testcharaktere und Testmissionsstände sind markiert (`istTest: true`) und können mit einem Knopf („Testdaten löschen“) komplett entfernt werden. Sie zählen nicht für Level/EP echter Charaktere und werden nicht im Gruppen-Tab echter Spieler angezeigt, solange der Testmodus aus ist.
+- **Gerätemodell**: Das Gerät speichert „aktive Rolle“ (Spielleitung oder Spieler-ID). Der Sync schreibt Änderungen immer mit der ID der gesteuerten Figur.
+- **Umsetzung**: Datenmodell und Umschalter-Gerüst schon in Phase 1 vorsehen, die Bedienung wächst mit den Phasen 2 (Charaktere), 3 (Würfel) und 5 (Kampf).
 
 ## 23. Nächster Schritt
 Phase 1 aus Abschnitt 14: Gerüst, Rollenwahl, Sync mit Token-Test, Missionsauswahl mit Mission 1.
