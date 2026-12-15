@@ -1,0 +1,633 @@
+/* Dunkles Fantasy-Thema: Pergament-Schrift auf dunklem Holz, Gold nur für die wichtigste Aktion. */
+:root {
+  --bg: #15110d;
+  --card: #221a13;
+  --card-2: #2c2219;
+  --text: #f1e6d2;
+  --muted: #b3a38a;
+  --line: #3a2e22;
+  --primary: #d9a441;
+  --primary-text: #1c1408;
+  --primary-soft: #3a2c14;
+  --kopf: #2a1f16;
+  --danger: #e0644f;
+  --ok: #8fc27a;
+  --warn: #e6b04c;
+  --warn-soft: #3a2f1a;
+  --radius: 14px;
+  --nav-h: 62px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  color: var(--primary);
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+}
+
+.app {
+  min-height: 100vh;
+  padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+}
+
+/* ---------- Kopfzeile ---------- */
+.kopf {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--kopf);
+  border-bottom: 1px solid var(--line);
+}
+.header {
+  color: var(--text);
+  padding: calc(var(--safe-top) + 10px) 14px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(var(--safe-top) + 54px);
+}
+.header h1 {
+  font-size: 21px;
+  margin: 0;
+  flex: 1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header button,
+.header a {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 16px;
+  padding: 10px 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* Umschalter „Du spielst als …“ */
+.rollenleiste {
+  padding: 0 10px 10px;
+}
+.rollenleiste .label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 4px 6px;
+}
+.rollenleiste .rollen {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rollenleiste button {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 15px;
+}
+.rollenleiste button.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.content {
+  padding: 14px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ---------- Bausteine aus ui.tsx ---------- */
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 22px 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+.card p {
+  margin: 6px 0;
+}
+.card.warn {
+  background: var(--warn-soft);
+  border-color: #5a4622;
+}
+.card.soft {
+  background: transparent;
+  border-style: dashed;
+}
+.list {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+}
+.row:last-child {
+  border-bottom: none;
+}
+.row .main {
+  flex: 1;
+  min-width: 0;
+}
+.row .title {
+  font-weight: 550;
+}
+.row .sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+.row .right {
+  color: var(--muted);
+  font-size: 15px;
+  text-align: right;
+}
+.row .chev {
+  color: var(--muted);
+  font-size: 22px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn.secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line);
+}
+.btn.danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.btn.small {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+.btn.block {
+  display: flex;
+  width: 100%;
+  margin: 10px 0;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.knopfreihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.knopfreihe .btn {
+  flex: 1;
+}
+.field {
+  display: block;
+  margin: 8px 0 12px;
+}
+.field span {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* iOS zoomt sonst beim Tippen */
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 550;
+}
+.check input {
+  width: 26px;
+  height: 26px;
+  accent-color: var(--primary);
+}
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.chip.gray {
+  background: var(--card-2);
+  color: var(--muted);
+}
+.chip.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.chip.red {
+  background: #3d1a14;
+  color: var(--danger);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+}
+.chip-btn.on {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 32px 16px;
+}
+.muted {
+  color: var(--muted);
+  font-size: 15px;
+}
+.oktext {
+  color: var(--ok);
+}
+.fehlertext {
+  color: var(--danger);
+}
+.version {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 24px;
+}
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--card);
+  border-radius: 18px 18px 0 0;
+  padding: 10px 16px calc(var(--safe-bottom) + 16px);
+}
+.sheet .grab {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+  margin: 4px auto 10px;
+}
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
+  z-index: 60;
+  background: var(--text);
+  color: var(--bg);
+  padding: 12px 16px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 550;
+}
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+
+/* ---------- Untere Navigation ---------- */
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  background: var(--kopf);
+  border-top: 1px solid var(--line);
+  padding-bottom: var(--safe-bottom);
+}
+.nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: var(--nav-h);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+  gap: 2px;
+}
+.nav a .ico {
+  font-size: 22px;
+  filter: grayscale(0.6);
+}
+.nav a.active {
+  color: var(--primary);
+}
+.nav a.active .ico {
+  filter: none;
+}
+
+/* ---------- Startbildschirm ---------- */
+.start {
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 40px) 20px calc(var(--safe-bottom) + 24px);
+}
+.start .wappen {
+  font-size: 56px;
+  text-align: center;
+}
+.start h1 {
+  text-align: center;
+  font-size: 40px;
+  margin: 4px 0 0;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+.start .untertitel {
+  text-align: center;
+  color: var(--muted);
+  margin: 0 0 28px;
+}
+.start .frage {
+  font-family: var(--serif);
+  font-size: 20px;
+  margin: 20px 0 10px;
+}
+.rollenkarte {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 84px;
+  margin-bottom: 12px;
+  padding: 16px;
+  text-align: left;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.rollenkarte:active {
+  border-color: var(--primary);
+}
+.rollenkarte .ico {
+  font-size: 34px;
+}
+.rollenkarte b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 21px;
+}
+.rollenkarte small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.rollenkarte small.warnung {
+  color: var(--warn);
+}
+
+/* PIN */
+.pin-titel {
+  font-weight: 600;
+}
+.pin-eingabe {
+  width: 100%;
+  min-height: 56px;
+  font-size: 28px !important;
+  letter-spacing: 0.4em;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- Missionen ---------- */
+.eyebrow {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--primary);
+}
+.missionstitel {
+  font-size: 28px !important;
+}
+.warten {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+.puls {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: puls 1.6s ease-in-out infinite;
+}
+@keyframes puls {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+.szenen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.szene {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 14px;
+}
+.szene summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  cursor: pointer;
+  list-style: none;
+}
+.szene summary::-webkit-details-marker {
+  display: none;
+}
+.szene .nr {
+  width: 26px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.szene .titel {
+  flex: 1;
+  font-weight: 550;
+}
+.szene .vorlesen {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.55;
+  border-left: 3px solid var(--primary);
+  padding-left: 12px;
+}
+.szene ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+.szene .probe,
+.szene .belohnung {
+  margin: 6px 0;
+}
+.szene .geheim {
+  background: var(--card-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.szene[open] {
+  padding-bottom: 12px;
+}
+
+.figur {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #cfcac2;
+  border: 2px solid var(--line);
+}
+.figur img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Ganzkörperbild: Kopf und Oberkörper zeigen */
+  object-position: 50% 12%;
+  transform: scale(2.2);
+  transform-origin: 50% 10%;
+}
+
+.geraete {
+  padding-left: 18px;
+  margin: 8px 0 0;
+}
