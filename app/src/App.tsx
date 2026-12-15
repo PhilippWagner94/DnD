@@ -1,0 +1,80 @@
+import { useEffect } from 'react';
+import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { RollenLeiste } from './components/RollenLeiste';
+import { KopfzeilenZusatz } from './components/ui';
+import EinstellungenPage from './features/einstellungen/EinstellungenPage';
+import LeitungPage from './features/leitung/LeitungPage';
+import MissionenPage from './features/missionen/MissionenPage';
+import MissionPage from './features/missionen/MissionPage';
+import CharakterPage from './features/spieler/CharakterPage';
+import GruppePage from './features/spieler/GruppePage';
+import SpielfeldPage from './features/spieler/SpielfeldPage';
+import PinSperre from './features/start/PinSperre';
+import Rollenwahl from './features/start/Rollenwahl';
+import { useStand } from './store/store';
+import { starteAbfrage, tageBisAblauf, useSync } from './store/sync';
+
+interface Tab {
+  to: string;
+  ico: string;
+  label: string;
+  end?: boolean;
+}
+
+const TABS_SPIELLEITUNG: Tab[] = [
+  { to: '/', ico: '📜', label: 'Missionen', end: true },
+  { to: '/leitung', ico: '👑', label: 'Leitung' },
+  { to: '/gruppe', ico: '👥', label: 'Gruppe' },
+  { to: '/mehr', ico: '⚙️', label: 'Mehr' },
+];
+
+const TABS_SPIELER: Tab[] = [
+  { to: '/', ico: '📜', label: 'Missionen', end: true },
+  { to: '/charakter', ico: '🛡️', label: 'Charakter' },
+  { to: '/gruppe', ico: '👥', label: 'Gruppe' },
+  { to: '/spielfeld', ico: '🗺️', label: 'Spielfeld' },
+  { to: '/mehr', ico: '⚙️', label: 'Mehr' },
+];
+
+export default function App() {
+  const { geraet, entsperrt, token, syncInfo } = useStand();
+  const sync = useSync();
+  // Hooks vor jedem frühen return
+  useEffect(() => {
+    starteAbfrage();
+  }, []);
+
+  if (!geraet.rolle) return <Rollenwahl />;
+  if (geraet.rolle === 'spielleitung' && !entsperrt) return geraet.pinHash ? <PinSperre /> : <Rollenwahl />;
+
+  const tabs = geraet.aktiveRolle.art === 'spielleitung' ? TABS_SPIELLEITUNG : TABS_SPIELER;
+  const tage = tageBisAblauf(syncInfo.tokenAblauf);
+  const warnung = sync.status === 'fehler' || (token && tage !== undefined && tage <= 14);
+
+  return (
+    <HashRouter>
+      <KopfzeilenZusatz.Provider value={<RollenLeiste />}>
+        <div className="app">
+          <Routes>
+            <Route path="/" element={<MissionenPage />} />
+            <Route path="/mission/:id" element={<MissionPage />} />
+            <Route path="/charakter" element={<CharakterPage />} />
+            <Route path="/gruppe" element={<GruppePage />} />
+            <Route path="/spielfeld" element={<SpielfeldPage />} />
+            <Route path="/leitung" element={geraet.rolle === 'spielleitung' ? <LeitungPage /> : <MissionenPage />} />
+            <Route path="/mehr" element={<EinstellungenPage />} />
+            <Route path="*" element={<MissionenPage />} />
+          </Routes>
+          <nav className="nav">
+            {tabs.map((t) => (
+              <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+                <span className="ico">{t.to === '/mehr' && warnung ? '⚠️' : t.ico}</span>
+                {t.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </KopfzeilenZusatz.Provider>
+    </HashRouter>
+  );
+}
