@@ -396,8 +396,9 @@ try {
     if ((await page.locator('[data-test=feld-gruen]').count()) < 10) throw new Error('Grüne Felder fehlen');
     await page.screenshot({ path: SCREENS + '21-kampf-spieler.png', fullPage: true });
     ok('Spieler sieht den Kampf und „Du bist dran“ mit grünen Feldern');
-    await page.click('[data-test="token-g-raeuber_nahkampf-1"]');
-    await page.click('[data-test=angreifen]');
+    await page.click('[data-test=modus-angreifen]');
+    await sichtbar(page, '[data-test=modus-hinweis] >> text=Räuber 1');
+    await page.click('[data-test="ziel-g-raeuber_nahkampf-1"]');
     await sichtbar(page, '[data-test=kampf-verlauf] >> text=/trifft|verfehlt/');
     await page.click('[data-test=zug-beenden]');
     await sichtbar(page, '[data-test=kampf-kopf] >> text=Am Zug: Räuber 1');
