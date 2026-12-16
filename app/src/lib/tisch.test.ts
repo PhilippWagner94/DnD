@@ -48,3 +48,16 @@ describe('missionSetzen', () => {
     expect(t.istTest).toBe(true);
   });
 });
+
+describe('WLAN-Modus', () => {
+  it('nur die Spielleitung schaltet ihn, doppelt wird nicht geschrieben', async () => {
+    const { lanSetzen } = await import('./tisch');
+    const t = { format: 'dnd-tisch' as const, version: 1 as const, spielleitung: { geraetId: 'sl', name: 'P', seit: 'x' }, geaendert: 'x' };
+    expect(lanSetzen(t, 'andere', true)).toBeNull();
+    const an = lanSetzen(t, 'sl', true)!;
+    expect(an.lan?.hostId).toBe('sl');
+    expect(lanSetzen(an, 'sl', true)).toBeNull();
+    expect(lanSetzen(an, 'sl', false)!.lan).toBeUndefined();
+    expect(lanSetzen(t, 'sl', false)).toBeNull();
+  });
+});

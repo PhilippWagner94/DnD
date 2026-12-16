@@ -135,3 +135,45 @@ export async function wuerfeAbfragen(c: GitHubClient, geraetId: string): Promise
 export function einblendungWeiter() {
   setze({ warteschlange: zustand.warteschlange.slice(1) });
 }
+
+// ---------- WLAN-Modus ----------
+
+export function holeWuerfe(): WuerfeZustand {
+  return zustand;
+}
+
+export function abonniereWuerfe(h: () => void) {
+  hoerer.add(h);
+  return () => hoerer.delete(h);
+}
+
+export function offeneWurfListe(): Wurf[] {
+  return offen;
+}
+
+/** Der Host hat die Würfe übernommen. */
+export function wuerfeBestaetigt(ids: string[]) {
+  const weg = new Set(ids);
+  if (!offen.some((w) => weg.has(w.id))) return;
+  offen = offen.filter((w) => !weg.has(w.id));
+  schreib(KEY_OFFEN, offen);
+}
+
+/** Würfe über WLAN empfangen. Der Host merkt sich neue Würfe zum Hochladen. */
+export function wuerfeEmpfangen(missionId: string, liste: Wurf[], opt: { alsHost: boolean; geraetId: string }) {
+  if (opt.alsHost) {
+    const bekannt = new Set([...offen, ...zustand.log].map((w) => w.id));
+    const neu = liste.filter((w) => !bekannt.has(w.id) && !w.verdeckt);
+    if (neu.length) {
+      offen = [...offen, ...neu];
+      schreib(KEY_OFFEN, offen);
+    }
+  }
+  if (missionId !== zustand.missionId) return;
+  const log = wuerfeZusammenfuehren(zustand.log, liste);
+  if (log.length === zustand.log.length) return;
+  const neu = geladen ? neueFremdeWuerfe(log, gesehen, opt.geraetId) : [];
+  for (const w of log) gesehen.add(w.id);
+  geladen = true;
+  setze({ log, warteschlange: [...zustand.warteschlange, ...neu].slice(-5) });
+}

@@ -4,6 +4,7 @@ import { backupDateiname, BackupFehler } from '../../lib/backup';
 import { erstelleClient, REPO, SyncFehler, type VerbindungsDatei } from '../../lib/githubSync';
 import { rolleZuruecksetzen } from '../../lib/rolle';
 import { limitHinweis } from '../../lib/takt';
+import { useLan } from '../../store/lan';
 import { exportieren, importieren, setzeGeraet, setzeSyncInfo, setzeToken, useStand } from '../../store/store';
 import { spielleitungAbmelden, syncTesten, tageBisAblauf, tokenGeaendert, useSync } from '../../store/sync';
 
@@ -17,6 +18,7 @@ function zeit(iso?: string) {
 export default function EinstellungenPage() {
   const { geraet, token, syncInfo } = useStand();
   const sync = useSync();
+  const lan = useLan();
   const [toast, zeige] = useToast();
   const [eingabe, setEingabe] = useState(token);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
@@ -107,6 +109,19 @@ export default function EinstellungenPage() {
           sub={sync.meldung}
         />
         <Row title="Letzter Abgleich" right={zeit(syncInfo.letzterAbgleich)} />
+        {lan.rolle !== 'aus' ? (
+          <Row
+            title="WLAN-Modus"
+            right={
+              <Chip kind={lan.status === 'verbunden' ? undefined : 'gray'}>
+                <span data-test="wlan-status">
+                  {lan.rolle === 'host' ? `Host · ${lan.verbunden.length} verbunden` : lan.status === 'verbunden' ? 'mit Spielleitung verbunden' : lan.status === 'verbinde' ? 'verbinde …' : 'über GitHub'}
+                </span>
+              </Chip>
+            }
+            sub={lan.meldung}
+          />
+        ) : null}
         {sync.limit ? <Row title="GitHub-Kontingent" right={`${sync.limit.rest} Abfragen übrig`} /> : null}
         {tage !== undefined ? <Row title="Token gültig" right={tage < 0 ? 'abgelaufen' : `noch ${tage} Tage`} /> : null}
       </List>

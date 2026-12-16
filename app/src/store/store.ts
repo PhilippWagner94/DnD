@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { alsBackup, leseBackup, type BackupDatei } from '../lib/backup';
-import { wirdHochgeladen } from '../lib/charaktere';
+import { fernUebernehmen, wirdHochgeladen } from '../lib/charaktere';
 import { neuesGeraet } from '../lib/rolle';
 import { LEER, type Charakter, type Daten, type Geraet } from '../lib/typen';
 
@@ -124,6 +124,24 @@ export function offeneUploads(): string[] {
 export function uploadErledigt(id: string) {
   offen = offen.filter((x) => x !== id);
   schreib(KEY_OFFEN, offen);
+}
+
+/** Host im WLAN-Modus: fremden Charakter zum Hochladen vormerken. */
+export function uploadVormerken(id: string) {
+  if (offen.includes(id)) return;
+  offen = [...offen, id];
+  schreib(KEY_OFFEN, offen);
+}
+
+export function abonniereStand(h: () => void) {
+  return abonniere(h);
+}
+
+/** Charaktere über WLAN empfangen (Testcharaktere bleiben lokal). Liefert die geänderten IDs. */
+export function charaktereEmpfangen(liste: Charakter[]): string[] {
+  const e = fernUebernehmen(stand.daten.charaktere, liste);
+  if (e.geaendert.length) setzeDaten((d) => ({ ...d, charaktere: e.liste }));
+  return e.geaendert;
 }
 
 /** Charakter anlegen oder ändern (mit Zeitstempel). Eigene echte Charaktere werden danach hochgeladen. */
