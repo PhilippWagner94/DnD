@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { Einblendung } from './features/wuerfel/Einblendung';
+import { BelohnungEinblendung } from './features/spiel/BelohnungEinblendung';
 import { RollenLeiste } from './components/RollenLeiste';
 import { KopfzeilenZusatz } from './components/ui';
 import ErstellungPage from './features/charakter/ErstellungPage';
 import EinstellungenPage from './features/einstellungen/EinstellungenPage';
-import LeitungPage from './features/leitung/LeitungPage';
+import PultPage from './features/leitung/PultPage';
 import MissionenPage from './features/missionen/MissionenPage';
 import MissionPage from './features/missionen/MissionPage';
 import CharakterPage from './features/spieler/CharakterPage';
@@ -25,7 +26,7 @@ interface Tab {
 
 const TABS_SPIELLEITUNG: Tab[] = [
   { to: '/', ico: '📜', label: 'Missionen', end: true },
-  { to: '/leitung', ico: '👑', label: 'Leitung' },
+  { to: '/leitung', ico: '👑', label: 'Pult' },
   { to: '/spielfeld', ico: '🎲', label: 'Würfel' },
   { to: '/gruppe', ico: '👥', label: 'Gruppe' },
   { to: '/mehr', ico: '⚙️', label: 'Mehr' },
@@ -66,11 +67,12 @@ export default function App() {
             <Route path="/charakter/erstellen/:id" element={<ErstellungPage />} />
             <Route path="/gruppe" element={<GruppePage />} />
             <Route path="/spielfeld" element={<SpielfeldPage />} />
-            <Route path="/leitung" element={geraet.rolle === 'spielleitung' ? <LeitungPage /> : <MissionenPage />} />
+            <Route path="/leitung" element={geraet.rolle === 'spielleitung' ? <PultPage /> : <MissionenPage />} />
             <Route path="/mehr" element={<EinstellungenPage />} />
             <Route path="*" element={<MissionenPage />} />
           </Routes>
           <Einblendung />
+          <BelohnungEinblendung />
           <nav className="nav">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')}>

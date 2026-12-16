@@ -18,6 +18,7 @@ export const PFADE = {
   charakter: (id: string) => `${REPO.ordner}/charaktere/${id}.json`,
   spiel: (missionId: string) => `${REPO.ordner}/missionen/${missionId}/spiel.json`,
   wuerfe: (missionId: string) => `${REPO.ordner}/missionen/${missionId}/wuerfe.json`,
+  wuensche: (missionId: string) => `${REPO.ordner}/missionen/${missionId}/wuensche.json`,
   npcs: `${REPO.ordner}/npc`,
   npc: (id: string) => `${REPO.ordner}/npc/${id}.json`,
 };

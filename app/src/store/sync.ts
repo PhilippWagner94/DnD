@@ -4,6 +4,7 @@ import type { Charakter } from '../lib/typen';
 import { commitNachricht, erstelleClient, PFADE, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
 import { naechsteAbfrage } from '../lib/takt';
 import { istTisch, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
+import { beiSpielAenderung, hatOffenes, missionFuerSpiel, spielAbfragen, spielEtagsVergessen, spielHochladen } from './spiel';
 import { missionFuerWuerfe, offeneWuerfe, wuerfeAbfragen, wuerfeHochladen } from './wuerfe';
 import { beiLokalerAenderung, holeCharakter, holeStand, offeneUploads, setzeDaten, setzeSyncInfo, uploadErledigt } from './store';
 
@@ -146,9 +147,13 @@ export async function abfragen(): Promise<void> {
       setzeSyncInfo({ letzterAbgleich: new Date().toISOString() });
       if (!zustand.geladen) setze({ geladen: true });
     }
-    missionFuerWuerfe(zustand.tisch?.missionId ?? holeStand().geraet.missionId);
+    const missionId = zustand.tisch?.missionId ?? holeStand().geraet.missionId;
+    missionFuerWuerfe(missionId);
+    missionFuerSpiel(missionId);
     if (offeneWuerfe()) await wuerfeHochladen(client(), holeStand().geraet.name);
     await wuerfeAbfragen(client(), holeStand().geraet.id);
+    if (hatOffenes()) await spielHochladen(client(), holeStand().geraet.name);
+    await spielAbfragen(client());
     if (offeneUploads().length) await hochladen();
     await charaktereAbfragen();
     setze({ status: 'ok', meldung: undefined, gesperrtBis: undefined });
@@ -228,6 +233,7 @@ export function tokenGeaendert() {
   etag = undefined;
   ordnerEtag = undefined;
   shaBekannt.clear();
+  spielEtagsVergessen();
   setze({ status: holeStand().token ? 'laeuft' : 'aus', meldung: undefined, gesperrtBis: undefined, geladen: false });
   void abfragen();
 }
@@ -263,10 +269,12 @@ export function starteAbfrage() {
   window.addEventListener('online', () => void abfragen().then(planen));
   // eigene Änderungen kurz danach hochladen
   let upload: ReturnType<typeof setTimeout> | undefined;
-  beiLokalerAenderung(() => {
+  const bald = (ms: number) => {
     clearTimeout(upload);
-    upload = setTimeout(() => void abfragen(), 2000);
-  });
+    upload = setTimeout(() => void abfragen(), ms);
+  };
+  beiLokalerAenderung(() => bald(2000));
+  beiSpielAenderung(() => bald(300));
 }
 
 /** Tage bis zum Ablauf des Tokens (negativ = abgelaufen), sonst undefined. */

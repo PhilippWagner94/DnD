@@ -46,6 +46,7 @@ describe('wuerfeln', () => {
   });
   it('Vorteil nimmt den höheren, Nachteil den niedrigeren Wurf', () => {
     expect(wuerfeln({ ...basis, modus: 'vorteil' }, 'w', JETZT, folge(0.1, 0.8))).toMatchObject({ ergebnis: 17, augen: [3, 17], modus: 'vorteil' });
+    expect(wuerfeln({ ...basis, anfrageId: 'a1' }, 'w', JETZT, () => 0.5).anfrageId).toBe('a1');
     expect(wuerfeln({ ...basis, modus: 'nachteil' }, 'w', JETZT, folge(0.1, 0.8))).toMatchObject({ ergebnis: 3, augen: [3, 17] });
   });
   it('mit Probe wird ausgewertet', () => {

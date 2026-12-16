@@ -1,4 +1,4 @@
-import { Button, Card, Check, Chip, List, Page, Row, Section, useToast } from '../../components/ui';
+import { Button, Card, Check, Chip, List, Row, Section, useToast } from '../../components/ui';
 import { missionNachId } from '../../data/missionen';
 import { setzeTestmodus, testdatenLoeschen, testspielerErgaenzen } from '../../lib/rolle';
 import { istFertig, schnellanlage } from '../../lib/werte';
@@ -6,8 +6,8 @@ import { spielleitungStatus } from '../../lib/tisch';
 import { charakterSpeichern, setzeDaten, setzeGeraet, useStand } from '../../store/store';
 import { spielleitungAnmelden, useSync } from '../../store/sync';
 
-/** Spielleiter-Bereich (Grundgerüst). Story-Pult, Gegner, Würfel-Kontrolle folgen ab Phase 3. */
-export default function LeitungPage() {
+/** Spieltisch und Testmodus (unten im Pult). */
+export function TischUndTest() {
   const { geraet, daten, token } = useStand();
   const sync = useSync();
   const [toast, zeige] = useToast();
@@ -28,7 +28,7 @@ export default function LeitungPage() {
   }
 
   return (
-    <Page title="Leitung">
+    <>
       <Section title="Spieltisch" />
       <List>
         <Row
@@ -82,11 +82,7 @@ export default function LeitungPage() {
         </div>
       </Card>
 
-      <Section title="Kommt später" />
-      <Card kind="soft">
-        <p className="muted">Story-Pult, Gegnerverwaltung, Zugreihenfolge, Würfel-Kontrolle, geheime Notizen und freie Belohnungen (EP, Stat-Punkte, Gegenstände) in der Erkundung (Phasen 3 bis 6).</p>
-      </Card>
       {toast}
-    </Page>
+    </>
   );
 }
