@@ -85,21 +85,45 @@ export interface Charakter extends Basis {
 
 export type WuerfelArt = 'W4' | 'W6' | 'W8' | 'W20' | 'W100';
 
-/** Ein Wurf im Log dnd/missionen/<id>/wuerfe.json (Phase 3). Würfe werden nie geändert, nur angehängt. */
+/** Probe zu einem Wurf: W20 + Stat/2 ≥ Schwierigkeit (KONZEPT Abschnitt 16). */
+export interface WurfProbe {
+  stat: StatId;
+  statWert: number;
+  schwierigkeit: number;
+}
+
+/** Ein Wurf im Log dnd/missionen/<id>/wuerfe.json. Würfe werden nie geändert, nur angehängt. */
 export interface Wurf {
   id: string;
   zeit: string;
   missionId: string;
   /** Charakter-ID oder 'spielleitung' */
   wer: string;
+  /** Anzeigename des Würfelnden */
+  name: string;
   /** wer tatsächlich getippt hat, wenn die Spielleitung im Testmodus steuert */
   gesteuertVon?: 'spielleitung';
   wuerfel: WuerfelArt;
+  /** gewerteter Würfelwert (bei Vorteil/Nachteil der genommene) */
   ergebnis: number;
-  zielwert?: number;
-  bonus?: number;
+  /** alle gewürfelten Werte (bei Vorteil/Nachteil zwei) */
+  augen?: number[];
+  modus?: 'vorteil' | 'nachteil';
+  probe?: WurfProbe;
+  /** Würfel + Stat/2 */
+  gesamt?: number;
+  erfolg?: boolean;
+  kritisch?: boolean;
+  patzer?: boolean;
+  /** wofür gewürfelt wurde */
+  anlass?: string;
+  /** nur Spielleitung, bleibt auf ihrem Gerät */
   verdeckt?: boolean;
   istTest?: boolean;
+  /** im Testmodus von Hand festgelegt */
+  festgelegt?: boolean;
+  /** Geräte-ID */
+  geraet?: string;
 }
 
 export interface WuerfelLog {
