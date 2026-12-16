@@ -4,6 +4,7 @@ import type { Charakter } from '../lib/typen';
 import { commitNachricht, erstelleClient, PFADE, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
 import { naechsteAbfrage } from '../lib/takt';
 import { istTisch, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
+import { missionFuerWuerfe, offeneWuerfe, wuerfeAbfragen, wuerfeHochladen } from './wuerfe';
 import { beiLokalerAenderung, holeCharakter, holeStand, offeneUploads, setzeDaten, setzeSyncInfo, uploadErledigt } from './store';
 
 // Abgleich mit dem privaten Repo: liest regelmäßig dnd/tisch.json (bedingt mit ETag, kostet dann kein Kontingent),
@@ -145,6 +146,9 @@ export async function abfragen(): Promise<void> {
       setzeSyncInfo({ letzterAbgleich: new Date().toISOString() });
       if (!zustand.geladen) setze({ geladen: true });
     }
+    missionFuerWuerfe(zustand.tisch?.missionId ?? holeStand().geraet.missionId);
+    if (offeneWuerfe()) await wuerfeHochladen(client(), holeStand().geraet.name);
+    await wuerfeAbfragen(client(), holeStand().geraet.id);
     if (offeneUploads().length) await hochladen();
     await charaktereAbfragen();
     setze({ status: 'ok', meldung: undefined, gesperrtBis: undefined });
@@ -152,6 +156,16 @@ export async function abfragen(): Promise<void> {
     fehler(err);
   } finally {
     laeuft = false;
+  }
+}
+
+/** Eigenen Wurf sofort hochladen (ohne auf den Takt zu warten). */
+export async function wurfSenden(): Promise<void> {
+  if (!holeStand().token) return;
+  try {
+    await wuerfeHochladen(client(), holeStand().geraet.name);
+  } catch (err) {
+    fehler(err);
   }
 }
 

@@ -59,7 +59,7 @@ describe('zusammenfuehrenNachId (beide Handys gleichzeitig)', () => {
 });
 
 describe('wuerfeZusammenfuehren', () => {
-  const w = (id: string, zeit: string): Wurf => ({ id, zeit, missionId: 'sudeki', wer: 'c1', wuerfel: 'W20', ergebnis: 12 });
+  const w = (id: string, zeit: string): Wurf => ({ id, zeit, missionId: 'sudeki', wer: 'c1', name: 'Lyra', wuerfel: 'W20', ergebnis: 12 });
   it('Vereinigung ohne Doppelte, nach Zeit sortiert', () => {
     const a = [w('1', '2026-12-15T10:00:01Z'), w('3', '2026-12-15T10:00:03Z')];
     const c = [w('2', '2026-12-15T10:00:02Z'), w('3', '2026-12-15T10:00:03Z')];

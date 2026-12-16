@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.2.0 (Phase 2 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.3.0 (Phase 3 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -14,9 +14,13 @@ Missionsauswahl mit Mission 1 „Sudeki“ (Szenenbaum), leere Tabs für Phase 2
 Datenmodell für freie Belohnungen (KONZEPT Abschnitt 25): `belohnungen`, `effekte`, `boni` am Charakter.
 105 Unit-Tests, Smoke-Test 20 Schritte.
 
-**Als Nächstes – Phase 3:** Würfel (W20/W6, dazu W4/W8/W100), Wurf auf dem eigenen Handy, sofort in
-`dnd/missionen/<id>/wuerfe.json` (nur anhängen), große Einblendung auf allen Handys, Log, verdeckte Würfe der Spielleitung,
-Proben mit `W20 + Stat/2 ≥ Schwierigkeit`, im Testmodus „(Test)“ und „Würfel festlegen“.
+**Phase 3 (fertig):** Würfel W20/W6/W4/W8/W100 im Spielfeld-Tab (Spielleitung: Tab „Würfel“), Proben `W20 + Stat/2 ≥ Schwierigkeit`
+mit Werten des Charakters, Vorteil/Nachteil, Anlass, Animation, Log, große Einblendung fremder Würfe, verdeckte Würfe der Spielleitung,
+Testmodus mit „Test“-Kennzeichen und „Ergebnis festlegen“. 116 Unit-Tests, Smoke-Test 25 Schritte.
+
+**Als Nächstes – Phase 4:** Spielfeld Erkundung: Szenen-Steuerung durch die Spielleitung (Story-Pult, Szene für alle freigeben,
+Vorlesetext bei allen), Spielstand `dnd/missionen/<id>/spiel.json`, Aktionswünsche der Spieler (Untersuchen, Sprechen, Benutzen, Gehen),
+Probe von der Spielleitung anfordern, freie Belohnungen (KONZEPT Abschnitt 25: EP, Stat-Punkte, Gegenstände).
 
 ## Aufbau
 ```
@@ -29,6 +33,7 @@ app/
       rolle.ts           Rollen, Testmodus, wer darf wen steuern
       werte.ts           Werte, Skillpunkte, Leben/Mana/Bewegung, Level/EP, Effekte, Schnellanlage
       charaktere.ts      Charakter-Datei, Zusammenführen, eigene/fremde Charaktere
+      wuerfel.ts         Würfel, Proben, Vorteil/Nachteil, Texte, sichtbare Würfe
       pin.ts             Spielleiter-PIN (SHA-256, mit Geräte-ID gesalzen)
       githubSync.ts      REPO + PFADE, Client: lesen (ETag), schreiben (sha), auflisten, aktualisieren (Konflikt → neu), Token-Test
       merge.ts           neuere Fassung gewinnt, Grabsteine, Würfe als Vereinigung
@@ -36,7 +41,7 @@ app/
       takt.ts            Abfrage-Takt und Rate-Limit-Regeln
       backup.ts          Export/Import mit Format „dnd-pwa“, Version 1
     data/                bilder.ts, voelker.ts, klassen.ts, balance.ts (alle Zahlen), missionen/ (typen.ts, sudeki.ts, index.ts mit Prüfer)
-    store/               store.ts (localStorage), sync.ts (Abfrage-Schleife, Aktionen)
+    store/               store.ts (localStorage), sync.ts (Abfrage-Schleife, Aktionen), wuerfe.ts (Würfel-Log)
     features/            start/, missionen/, spieler/, leitung/, einstellungen/
     components/          ui.tsx, Fehlergrenze.tsx (aus Weltreise), RollenLeiste, Figur, PinFeld
 ```
@@ -85,6 +90,19 @@ app/
 - **Freie Belohnungen** (Wunsch 16.12., KONZEPT Abschnitt 25): Datenmodell und Rechenregeln sind da (Effekte zählen in die Werte, laufen
   per `effekteBeenden` ab), die Vergabe-Oberfläche für die Spielleitung kommt mit der Erkundung (Phase 4).
 
+## Entscheidungen in Phase 3
+- **Zufall** aus `crypto.getRandomValues` auf dem Gerät des Würfelnden; der Wurf steht fest, bevor die Animation (0,9 s) läuft.
+- **Log je Mission** in `dnd/missionen/<id>/wuerfe.json` (Format `dnd-wuerfe`), nur anhängen; ohne gewählte Mission `dnd/missionen/frei/`.
+  Eigene Würfe gehen sofort hoch, bei Netzproblemen bleiben sie in `dnd:wurf-offen:v1` und werden beim nächsten Abgleich nachgereicht.
+- **Kritisch/Patzer:** natürliche 20 gelingt immer, 1 misslingt immer (auch ohne Probe wird 20/1 markiert).
+- **Vorteil/Nachteil:** zwei Würfe, der bessere bzw. schlechtere zählt; beide werden angezeigt.
+- **Verdeckte Würfe** (nur Spielleitung) verlassen das Gerät nicht (`dnd:verdeckt:v1`).
+- **Testwürfe** sieht jeder, mit „Test“ gekennzeichnet (KONZEPT Abschnitt 24). „Ergebnis festlegen“ gibt es nur im Testmodus und wird
+  im Log als „festgelegt“ markiert.
+- **Einblendung:** neue Würfe anderer Geräte 4,5 s groß (Tippen schließt, kurze Vibration auf Android). Beim ersten Laden eines Logs
+  wird nichts eingeblendet, damit alte Würfe nicht aufpoppen.
+- **Abfrage:** Das Würfel-Log wird bei jedem Takt mitgelesen (bedingt mit ETag, kostet bei unverändertem Log kein Kontingent).
+
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
@@ -98,3 +116,4 @@ app/
 ## Verlauf
 - **0.1.0 (16.12.2026)** Phase 1.
 - **0.2.0 (16.12.2026)** Phase 2: Charaktere.
+- **0.3.0 (16.12.2026)** Phase 3: Würfel.
