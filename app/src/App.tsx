@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { Einblendung } from './features/wuerfel/Einblendung';
 import { BelohnungEinblendung } from './features/spiel/BelohnungEinblendung';
 import { LevelEinblendung } from './features/spiel/LevelEinblendung';
@@ -12,7 +12,7 @@ import MissionenPage from './features/missionen/MissionenPage';
 import MissionPage from './features/missionen/MissionPage';
 import CharakterPage from './features/spieler/CharakterPage';
 import GruppePage from './features/spieler/GruppePage';
-import SpielfeldPage from './features/spieler/SpielfeldPage';
+import SpielfeldPage, { VerlaufPage } from './features/spieler/SpielfeldPage';
 import PinSperre from './features/start/PinSperre';
 import Rollenwahl from './features/start/Rollenwahl';
 import { useStand } from './store/store';
@@ -30,16 +30,17 @@ interface Tab {
 const TABS_SPIELLEITUNG: Tab[] = [
   { to: '/', ico: '📜', label: 'Missionen', end: true },
   { to: '/leitung', ico: '👑', label: 'Pult' },
-  { to: '/spielfeld', ico: '🗺️', label: 'Spielfeld' },
-  { to: '/gruppe', ico: '👥', label: 'Gruppe' },
+  { to: '/spielfeld', ico: '🗺️', label: 'Karte' },
+  { to: '/gruppe', ico: '👥', label: 'Team' },
   { to: '/mehr', ico: '⚙️', label: 'Mehr' },
 ];
 
+// Spieler brauchen keine Missionsauswahl (die wählt die Spielleitung), dafür den Verlauf (Wunsch Philipp 16.12.)
 const TABS_SPIELER: Tab[] = [
-  { to: '/', ico: '📜', label: 'Missionen', end: true },
   { to: '/charakter', ico: '🛡️', label: 'Charakter' },
-  { to: '/gruppe', ico: '👥', label: 'Gruppe' },
-  { to: '/spielfeld', ico: '🗺️', label: 'Spielfeld' },
+  { to: '/gruppe', ico: '👥', label: 'Team' },
+  { to: '/spielfeld', ico: '🗺️', label: 'Karte' },
+  { to: '/verlauf', ico: '📖', label: 'Verlauf' },
   { to: '/mehr', ico: '⚙️', label: 'Mehr' },
 ];
 
@@ -65,7 +66,8 @@ export default function App() {
       <KopfzeilenZusatz.Provider value={<RollenLeiste />}>
         <div className="app">
           <Routes>
-            <Route path="/" element={<MissionenPage />} />
+            <Route path="/" element={geraet.aktiveRolle.art === 'spielleitung' ? <MissionenPage /> : <Navigate to="/spielfeld" replace />} />
+            <Route path="/verlauf" element={<VerlaufPage />} />
             <Route path="/mission/:id" element={<MissionPage />} />
             <Route path="/charakter" element={<CharakterPage />} />
             <Route path="/charakter/neu" element={<ErstellungPage />} />
