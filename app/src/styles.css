@@ -631,3 +631,292 @@ h2 {
   padding-left: 18px;
   margin: 8px 0 0;
 }
+
+/* ---------- Charaktere (Phase 2) ---------- */
+.ring {
+  display: inline-flex;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  padding: 1px;
+  flex: none;
+}
+.ring .figur {
+  border: none;
+}
+.figur.leer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: var(--card-2);
+  border-width: 3px;
+  font-size: 22px;
+}
+.mit-bild {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.schritte {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+.schritte button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.schritte button.fertig {
+  color: var(--text);
+  border-color: var(--primary-soft);
+  background: var(--primary-soft);
+}
+.schritte button.on {
+  color: var(--primary-text);
+  background: var(--primary);
+  border-color: var(--primary);
+  font-weight: 650;
+}
+.auswahl-gitter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.auswahl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 14px 8px;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.auswahl b {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+.auswahl small {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.auswahl.on {
+  border-color: var(--primary);
+}
+.auswahl.gross {
+  min-height: 320px;
+}
+.ganzkoerper {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #cfcac2;
+}
+.klassen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.klasse {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.klasse.on {
+  border-color: var(--primary);
+}
+.klasse b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 18px;
+}
+.klasse small {
+  display: block;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.farbpunkt {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+.farbpunkt.klein {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+}
+.werte {
+  display: flex;
+  flex-direction: column;
+}
+.wert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+.wert:last-child {
+  border-bottom: none;
+}
+.wert .name {
+  flex: 1;
+  min-width: 0;
+}
+.wert .name b {
+  display: block;
+  font-weight: 600;
+}
+.wert .name small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.wert .zahl {
+  min-width: 40px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wert .zahl small {
+  display: block;
+  font-size: 11px;
+  font-family: inherit;
+}
+.wert .zahl .plus {
+  color: var(--ok);
+}
+.wert .zahl .minus {
+  color: var(--danger);
+}
+.wert button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font-size: 22px;
+  line-height: 1;
+}
+.wert button:disabled {
+  opacity: 0.25;
+}
+.punkte-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.abgeleitet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 4px;
+  color: var(--muted);
+}
+.zusammenfassung {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.zusammenfassung > div {
+  flex: 1;
+}
+.blatt-kopf {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.blatt-kopf h2 {
+  margin: 0;
+}
+.leiste {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.leiste > span {
+  width: 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.leiste .bar {
+  flex: 1;
+}
+.leiste small {
+  min-width: 64px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.leiste.leben .bar i {
+  background: #c0392b;
+}
+.gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mitglied {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.mitglied.ich {
+  border-color: var(--primary);
+}
+.mitglied .info {
+  flex: 1;
+  min-width: 0;
+}
+.mitglied .info b {
+  display: block;
+}
+.mitglied .info small {
+  color: var(--muted);
+}
+.mitglied .leiste {
+  margin-top: 4px;
+}
+.section-title .link {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
+  min-height: 36px;
+}
