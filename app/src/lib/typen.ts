@@ -18,6 +18,39 @@ export type Geschlecht = 'm' | 'w';
 export type KlasseId = 'krieger' | 'magier' | 'bogenschuetze' | 'heiler' | 'schurke' | 'barde' | 'beschwoerer';
 export type StatId = 'staerke' | 'geschick' | 'intelligenz' | 'glauben' | 'charisma' | 'ausdauer' | 'wahrnehmung' | 'initiative';
 
+/** Schadensarten und Elemente (KONZEPT Abschnitt 6.3) für Resistenzen und Schwächen. */
+export type Element = 'stich' | 'schnitt' | 'schlag' | 'magie' | 'wasser' | 'feuer' | 'pflanzen' | 'dunkelheit' | 'licht' | 'gift';
+
+/** Wie lange ein temporärer Effekt gilt (KONZEPT Abschnitt 25). */
+export type EffektDauer = 'naechsterKampf' | 'rast' | 'mission';
+
+/** Temporäre Stat-Änderung (Belohnung, Trank, Verletzung). */
+export interface Effekt {
+  id: string;
+  stat: StatId;
+  wert: number;
+  dauer: EffektDauer;
+  grund?: string;
+  zeit: string;
+  /** abgelaufen (Grabstein, damit es beim Abgleich nicht zurückkommt) */
+  abgelaufen?: true;
+}
+
+/** Freie Belohnung der Spielleitung (KONZEPT Abschnitt 25); Protokoll am Charakter. */
+export interface Belohnung {
+  id: string;
+  zeit: string;
+  art: 'ep' | 'stat' | 'gegenstand';
+  wert?: number;
+  stat?: StatId;
+  /** bei Stat: dauerhaft oder temporär */
+  dauer?: EffektDauer | 'dauerhaft';
+  gegenstand?: string;
+  grund?: string;
+  /** Name der Spielleitung */
+  von?: string;
+}
+
 /** Charakter, unabhängig von der Mission (eigene Datei dnd/charaktere/<id>.json). */
 export interface Charakter extends Basis {
   name: string;
@@ -32,8 +65,20 @@ export interface Charakter extends Basis {
   klasse?: KlasseId;
   level: number;
   ep: number;
-  /** Selbst verteilte Skillpunkte je Stat (Phase 2) */
+  /** Selbst verteilte Skillpunkte je Stat */
   punkte?: Partial<Record<StatId, number>>;
+  /** Mensch: Stat für den freien +1-Bonus */
+  freierBonus?: StatId;
+  /** dauerhafte Boni (z. B. Belohnung der Spielleitung) */
+  boni?: Partial<Record<StatId, number>>;
+  /** temporäre Effekte */
+  effekte?: Effekt[];
+  /** Protokoll der freien Belohnungen */
+  belohnungen?: Belohnung[];
+  /** aktuelles Leben; fehlt = voll */
+  leben?: number;
+  /** Gegenstände (vorläufig als Text, Item-Liste ab Phase 6) */
+  inventar?: string[];
   /** IDs der gespielten Missionen (Missionshistorie) */
   missionen: string[];
 }
