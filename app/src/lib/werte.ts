@@ -1,7 +1,7 @@
 import { BALANCE, STATS } from '../data/balance';
 import { klasseNachId, KLASSEN } from '../data/klassen';
 import { volkNachId, VOELKER } from '../data/voelker';
-import type { Charakter, EffektDauer, Geschlecht, KlasseId, StatId, VolkId } from './typen';
+import type { Charakter, Effekt, EffektDauer, Geschlecht, KlasseId, StatId, VolkId } from './typen';
 
 // Rechenregeln für Charakterwerte (docs/KONZEPT.md Abschnitte 3.3, 10, 16, 25).
 // Gesamt = Grundwert + Volk + Klasse + Skillpunkte + dauerhafte Boni + temporäre Effekte.
@@ -28,15 +28,31 @@ export function basisWerte(volk: VolkId | undefined, klasse: KlasseId | undefine
   return w;
 }
 
+/** Dauerhafte Stat-Boni aus Belohnungen der Spielleitung (KONZEPT Abschnitt 25). */
+function belohnungsBoni(c: Charakter): Werte {
+  let w = leer();
+  for (const b of c.belohnungen ?? []) if (b.art === 'stat' && b.stat && (b.dauer ?? 'dauerhaft') === 'dauerhaft') w = addiere(w, { [b.stat]: b.wert ?? 0 });
+  return w;
+}
+
 /** Werte ohne temporäre Effekte. */
 export function grundWerte(c: Charakter): Werte {
-  return addiere(addiere(basisWerte(c.volk, c.klasse, c.freierBonus), c.punkte), c.boni);
+  return addiere(addiere(addiere(basisWerte(c.volk, c.klasse, c.freierBonus), c.punkte), c.boni), belohnungsBoni(c));
+}
+
+/** Temporäre Effekte: eigene Effekte plus zeitlich begrenzte Stat-Belohnungen; abgelaufene zählen nicht. */
+export function aktiveEffekte(c: Charakter): Effekt[] {
+  const abgelaufen = new Set((c.effekte ?? []).filter((e) => e.abgelaufen).map((e) => e.id));
+  const ausBelohnung: Effekt[] = (c.belohnungen ?? [])
+    .filter((b) => b.art === 'stat' && b.stat && b.dauer && b.dauer !== 'dauerhaft')
+    .map((b) => ({ id: b.id, stat: b.stat!, wert: b.wert ?? 0, dauer: b.dauer as EffektDauer, grund: b.grund, zeit: b.zeit }));
+  return [...(c.effekte ?? []), ...ausBelohnung].filter((e) => !e.abgelaufen && !abgelaufen.has(e.id));
 }
 
 /** Summe der aktiven temporären Effekte je Stat. */
 export function effektSumme(c: Charakter): Werte {
   let w = leer();
-  for (const e of c.effekte ?? []) if (!e.abgelaufen) w = addiere(w, { [e.stat]: e.wert });
+  for (const e of aktiveEffekte(c)) w = addiere(w, { [e.stat]: e.wert });
   return w;
 }
 
@@ -84,6 +100,21 @@ export function epGutschrift(volk: VolkId | undefined, ep: number): number {
   return volk === 'mensch' && ep > 0 ? Math.round(ep * 1.1) : ep;
 }
 
+/** Alle EP: eigene plus Belohnungen (mit Volksbonus). */
+export function gesamtEp(c: Pick<Charakter, 'ep' | 'belohnungen' | 'volk'>): number {
+  return c.ep + (c.belohnungen ?? []).reduce((s, b) => s + (b.art === 'ep' ? epGutschrift(c.volk, b.wert ?? 0) : 0), 0);
+}
+
+/** Aktuelles Level aus den EP (nie unter dem gespeicherten Level). */
+export function stufe(c: Pick<Charakter, 'ep' | 'belohnungen' | 'volk' | 'level'>): number {
+  return Math.max(c.level, levelAusEp(gesamtEp(c)).level);
+}
+
+/** Inventar inklusive geschenkter Gegenstände. */
+export function inventarListe(c: Charakter): string[] {
+  return [...(c.inventar ?? []), ...(c.belohnungen ?? []).filter((b) => b.art === 'gegenstand' && b.gegenstand).map((b) => b.gegenstand!)];
+}
+
 // ---------- Skillpunkte ----------
 
 export function punkteGesamt(level: number): number {
@@ -92,14 +123,14 @@ export function punkteGesamt(level: number): number {
 export function punkteVerteilt(c: Pick<Charakter, 'punkte'>): number {
   return STAT_IDS.reduce((s, id) => s + (c.punkte?.[id] ?? 0), 0);
 }
-export function punkteUebrig(c: Pick<Charakter, 'punkte' | 'level'>): number {
-  return punkteGesamt(c.level) - punkteVerteilt(c);
+export function punkteUebrig(c: Pick<Charakter, 'punkte' | 'level' | 'ep' | 'belohnungen' | 'volk'>): number {
+  return punkteGesamt(stufe(c)) - punkteVerteilt(c);
 }
 
 /** Darf ein Punkt auf diesen Stat? Auf Level 1 gilt die Obergrenze maxStart. */
 export function kannErhoehen(c: Charakter, stat: StatId): boolean {
   if (punkteUebrig(c) <= 0) return false;
-  if (c.level <= 1 && grundWerte(c)[stat] + 1 > BALANCE.maxStart) return false;
+  if (stufe(c) <= 1 && grundWerte(c)[stat] + 1 > BALANCE.maxStart) return false;
   return true;
 }
 /** Darf ein selbst verteilter Punkt zurückgenommen werden? */
@@ -115,7 +146,7 @@ export function punktAendern(c: Charakter, stat: StatId, delta: 1 | -1): Charakt
 
 /** Nach Volk- oder Klassenwechsel: Punkte so weit zurücknehmen, dass maxStart eingehalten wird. */
 export function punkteKappen(c: Charakter): Charakter {
-  if (c.level > 1) return c;
+  if (stufe(c) > 1) return c;
   const punkte = { ...c.punkte };
   const basis = addiere(basisWerte(c.volk, c.klasse, c.freierBonus), c.boni);
   for (const s of STAT_IDS) {
@@ -152,10 +183,15 @@ export function istFertig(c: Charakter): boolean {
 
 // ---------- Effekte ----------
 
-/** Beendet alle Effekte einer Dauer (z. B. nach dem nächsten Kampf). „rast“ beendet auch „naechsterKampf“ nicht. */
+/** Beendet alle Effekte einer Dauer (z. B. nach dem nächsten Kampf), auch zeitlich begrenzte Belohnungen. */
 export function effekteBeenden(c: Charakter, dauer: EffektDauer): Charakter {
-  if (!c.effekte?.some((e) => !e.abgelaufen && e.dauer === dauer)) return c;
-  return { ...c, effekte: c.effekte.map((e) => (e.dauer === dauer && !e.abgelaufen ? { ...e, abgelaufen: true as const } : e)) };
+  const ende = aktiveEffekte(c).filter((e) => e.dauer === dauer);
+  if (!ende.length) return c;
+  const ids = new Set(ende.map((e) => e.id));
+  const eigene = (c.effekte ?? []).map((e) => (ids.has(e.id) ? { ...e, abgelaufen: true as const } : e));
+  const vorhanden = new Set(eigene.map((e) => e.id));
+  const grabsteine = ende.filter((e) => !vorhanden.has(e.id)).map((e) => ({ ...e, abgelaufen: true as const }));
+  return { ...c, effekte: [...eigene, ...grabsteine] };
 }
 
 // ---------- Schnellanlage (Testmodus) ----------
