@@ -46,3 +46,16 @@ export function limitHinweis(limit: Limit | undefined, jetzt: number): string | 
   if (limit.rest < TAKT.pauseAb) return `GitHub-Abfragelimit fast erreicht. Abgleich pausiert ca. ${min} Min.`;
   return `GitHub-Abfragelimit wird knapp (${limit.rest} übrig). Abgleich läuft langsamer, noch ca. ${min} Min.`;
 }
+
+/**
+ * Vergleicht die Einträge des Ordners dnd/ mit dem letzten Stand. Liefert die Namen, die sich geändert haben
+ * (neu, anders oder verschwunden), und den neuen Stand. So reicht pro Takt eine bedingte Abfrage: Nur wenn sich
+ * etwas geändert hat, werden die betroffenen Dateien gelesen.
+ */
+export function geaenderteEintraege(alt: ReadonlyMap<string, string>, neu: { name: string; sha: string }[]): { geaendert: Set<string>; stand: Map<string, string> } {
+  const stand = new Map(neu.map((e) => [e.name, e.sha]));
+  const geaendert = new Set<string>();
+  for (const [name, sha] of stand) if (alt.get(name) !== sha) geaendert.add(name);
+  for (const name of alt.keys()) if (!stand.has(name)) geaendert.add(name);
+  return { geaendert, stand };
+}

@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.5.0 (Phase 5 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.5.1 (Phase 5 fertig, sparsamer Abgleich). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -148,6 +148,14 @@ app/
   beendet Effekte „bis nach dem nächsten Kampf“. Kämpfe, die schon über 6 Stunden vorbei sind, werden nicht nachträglich angewendet.
 - Der Spielleitungs-Tab „Würfel“ heißt jetzt „Spielfeld“ (Kampfkarte + Würfel). In der Leiste zeigt ⚔️ einen laufenden Kampf, ❗ den eigenen Zug.
 
+## Sparsamer Abgleich (0.5.1)
+- Alle Tokens liegen in Philipps Konto, das GitHub-Limit (5.000 Abfragen/Stunde) gilt für alle zusammen.
+- Pro Takt gibt es nur noch **einen** bedingten Abruf: die Liste des Ordners `dnd/` mit ETag. Unverändert → 304, kostet nichts,
+  und sonst wird nichts gelesen. Hat sich etwas geändert, zeigt der sha von `tisch.json`, `missionen/` bzw. `charaktere/`, was
+  gelesen werden muss (auch diese Lesezugriffe sind bedingt). Gelernt wird der neue Stand erst nach erfolgreichem Lesen.
+- Kosten entstehen also nur bei Änderungen: pro Änderung und Handy etwa 2 Abrufe (Ordner + Datei), pro eigenem Schreiben etwa 2–3.
+- Idee für später: WebRTC im WLAN mit der Spielleitung als Host, GitHub nur als Backup (bewertet am 16.12., noch nicht gebaut).
+
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
@@ -164,3 +172,4 @@ app/
 - **0.3.0 (16.12.2026)** Phase 3: Würfel.
 - **0.4.0 (16.12.2026)** Phase 4: Erkundung und freie Belohnungen.
 - **0.5.0 (16.12.2026)** Phase 5: Kampf.
+- **0.5.1 (16.12.2026)** Sparsamer Abgleich: ein bedingter Abruf pro Takt.

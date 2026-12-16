@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { alsDatei, ausDatei, charakterZusammenfuehren, fernUebernehmen, gleich } from '../lib/charaktere';
 import type { Charakter } from '../lib/typen';
-import { commitNachricht, erstelleClient, PFADE, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
-import { naechsteAbfrage } from '../lib/takt';
+import { commitNachricht, erstelleClient, PFADE, REPO, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
+import { geaenderteEintraege, naechsteAbfrage } from '../lib/takt';
 import { istTisch, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
 import { beiKampfAenderung, kampfAbfragen, kampfEtagVergessen, kampfHochladen, missionFuerKampf, offeneKampfEreignisse } from './kampf';
 import { beiSpielAenderung, hatOffenes, missionFuerSpiel, spielAbfragen, spielEtagsVergessen, spielHochladen } from './spiel';
@@ -124,6 +124,10 @@ async function hochladen() {
 }
 
 let laeuft = false;
+/** ETag und Einträge des Ordners dnd/ beim letzten erfolgreichen Abgleich */
+let wurzelEtag: string | undefined;
+let wurzelStand: ReadonlyMap<string, string> = new Map();
+let letzteMission: string | undefined | null = null;
 
 /** Liest den Tisch einmal (bedingt). */
 export async function abfragen(): Promise<void> {
@@ -137,29 +141,46 @@ export async function abfragen(): Promise<void> {
   laeuft = true;
   if (zustand.status !== 'ok') setze({ status: 'laeuft' });
   try {
-    const r = await client().lesen<Tisch>(PFADE.tisch, etag);
-    if (r.status === 'ok') {
-      etag = r.etag;
-      tischUebernehmen(istTisch(r.inhalt) ? r.inhalt : null);
-    } else if (r.status === 'fehlt') {
-      etag = undefined;
-      tischUebernehmen(null);
-    } else {
-      setzeSyncInfo({ letzterAbgleich: new Date().toISOString() });
-      if (!zustand.geladen) setze({ geladen: true });
+    // Ein Abruf pro Takt: Der Ordner dnd/ (bedingt mit ETag). Nur was sich darin geändert hat, wird gelesen.
+    const w = await client().auflistenBedingt(REPO.ordner, wurzelEtag, true);
+    const erstes = !zustand.geladen || !wurzelEtag;
+    const neu = w.status === 'ok' ? geaenderteEintraege(wurzelStand, w.eintraege) : null;
+    const hat = (name: string) => erstes || !!neu?.geaendert.has(name);
+
+    if (hat('tisch.json')) {
+      const r = await client().lesen<Tisch>(PFADE.tisch, etag);
+      if (r.status === 'ok') {
+        etag = r.etag;
+        tischUebernehmen(istTisch(r.inhalt) ? r.inhalt : null);
+      } else if (r.status === 'fehlt') {
+        etag = undefined;
+        tischUebernehmen(null);
+      }
     }
+    setzeSyncInfo({ letzterAbgleich: new Date().toISOString() });
+    if (!zustand.geladen) setze({ geladen: true });
+
     const missionId = zustand.tisch?.missionId ?? holeStand().geraet.missionId;
+    const missionNeu = missionId !== letzteMission;
     missionFuerWuerfe(missionId);
     missionFuerSpiel(missionId);
     missionFuerKampf(missionId);
     if (offeneWuerfe()) await wuerfeHochladen(client(), holeStand().geraet.name);
-    await wuerfeAbfragen(client(), holeStand().geraet.id);
     if (hatOffenes()) await spielHochladen(client(), holeStand().geraet.name);
-    await spielAbfragen(client());
     if (offeneKampfEreignisse()) await kampfHochladen(client(), holeStand().geraet.name);
-    await kampfAbfragen(client());
     if (offeneUploads().length) await hochladen();
-    await charaktereAbfragen();
+    if (missionNeu || hat('missionen')) {
+      await wuerfeAbfragen(client(), holeStand().geraet.id);
+      await spielAbfragen(client());
+      await kampfAbfragen(client());
+    }
+    if (hat('charaktere')) await charaktereAbfragen();
+    // erst nach Erfolg merken, sonst beim nächsten Takt erneut versuchen
+    letzteMission = missionId;
+    if (w.status === 'ok' && neu) {
+      wurzelEtag = w.etag;
+      wurzelStand = neu.stand;
+    }
     setze({ status: 'ok', meldung: undefined, gesperrtBis: undefined });
   } catch (err) {
     fehler(err);
@@ -238,6 +259,9 @@ export function tokenGeaendert() {
   ordnerEtag = undefined;
   shaBekannt.clear();
   spielEtagsVergessen();
+  wurzelEtag = undefined;
+  wurzelStand = new Map();
+  letzteMission = null;
   kampfEtagVergessen();
   setze({ status: holeStand().token ? 'laeuft' : 'aus', meldung: undefined, gesperrtBis: undefined, geladen: false });
   void abfragen();
