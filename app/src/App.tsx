@@ -3,6 +3,9 @@ import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { Einblendung } from './features/wuerfel/Einblendung';
 import { BelohnungEinblendung } from './features/spiel/BelohnungEinblendung';
 import { LevelEinblendung } from './features/spiel/LevelEinblendung';
+import { HinweisEinblendung } from './features/spiel/HinweisEinblendung';
+import { useSpiel } from './store/spiel';
+import { offeneWuensche } from './lib/spielstand';
 import { RollenLeiste } from './components/RollenLeiste';
 import { KopfzeilenZusatz } from './components/ui';
 import ErstellungPage from './features/charakter/ErstellungPage';
@@ -28,11 +31,12 @@ interface Tab {
   end?: boolean;
 }
 
+// Missionsauswahl, Testmodus und WLAN liegen unter „Mehr“ (Wunsch Philipp 16.12. abends)
 const TABS_SPIELLEITUNG: Tab[] = [
-  { to: '/', ico: '📜', label: 'Missionen', end: true },
   { to: '/leitung', ico: '👑', label: 'Pult' },
-  { to: '/spielfeld', ico: '🗺️', label: 'Karte' },
   { to: '/gruppe', ico: '👥', label: 'Team' },
+  { to: '/spielfeld', ico: '🗺️', label: 'Karte' },
+  { to: '/verlauf', ico: '📖', label: 'Verlauf' },
   { to: '/mehr', ico: '⚙️', label: 'Mehr' },
 ];
 
@@ -49,6 +53,7 @@ export default function App() {
   const { geraet, entsperrt, token, syncInfo, daten } = useStand();
   const sync = useSync();
   const kampf = useKampf();
+  const spiel = useSpiel();
   // Hooks vor jedem frühen return
   useEffect(() => {
     starteAbfrage();
@@ -68,7 +73,9 @@ export default function App() {
 
   const tabs = geraet.aktiveRolle.art === 'spielleitung' ? TABS_SPIELLEITUNG : TABS_SPIELER;
   const tage = tageBisAblauf(syncInfo.tokenAblauf);
+  const missionGewaehlt = !!(sync.tisch?.missionId ?? geraet.missionId);
   const kampfIco = kampf.stand && !kampf.stand.ende ? (kampfDran(geraet, kampf.stand) ? '❗' : '⚔️') : undefined;
+  const wunschZahl = geraet.aktiveRolle.art === 'spielleitung' && spiel.spielstand ? offeneWuensche(spiel.wuensche, spiel.spielstand).length : 0;
   const warnung = sync.status === 'fehler' || (token && tage !== undefined && tage <= 14);
 
   return (
@@ -76,7 +83,8 @@ export default function App() {
       <KopfzeilenZusatz.Provider value={<RollenLeiste />}>
         <div className="app">
           <Routes>
-            <Route path="/" element={geraet.aktiveRolle.art === 'spielleitung' ? <MissionenPage /> : <Navigate to="/spielfeld" replace />} />
+            <Route path="/" element={<Navigate to={geraet.aktiveRolle.art === 'spielleitung' ? (missionGewaehlt ? '/leitung' : '/missionen') : '/spielfeld'} replace />} />
+            <Route path="/missionen" element={<MissionenPage />} />
             <Route path="/verlauf" element={<VerlaufPage />} />
             <Route path="/mission/:id" element={<MissionPage />} />
             <Route path="/charakter" element={<CharakterPage />} />
@@ -86,15 +94,21 @@ export default function App() {
             <Route path="/spielfeld" element={<SpielfeldPage />} />
             <Route path="/leitung" element={geraet.rolle === 'spielleitung' ? <PultPage /> : <MissionenPage />} />
             <Route path="/mehr" element={<EinstellungenPage />} />
-            <Route path="*" element={<MissionenPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Einblendung />
           <BelohnungEinblendung />
           <LevelEinblendung />
+          <HinweisEinblendung />
           <nav className="nav">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')}>
                 <span className="ico">{t.to === '/mehr' && warnung ? '⚠️' : t.to === '/spielfeld' && kampfIco ? kampfIco : t.ico}</span>
+                {t.to === '/leitung' && wunschZahl ? (
+                  <span className="zahl" data-test="pult-zahl">
+                    {wunschZahl}
+                  </span>
+                ) : null}
                 {t.label}
               </NavLink>
             ))}

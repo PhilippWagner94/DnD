@@ -1,4 +1,5 @@
 import type { SpezialVorgabe } from '../../lib/spezial';
+import type { GebietArt } from '../../lib/gebiet';
 import type { StatId } from '../../lib/typen';
 import type { GegnerId } from '../bilder';
 
@@ -60,6 +61,8 @@ export interface Szene {
   geheim?: string;
   /** Spezialfeld (Rennen, Labyrinth, Rätsel), das die Spielleitung in dieser Szene starten kann */
   spezial?: SpezialVorgabe;
+  /** Gebietskarte für die Erkundung; ohne Angabe aus dem Text geraten */
+  gebiet?: GebietArt;
   /** Aussehen der Karte; ohne Angabe aus dem Text geraten */
   boden?: 'planken' | 'stein' | 'schnee' | 'gras' | 'sand' | 'erde';
 }

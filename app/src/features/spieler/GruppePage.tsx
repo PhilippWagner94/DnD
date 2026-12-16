@@ -7,6 +7,9 @@ import { volkNachId } from '../../data/voelker';
 import { sichtbareCharaktere } from '../../lib/rolle';
 import { abgeleitet, gesamtWerte, istFertig, stufe } from '../../lib/werte';
 import { useStand } from '../../store/store';
+import { privatVerlauf } from '../../lib/hinweise';
+import { useSpiel } from '../../store/spiel';
+import { uhrzeit, useAktuelleMission } from '../spiel/gemeinsam';
 
 /** Gruppen-Tab: grobe Infos zu allen (Name, Bild, Volk, Klasse, Level, Leben), keine Werte (KONZEPT Abschnitt 4). */
 export default function GruppePage() {
@@ -18,8 +21,11 @@ export default function GruppePage() {
   const istSL = geraet.aktiveRolle.art === 'spielleitung';
   const [belohnen, setBelohnen] = useState<BelohnenVorgabe | null>(null);
   const [toast, zeige] = useToast();
+  const m = useAktuelleMission();
+  const { spielstand, wuensche } = useSpiel();
+  const s = m && spielstand?.missionId === m.id ? spielstand : null;
   return (
-    <Page title="Gruppe">
+    <Page title="Team">
       {liste.length ? (
         <div className="gruppe" data-test="gruppe">
           {liste.map((c) => {
@@ -42,6 +48,7 @@ export default function GruppePage() {
                     </small>
                   </div>
                 </div>
+                {istSL || c.id === meinId ? <Privat eintraege={privatVerlauf(s, c.id, wuensche)} name={c.name} istSL={istSL} /> : null}
                 {istSL ? (
                   <button className="icon-btn" data-test={`belohnen-${c.id}`} aria-label={`${c.name} belohnen`} onClick={() => setBelohnen({ an: [c.id] })}>
                     🎁
@@ -62,5 +69,25 @@ export default function GruppePage() {
       <BelohnenSheet offen={!!belohnen} vorgabe={belohnen ?? undefined} onClose={() => setBelohnen(null)} fertig={zeige} />
       {toast}
     </Page>
+  );
+}
+
+const PRIVAT_SYMBOL = { wunsch: '✋', antwort: '↳', gefluestert: '🤫', probe: '🎲' } as const;
+
+/** „Unter vier Augen“: Wünsche, Antworten, Geflüstertes und Proben zwischen Spielleitung und diesem Mitglied. */
+function Privat({ eintraege, name, istSL }: { eintraege: ReturnType<typeof privatVerlauf>; name: string; istSL: boolean }) {
+  if (!eintraege.length) return null;
+  return (
+    <details className="privat" data-test="privat">
+      <summary>
+        🤫 {istSL ? `Unter vier Augen mit ${name}` : 'Zwischen dir und der Spielleitung'} ({eintraege.length})
+      </summary>
+      {eintraege.slice(0, 15).map((e, i) => (
+        <p key={i}>
+          <small className="muted">{uhrzeit(e.zeit)} </small>
+          {PRIVAT_SYMBOL[e.art]} {e.text}
+        </p>
+      ))}
+    </details>
   );
 }

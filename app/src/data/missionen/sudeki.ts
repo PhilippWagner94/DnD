@@ -18,6 +18,7 @@ export const SUDEKI: Mission = {
   szenen: [
     {
       id: 'schiff',
+      gebiet: 'meer',
       titel: 'An Bord der Morgenwind',
       typ: 'erkundung',
       vorlesetext:
@@ -36,6 +37,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'ankunft',
+      gebiet: 'meer',
       titel: 'Neue Gesichter',
       typ: 'gespraech',
       vorlesetext:
@@ -45,6 +47,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'bekanntmachung',
+      gebiet: 'meer',
       titel: 'Die Bekanntmachung',
       typ: 'gespraech',
       vorlesetext:
@@ -70,6 +73,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'feier',
+      gebiet: 'meer',
       titel: 'Das Fest an Deck',
       typ: 'ereignis',
       vorlesetext:
@@ -89,6 +93,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'morgen',
+      gebiet: 'meer',
       titel: 'Der Morgen danach',
       typ: 'erkundung',
       vorlesetext:
@@ -97,6 +102,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'moerder',
+      gebiet: 'meer',
       titel: '„Findet die Mörder!“',
       typ: 'erkundung',
       vorlesetext:
@@ -129,6 +135,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'kampf-raeuber',
+      gebiet: 'meer',
       boden: 'planken',
       titel: 'Kampf im Laderaum',
       typ: 'kampf',
@@ -144,6 +151,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'eisberg',
+      gebiet: 'meer',
       titel: 'Eisberg!',
       typ: 'ereignis',
       vorlesetext:
@@ -157,6 +165,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'von-bord',
+      gebiet: 'meer',
       titel: 'Der Sprung',
       typ: 'ereignis',
       vorlesetext: 'Ihr springt. Das Wasser ist so kalt, dass es euch den Atem raubt. Hinter euch neigt sich das Schiff zur Seite.',
@@ -173,6 +182,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'schiff-retten',
+      gebiet: 'meer',
       titel: 'Gegen das Wasser',
       typ: 'raetsel',
       vorlesetext:
@@ -191,6 +201,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'sog',
+      gebiet: 'meer',
       titel: 'Der Sog',
       typ: 'ereignis',
       vorlesetext: 'Ihr zögert einen Herzschlag zu lang. Das Schiff geht unter und reißt alles mit sich in die Tiefe – auch euch.',
@@ -207,6 +218,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'schwimmrennen',
+      gebiet: 'kueste',
       spezial: { typ: 'rennen', ziel: 100, stat: 'geschick', boostStat: 'ausdauer', was: 'Schwimmen', verfolger: { name: 'Schwertrobben', ab: 2, bonus: 4, schaden: 'W6' } },
       titel: 'Schwimmen um das Leben',
       typ: 'rennen',
@@ -224,6 +236,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'kueste',
+      gebiet: 'kueste',
       titel: 'Die Steinküste von Sudeki',
       typ: 'ereignis',
       vorlesetext:
@@ -249,6 +262,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'licht',
+      gebiet: 'berge',
       titel: 'Ein Licht hinter dem Berg',
       typ: 'erkundung',
       vorlesetext:
@@ -257,6 +271,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'tal',
+      gebiet: 'tal',
       titel: 'Das Tal der Mauern',
       typ: 'erkundung',
       vorlesetext:
@@ -269,6 +284,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'labyrinth-eingang',
+      gebiet: 'tal',
       spezial: { typ: 'raetsel', frage: 'Das Tor trägt einen Ring aus Zeichen der Sudeki. Jeder von euch erkennt eines davon wieder – zusammen öffnet ihr das Tor.' },
       titel: 'Am Tor des Labyrinths',
       typ: 'raetsel',
@@ -287,6 +303,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'pfad',
+      gebiet: 'berge',
       titel: 'Der Pfad am Hang',
       typ: 'erkundung',
       vorlesetext: 'Der Pfad ist schmal und vereist. Unter euch das Labyrinth, über euch eine Schneewechte, die verdächtig knackt.',
@@ -294,6 +311,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'lawine',
+      gebiet: 'berge',
       titel: 'Lawine!',
       typ: 'ereignis',
       vorlesetext:
@@ -311,6 +329,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'labyrinth',
+      gebiet: 'tal',
       spezial: { typ: 'labyrinth', breite: 6, hoehe: 8 },
       titel: 'Im Eislabyrinth',
       typ: 'erkundung',
@@ -321,6 +340,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'yeti',
+      gebiet: 'eis',
       boden: 'schnee',
       titel: 'Der Wächter',
       typ: 'kampf',
@@ -333,6 +353,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'schatz',
+      gebiet: 'hoehle',
       titel: 'Die Kammer im Eis',
       typ: 'erkundung',
       vorlesetext:

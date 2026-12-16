@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.9.0 (Phase 7 fertig, Wünsche vom 16.12. nachmittags). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.10.0 (Phase 7 fertig, Wünsche vom 16.12. nachmittags und abends). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -207,6 +207,20 @@ app/
 - Smoke-Test sichert bei Fehlern Bildschirmfotos (`scripts/screenshots/fehler-*.png`); zwei seltene Zeitfehler beobachtet
   (Belohnung im Verlauf, Gegnerzug), drei Läufe danach grün.
 
+## Wünsche Philipp 16.12. abends (0.10.0)
+- **Leiste Spielleitung:** Pult, Team, Karte, Verlauf, Mehr. Missionsauswahl (`/missionen`), Testmodus und WLAN stehen unter
+  „Mehr“ (Abschnitt Spieltisch). „/“ führt die Spielleitung zum Pult, solange keine Mission gewählt ist zur Missionsauswahl.
+  Das Pult zeigt nur die letzten 5 Einträge, alles Weitere im Tab Verlauf (mit Empfängern beim Flüstern).
+- **Hinweise:** Was nur zwischen Spielleitung und einem Spieler läuft (Aktionswünsche, Geflüstertes, Antworten, Proben-Anfragen),
+  ploppt als Einblendung über der Leiste auf (8 s, „Ansehen“ springt hin). Spielleitung: Wünsche → Pult (Zahl am Pult-Knopf),
+  der Rest → Team. Im Team-Tab je Mitglied „Unter vier Augen“. Gesehenes merkt sich das Handy (`dnd:hinweis-gesehen:v1`).
+- **Gebietskarte** (`lib/gebiet.ts`, `GebietsKarte.tsx`): grobe Karte ohne Raster über der Szene. Art je Szene (`gebiet`) oder aus
+  dem Text geraten; gezeichnet als SVG, immer gleich pro Mission+Szene. Liegt ein Bild `public/karten/gebiet-<mission>-<szene>.webp`
+  oder `gebiet-<art>.webp` vor, wird es stattdessen gezeigt.
+- **Kampfkarten-Hintergrund:** Liegt `public/karten/kampf-<boden>.webp` vor (boden wie in der Karte, planken, stein, schnee, gras, sand,
+  erde), liegt das Bild unter dem Raster und die Kacheln werden durchsichtig. Ohne Bild bleiben die farbigen Kacheln.
+  Prompts für Meshy (Bild-Generator): `docs/MESHY-PROMPTS.md` Abschnitte C und D. Bilder erzeugt Philipp; ich committe sie.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -249,3 +263,4 @@ app/
 - **0.7.1 (16.12.2026)** Farbige Gelände-Kacheln auf der Kampfkarte (Wunsch Philipp).
 - **0.8.0 (16.12.2026)** Phase 7: Spezialfelder (Rennen, Labyrinth, Rätsel).
 - **0.9.0 (16.12.2026)** Spielfeld aufgeräumt, Verlauf-Tab, Würfeln schnell/selbst, eigene Gegenstände, Handel.
+- **0.10.0 (16.12.2026)** Leiste der Spielleitung, Hinweise, Team privat, Gebietskarte, Kampf-Hintergrundbilder.

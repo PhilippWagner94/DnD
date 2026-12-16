@@ -5,6 +5,7 @@ import { erstelleClient, REPO, SyncFehler, type VerbindungsDatei } from '../../l
 import { rolleZuruecksetzen } from '../../lib/rolle';
 import { limitHinweis } from '../../lib/takt';
 import { useLan } from '../../store/lan';
+import { TischUndTest } from '../leitung/LeitungPage';
 import { exportieren, importieren, setzeGeraet, setzeSyncInfo, setzeToken, useStand } from '../../store/store';
 import { spielleitungAbmelden, syncTesten, tageBisAblauf, tokenGeaendert, useSync } from '../../store/sync';
 
@@ -78,7 +79,8 @@ export default function EinstellungenPage() {
   }
 
   return (
-    <Page title="Einstellungen">
+    <Page title="Mehr">
+      {geraet.rolle === 'spielleitung' && geraet.aktiveRolle.art === 'spielleitung' ? <TischUndTest /> : null}
       <Section title="Dieses Gerät" />
       <Card>
         <TextField label="Dein Name" value={geraet.name} onChange={(name) => setzeGeraet((g) => ({ ...g, name }))} />

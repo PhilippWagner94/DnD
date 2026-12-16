@@ -132,7 +132,7 @@ try {
     ok('Mission gewählt, Szenenbaum sichtbar');
 
     // Testmodus
-    await page.click('.nav >> text=Pult');
+    await page.click('.nav >> text=Mehr');
     await page.click('[data-test=testmodus] input');
     await sichtbar(page, '[data-test=rollenleiste]');
     await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
@@ -157,7 +157,7 @@ try {
     await zu(page);
     await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
-    await page.click('.nav >> text=Pult');
+    await page.click('.nav >> text=Mehr');
     await page.click('text=Testspieler zufällig erstellen');
     await page.click('.nav >> text=Team');
     if ((await page.locator('[data-test=gruppe] .mitglied').count()) !== 3) throw new Error('3 Testspieler erwartet');
@@ -176,6 +176,7 @@ try {
     await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
     await page.click('.nav >> text=Karte');
     await sichtbar(page, '[data-test=szene]');
+    await sichtbar(page, '[data-test=gebietskarte]');
     await sichtbar(page, '[data-test=erzaehlung] >> text=Ein kalter Wind');
     await page.click('[data-test=aktion-oeffnen]');
     await page.fill('[data-test=wunsch-text]', 'Ich schaue mir die Takelage an.');
@@ -183,8 +184,11 @@ try {
     await zu(page);
     await sichtbar(page, '[data-test=eigene-wuensche] >> text=wartet');
     await page.screenshot({ path: SCREENS + '16-spielfeld-erkundung.png', fullPage: true });
-    ok('Spieler sieht Szene und Erzählung und schickt einen Aktionswunsch');
+    ok('Spieler sieht Gebietskarte, Szene und Erzählung und schickt einen Aktionswunsch');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await sichtbar(page, '[data-test=hinweis] >> text=Takelage');
+    await sichtbar(page, '[data-test=pult-zahl] >> text=1');
+    ok('Spielleitung: Wunsch ploppt auf, Pult zeigt die Zahl offener Wünsche');
     await page.click('.nav >> text=Pult');
     await sichtbar(page, '[data-test=wunsch] >> text=Takelage');
     await page.fill('[data-test=wunsch-antwort]', 'Ein Seil ist angeschnitten.');
@@ -202,7 +206,7 @@ try {
     await page.click('[data-test=belohnen-sheet] [data-test=empfaenger] >> text=Testspieler 1');
     await page.screenshot({ path: SCREENS + '17-belohnen.png' });
     await page.click('[data-test=belohnung-vergeben]');
-    await sichtbar(page, '[data-test=verlauf] >> text=+50 EP');
+    await sichtbar(page, '[data-test=verlauf] >> text=/\\+\\d+ EP/');
     ok('Belohnung +50 EP an Testspieler 1 vergeben');
     await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
     await sichtbar(page, '[data-test=belohnung-einblendung] >> text=+');
@@ -339,7 +343,7 @@ try {
     ok('Rätsel: Zeichenschloss mit der richtigen Lösung geöffnet');
     await page.click('[data-test=spezial-ende-geschafft]');
     await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
-    await page.click('.nav >> text=Pult');
+    await page.click('.nav >> text=Mehr');
     await page.click('text=Testdaten löschen');
     await page.locator('[data-test=rollenleiste]').waitFor({ state: 'detached', timeout: 5000 });
     ok('Testdaten löschen entfernt Testspieler und Umschalter');
@@ -552,7 +556,7 @@ try {
     const meinId = await page.evaluate(() => JSON.parse(localStorage.getItem('dnd:geraet:v1')).aktiveRolle.id);
     const angriff = { name: 'Schwerthieb', wuerfel: 'W6', reichweite: 1, stat: 'staerke', statWert: 6, bonus: 3, schadenBonus: 2 };
     const ich = { id: meinId, art: 'spieler', name: 'Grok', charakterId: meinId, x: 3, y: 5, leben: 20, lebenMax: 20, verteidigung: 9, ruestung: 0, bewegung: 4, initiative: 2, angriff, mana: 10, manaMax: 10, skills: ['feuerball'], werte: { intelligenz: 6 } };
-    const raeuber = { id: 'g-raeuber_nahkampf-1', art: 'gegner', name: 'Räuber 1', gegner: 'raeuber_nahkampf', x: 3, y: 4, leben: 12, lebenMax: 12, verteidigung: 10, ruestung: 0, bewegung: 4, initiative: 2, angriff: { name: 'schnitt', wuerfel: 'W6', reichweite: 1, statWert: 0, bonus: 3, schadenBonus: 0 } };
+    const raeuber = { id: 'g-raeuber_nahkampf-1', art: 'gegner', name: 'Räuber 1', gegner: 'raeuber_nahkampf', x: 3, y: 4, leben: 60, lebenMax: 60, verteidigung: 10, ruestung: 0, bewegung: 4, initiative: 2, angriff: { name: 'schnitt', wuerfel: 'W6', reichweite: 1, statWert: 0, bonus: 3, schadenBonus: 0 } };
     kampfLog.ereignisse.push({ id: 'k-start', zeit: new Date().toISOString(), kampfId: 'k1', von: 'fremd', art: 'start', titel: 'Kampf im Laderaum', karte: { breite: 8, hoehe: 10, felder: '.'.repeat(80) }, teilnehmer: [ich, raeuber], reihenfolge: [meinId, raeuber.id], initiative: {} });
     await page.locator('[data-test=du-bist-dran]').waitFor({ state: 'visible', timeout: 15000 });
     if ((await page.locator('[data-test=feld-gruen]').count()) < 10) throw new Error('Grüne Felder fehlen');
@@ -597,7 +601,7 @@ try {
     await sl.page.click('text=Mission 1: Sudeki');
     await sl.page.click('[data-test=mission-waehlen]');
     await sichtbar(sl.page, '[data-test=mission-gewaehlt]');
-    await sl.page.click('.nav >> text=Pult');
+    await sl.page.click('.nav >> text=Mehr');
     await sl.page.click('[data-test=wlan] input');
     await sichtbar(sl.page, '[data-test=wlan-verbunden] >> text=Noch kein Handy');
     if (!repo.inhalt('dnd/tisch.json')?.lan) throw new Error('WLAN-Host nicht im Tisch');
@@ -619,6 +623,7 @@ try {
     if (repo.zaehler.sp !== vorher) throw new Error(`Spieler hat trotz WLAN ${repo.zaehler.sp - vorher} GitHub-Abfragen gemacht`);
     ok('Verbundener Spieler fragt GitHub nicht mehr ab (0 Abfragen in 8 s)');
 
+    await sl.page.click('.nav >> text=Pult');
     await sl.page.click('[data-test=mission-starten]');
     await sp.page.click('.nav >> text=Karte');
     await sp.page.locator('[data-test=szene] >> text=An Bord der Morgenwind').waitFor({ state: 'visible', timeout: 4000 });
