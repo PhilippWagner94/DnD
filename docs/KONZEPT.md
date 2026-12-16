@@ -93,6 +93,7 @@ Spielleitung hat zusätzlich einen **Leiter-Bereich** (Abschnitt 8).
 - Freie Wahl: Spieler tippen auf Orte/Objekte/Personen, wählen „Untersuchen“, „Sprechen“, „Benutzen“, „Gehen nach …“.
 - Die Spielleitung sieht die Wünsche und antwortet (Text, Wurf verlangen, Ereignis auslösen). **[Idee]** Kurzer Chatverlauf pro Szene („Erzählung“), damit alle den Stand sehen.
 - Erkundung kann EP bringen (Fund, Rätsel gelöst, Gespräch gut gelaufen) **[Excel: Schatz Frostdolch, Wurf Int 21+ zum Entdecken]**.
+- **Freie Belohnungen** durch die Spielleitung jederzeit während der Erkundung: siehe Abschnitt 25.
 - Nebel/Aufdecken: Es wird nur das Umfeld der Spieler sichtbar, der Rest ist schwarz **[Excel: „alles mit schwarzen feldern abdecken, nur ein Feld um Spieler aufdecken“]**.
 
 ## 6. Spielfeld – Kampf
@@ -136,7 +137,7 @@ Jede Szene hat einen Typ, den die Spielleitung wählt:
 - **Gegnerverwaltung**: Gegner anlegen (Volk, Werte, HP, Waffen, Resistenzen), auf der Karte platzieren, im Kampf steuern, kommentieren (Kurztext, den alle sehen).
 - **Zugreihenfolge** festlegen und ändern.
 - **Würfel-Kontrolle**: Schwierigkeit pro Wurf („Geschick 26+“ **[Excel]**) vorgeben, Ergebnisse aller sehen, Konsequenz (Erfolg/Misserfolg-Text) vorbereiten.
-- **EP/Loot vergeben**, einzelne Spieler oder die ganze Gruppe.
+- **EP/Loot vergeben**, einzelne Spieler oder die ganze Gruppe. In der freien Erkundung jederzeit nach eigenem Ermessen (Abschnitt 25).
 - **Geheime Notizen** (nur Spielleitung), z. B. Lösungen, versteckte Schätze.
 - **Eingriffe**: HP/Stats eines Spielers direkt ändern, Statuseffekte setzen, Szene zurücknehmen.
 - **Lotsen**: Hinweise einblenden, wenn die Gruppe stockt; löst Kampf/Item/EP aus, wenn Spieler „das Richtige“ tun.
@@ -278,3 +279,17 @@ Ziel: Du kannst die App und jede Mission allein testen, ohne dass vier Freunde d
 
 ## 23. Nächster Schritt
 Phase 1 aus Abschnitt 14: Gerüst, Rollenwahl, Sync mit Token-Test, Missionsauswahl mit Mission 1.
+
+## 25. Freie Belohnungen in der Erkundung (Wunsch Philipp, 16.12.)
+Während der freien Erkundung (kein Kampf, kein Rätsel, kein Labyrinth, kein Rennen) laufen die Spieler beliebig herum und probieren Dinge aus. Die Spielleitung kann dabei **jederzeit nach eigenem Ermessen** belohnen, ohne dass es in der Szene vorbereitet sein muss.
+- **EP** für gutes Spiel: etwas Kluges probiert, gute Idee, gutes Rollenspiel, Rätsel-Ansatz. Mit kurzem Grund („hat das Seil am Mast geprüft“), der beim Spieler und im Protokoll erscheint.
+- **Stat-Punkte**, wahlweise
+  - **temporär**: gilt bis zum Ende des **nächsten Kampfes** (z. B. +2 Stärke nach einem Kräutertrank), oder bis zur nächsten Rast bzw. bis Missionsende,
+  - **dauerhaft**: zählt fest zum Charakter (seltener, für besondere Momente).
+- **Gegenstände**: Waffen, Rüstung, Tränke, Schlüssel, Questgegenstände. Aus der Item-Liste (`data/items.ts`, Phase 6) oder frei eingetippt (Name, kurze Beschreibung, optional Werte).
+- **Empfänger**: ein Spieler, mehrere oder die ganze Gruppe. Im Testmodus auch Testspieler.
+- **Bedienung (Spielleitung)**: Knopf „Belohnen“ im Spielleiter-Bereich und an jeder Figur im Gruppen-Tab → Art wählen (EP / Stat / Gegenstand) → Wert → Grund → Empfänger → senden. Schnellknöpfe für häufige Fälle (+10 EP, +25 EP, +1 Stat bis nach dem Kampf).
+- **Anzeige (Spieler)**: kurze Einblendung auf dem Handy („+10 EP – gute Idee mit dem Seil“), danach im Charakterblatt: EP-Balken, Stat mit Markierung „temporär bis nach dem Kampf“, Gegenstand im Inventar.
+- **Datenmodell**: Am Charakter eine Liste `belohnungen` (id, zeit, art, wert, stat?, dauer?, gegenstand?, grund, von) als Protokoll und eine Liste `effekte` für temporäre Stat-Änderungen (`stat`, `wert`, `dauer: 'naechsterKampf' | 'rast' | 'mission'`). Temporäre Effekte verfallen automatisch beim jeweiligen Ereignis (Kampfende, Rast, Missionsende). Dauerhafte Punkte landen in den Charakterwerten. Grundformel aus Abschnitt 3.3 bleibt: `Gesamt = Volk + Klasse + Skillpunkte + dauerhafte Boni + temporäre Effekte`.
+- **Sync**: Die Spielleitung schreibt die Belohnung in die Charakter-Datei des Empfängers (`dnd/charaktere/<id>.json`) mit Zusammenführen pro Eintrag (Vereinigung der Listen nach id), damit sie sich nicht mit Änderungen des Spielers überschneidet.
+- **Umsetzung**: Datenmodell und Rechenregeln ab Phase 2 (Charakter), EP-Vergabe in Phase 4 (Erkundung), Gegenstände in Phase 6 (Inventar), Effekt-Ablauf „nächster Kampf“ in Phase 5 (Kampf).

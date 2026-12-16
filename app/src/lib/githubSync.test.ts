@@ -66,12 +66,14 @@ function fakeGithub(opt: { konflikte?: number; status?: number; limit?: boolean;
     // Ordner?
     const imOrdner = [...dateien.keys()].filter((p) => p.startsWith(pfad + '/') && !p.slice(pfad.length + 1).includes('/'));
     if (imOrdner.length) {
+      const ordnerEtag = `"d${imOrdner.map((p) => dateien.get(p)!.sha).join('-')}"`;
+      if (h.get('If-None-Match') === ordnerEtag) return new Response(null, { status: 304, headers: kopf });
       return new Response(
         JSON.stringify([
           ...imOrdner.map((p) => ({ type: 'file', name: p.split('/').pop(), path: p, sha: dateien.get(p)!.sha })),
           { type: 'dir', name: 'unterordner', path: `${pfad}/unterordner`, sha: 'd' },
         ]),
-        { status: 200, headers: kopf },
+        { status: 200, headers: { ...kopf, etag: ordnerEtag } },
       );
     }
     const d = dateien.get(pfad);
@@ -156,6 +158,19 @@ describe('auflisten', () => {
     const c = erstelleClient({ token: 't', fetch: gh.f });
     expect((await c.auflisten(PFADE.charaktere)).map((e) => e.name)).toEqual(['a.json', 'b.json']);
     expect(await c.auflisten(PFADE.npcs)).toEqual([]);
+  });
+  it('bedingt: unveränderter Ordner kommt als 304, fehlender als leere Liste', async () => {
+    const gh = fakeGithub();
+    gh.anlegen(PFADE.charakter('a'), {});
+    const c = erstelleClient({ token: 't', fetch: gh.f });
+    const erst = await c.auflistenBedingt(PFADE.charaktere);
+    expect(erst.status === 'ok' && erst.eintraege.map((e) => e.name)).toEqual(['a.json']);
+    const etag = erst.status === 'ok' ? erst.etag : undefined;
+    expect(etag).toBeTruthy();
+    expect(await c.auflistenBedingt(PFADE.charaktere, etag)).toEqual({ status: 'unveraendert' });
+    gh.anlegen(PFADE.charakter('b'), {});
+    expect((await c.auflistenBedingt(PFADE.charaktere, etag)).status).toBe('ok');
+    expect(await c.auflistenBedingt(PFADE.npcs)).toEqual({ status: 'ok', eintraege: [] });
   });
 });
 

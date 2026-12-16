@@ -35,9 +35,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Figurenbilder (je ca. 1 MB) nicht vorab laden, sondern beim ersten Anzeigen zwischenspeichern
-        globPatterns: ['**/*.{js,css,html,svg,woff2}', '*.png'],
-        globIgnores: ['icons/**'],
+        // kleine Vorschaubilder (WebP) vorab laden; die großen Originale (je ca. 1 MB) erst beim Anzeigen
+        globPatterns: ['**/*.{js,css,html,svg,woff2,webp}', '*.png'],
+        globIgnores: ['icons/*.png'],
         navigateFallback: `${BASE}index.html`,
         runtimeCaching: [
           {

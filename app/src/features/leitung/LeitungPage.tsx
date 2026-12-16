@@ -1,8 +1,9 @@
 import { Button, Card, Check, Chip, List, Page, Row, Section, useToast } from '../../components/ui';
 import { missionNachId } from '../../data/missionen';
 import { setzeTestmodus, testdatenLoeschen, testspielerErgaenzen } from '../../lib/rolle';
+import { istFertig, schnellanlage } from '../../lib/werte';
 import { spielleitungStatus } from '../../lib/tisch';
-import { setzeDaten, setzeGeraet, useStand } from '../../store/store';
+import { charakterSpeichern, setzeDaten, setzeGeraet, useStand } from '../../store/store';
 import { spielleitungAnmelden, useSync } from '../../store/sync';
 
 /** Spielleiter-Bereich (Grundgerüst). Story-Pult, Gegner, Würfel-Kontrolle folgen ab Phase 3. */
@@ -63,14 +64,27 @@ export default function LeitungPage() {
         {testspieler.length ? (
           <p className="muted">Testspieler: {testspieler.map((c) => c.name).join(', ')}</p>
         ) : null}
-        <Button kind="danger" small disabled={!testspieler.length} onClick={testdatenWeg}>
-          Testdaten löschen
-        </Button>
+        <div className="knopfreihe">
+          <Button
+            kind="secondary"
+            small
+            disabled={!testspieler.some((c) => !istFertig(c))}
+            onClick={() => {
+              for (const c of testspieler.filter((x) => !istFertig(x))) charakterSpeichern(schnellanlage(c));
+              zeige('Testspieler zufällig erstellt.');
+            }}
+          >
+            🎲 Testspieler zufällig erstellen
+          </Button>
+          <Button kind="danger" small disabled={!testspieler.length} onClick={testdatenWeg}>
+            Testdaten löschen
+          </Button>
+        </div>
       </Card>
 
       <Section title="Kommt später" />
       <Card kind="soft">
-        <p className="muted">Story-Pult, Gegnerverwaltung, Zugreihenfolge, Würfel-Kontrolle, EP vergeben und geheime Notizen (Phasen 3 bis 6).</p>
+        <p className="muted">Story-Pult, Gegnerverwaltung, Zugreihenfolge, Würfel-Kontrolle, geheime Notizen und freie Belohnungen (EP, Stat-Punkte, Gegenstände) in der Erkundung (Phasen 3 bis 6).</p>
       </Card>
       {toast}
     </Page>

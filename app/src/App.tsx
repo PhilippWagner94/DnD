@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { RollenLeiste } from './components/RollenLeiste';
 import { KopfzeilenZusatz } from './components/ui';
+import ErstellungPage from './features/charakter/ErstellungPage';
 import EinstellungenPage from './features/einstellungen/EinstellungenPage';
 import LeitungPage from './features/leitung/LeitungPage';
 import MissionenPage from './features/missionen/MissionenPage';
@@ -59,6 +60,8 @@ export default function App() {
             <Route path="/" element={<MissionenPage />} />
             <Route path="/mission/:id" element={<MissionPage />} />
             <Route path="/charakter" element={<CharakterPage />} />
+            <Route path="/charakter/neu" element={<ErstellungPage />} />
+            <Route path="/charakter/erstellen/:id" element={<ErstellungPage />} />
             <Route path="/gruppe" element={<GruppePage />} />
             <Route path="/spielfeld" element={<SpielfeldPage />} />
             <Route path="/leitung" element={geraet.rolle === 'spielleitung' ? <LeitungPage /> : <MissionenPage />} />
