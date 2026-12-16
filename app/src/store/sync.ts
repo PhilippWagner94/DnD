@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { alsDatei, ausDatei, charakterZusammenfuehren, fernUebernehmen, gleich } from '../lib/charaktere';
+import type { Charakter } from '../lib/typen';
 import { commitNachricht, erstelleClient, PFADE, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
 import { naechsteAbfrage } from '../lib/takt';
 import { istTisch, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
-import { holeStand, setzeSyncInfo } from './store';
+import { beiLokalerAenderung, holeCharakter, holeStand, offeneUploads, setzeDaten, setzeSyncInfo, uploadErledigt } from './store';
 
 // Abgleich mit dem privaten Repo: liest regelmäßig dnd/tisch.json (bedingt mit ETag, kostet dann kein Kontingent),
 // schneller während einer Mission, pausiert im Hintergrund. Schreiben nur auf Aktion (Spielleitung, Sync-Test).
@@ -62,6 +64,62 @@ function tischUebernehmen(t: Tisch | null) {
   setzeSyncInfo({ tisch: t ?? undefined, letzterAbgleich: new Date().toISOString() });
 }
 
+// ---------- Charaktere ----------
+
+let ordnerEtag: string | undefined;
+/** zuletzt gesehene sha je Charakter-Datei */
+const shaBekannt = new Map<string, string>();
+
+/** Liest geänderte Charakter-Dateien und führt sie in die lokale Liste zusammen. */
+async function charaktereAbfragen() {
+  const c = client();
+  const r = await c.auflistenBedingt(PFADE.charaktere, ordnerEtag);
+  if (r.status === 'unveraendert') return;
+  ordnerEtag = r.etag;
+  const fern: Charakter[] = [];
+  for (const e of r.eintraege) {
+    if (!e.name.endsWith('.json')) continue;
+    const id = e.name.slice(0, -5);
+    if (shaBekannt.get(id) === e.sha) continue;
+    const d = await c.lesen(e.pfad);
+    if (d.status !== 'ok') continue;
+    const ch = ausDatei(d.inhalt);
+    shaBekannt.set(id, e.sha);
+    if (ch) fern.push(ch);
+  }
+  if (!fern.length) return;
+  const e = fernUebernehmen(holeStand().daten.charaktere, fern);
+  if (e.geaendert.length) setzeDaten((d) => ({ ...d, charaktere: e.liste }));
+}
+
+/** Lädt alle offenen eigenen Charaktere hoch (lesen → zusammenführen → schreiben mit sha). */
+async function hochladen() {
+  const { geraet } = holeStand();
+  for (const id of offeneUploads()) {
+    const lokal = holeCharakter(id);
+    if (!lokal) {
+      uploadErledigt(id);
+      continue;
+    }
+    let ergebnis: Charakter | null = null;
+    await client().aktualisieren(
+      PFADE.charakter(id),
+      (alt) => {
+        const altC = ausDatei(alt);
+        ergebnis = charakterZusammenfuehren(altC, lokal);
+        return gleich(altC, ergebnis) ? null : alsDatei(ergebnis!);
+      },
+      commitNachricht(geraet.name, `Charakter ${lokal.name}`),
+    );
+    uploadErledigt(id);
+    ordnerEtag = undefined;
+    const fertig = ergebnis as Charakter | null;
+    if (fertig && !gleich(fertig, holeCharakter(id) ?? null)) {
+      setzeDaten((d) => ({ ...d, charaktere: d.charaktere.map((x) => (x.id === id ? charakterZusammenfuehren(x, fertig)! : x)) }));
+    }
+  }
+}
+
 let laeuft = false;
 
 /** Liest den Tisch einmal (bedingt). */
@@ -87,6 +145,8 @@ export async function abfragen(): Promise<void> {
       setzeSyncInfo({ letzterAbgleich: new Date().toISOString() });
       if (!zustand.geladen) setze({ geladen: true });
     }
+    if (offeneUploads().length) await hochladen();
+    await charaktereAbfragen();
     setze({ status: 'ok', meldung: undefined, gesperrtBis: undefined });
   } catch (err) {
     fehler(err);
@@ -152,6 +212,8 @@ export async function syncTesten(): Promise<VerbindungsDatei> {
 
 export function tokenGeaendert() {
   etag = undefined;
+  ordnerEtag = undefined;
+  shaBekannt.clear();
   setze({ status: holeStand().token ? 'laeuft' : 'aus', meldung: undefined, gesperrtBis: undefined, geladen: false });
   void abfragen();
 }
@@ -185,6 +247,12 @@ export function starteAbfrage() {
     else clearTimeout(timer);
   });
   window.addEventListener('online', () => void abfragen().then(planen));
+  // eigene Änderungen kurz danach hochladen
+  let upload: ReturnType<typeof setTimeout> | undefined;
+  beiLokalerAenderung(() => {
+    clearTimeout(upload);
+    upload = setTimeout(() => void abfragen(), 2000);
+  });
 }
 
 /** Tage bis zum Ablauf des Tokens (negativ = abgelaufen), sonst undefined. */

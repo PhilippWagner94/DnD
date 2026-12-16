@@ -193,6 +193,20 @@ export function erstelleClient(opt: ClientOptionen) {
     return j.filter((e) => e.type === 'file').map((e) => ({ name: e.name, pfad: e.path, sha: e.sha }));
   }
 
+  /** Wie auflisten, aber bedingt mit ETag: ein unveränderter Ordner kostet kein Abfragekontingent. */
+  async function auflistenBedingt(
+    ordner: string,
+    etag?: string,
+  ): Promise<{ status: 'unveraendert' } | { status: 'ok'; eintraege: DateiEintrag[]; etag?: string }> {
+    const r = await anfrage(`${basis}/contents/${ordner}`, { headers: kopf(etag ? { 'If-None-Match': etag } : {}) });
+    if (r.status === 304) return { status: 'unveraendert' };
+    if (r.status === 404) return { status: 'ok', eintraege: [] };
+    if (!r.ok) throw fehlerAus(r, 'Auflisten', jetzt());
+    const j = (await r.json()) as { type: string; name: string; path: string; sha: string }[];
+    const eintraege = Array.isArray(j) ? j.filter((e) => e.type === 'file').map((e) => ({ name: e.name, pfad: e.path, sha: e.sha })) : [];
+    return { status: 'ok', eintraege, etag: r.headers.get('etag') ?? undefined };
+  }
+
   /**
    * Liest, ändert und schreibt eine Datei. `aendern` bekommt den aktuellen Inhalt (oder null) und liefert den neuen;
    * gibt sie null zurück, wird nichts geschrieben. Bei einem Konflikt wird bis zu `versuche`-mal neu gelesen.
@@ -235,7 +249,7 @@ export function erstelleClient(opt: ClientOptionen) {
     return { ok: true, ablauf: kopfAblauf ? kopfAblauf.slice(0, 10) : undefined };
   }
 
-  return { lesen, schreiben, auflisten, aktualisieren, testeVerbindung };
+  return { lesen, schreiben, auflisten, auflistenBedingt, aktualisieren, testeVerbindung };
 }
 
 // ---------- Testdatei dnd/_verbindung.json ----------

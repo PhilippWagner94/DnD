@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { alsBackup, leseBackup, type BackupDatei } from '../lib/backup';
+import { wirdHochgeladen } from '../lib/charaktere';
 import { neuesGeraet } from '../lib/rolle';
-import { LEER, type Daten, type Geraet } from '../lib/typen';
+import { LEER, type Charakter, type Daten, type Geraet } from '../lib/typen';
 
 // Speicher: je ein JSON in localStorage (Muster aus Japanisch/Weltreise).
 // Alle Apps auf philippwagner94.github.io teilen sich den localStorage → Schlüssel mit Präfix „dnd:“.
@@ -11,6 +12,8 @@ const KEY_DATEN = 'dnd:daten:v1';
 const KEY_GERAET = 'dnd:geraet:v1';
 const KEY_TOKEN = 'dnd:token:v1';
 const KEY_SYNCINFO = 'dnd:syncinfo:v1';
+/** IDs eigener Charaktere, die noch hochgeladen werden müssen */
+const KEY_OFFEN = 'dnd:offen:v1';
 
 export interface SyncInfo {
   /** Ablaufdatum des Tokens (ISO-Datum), wenn GitHub es meldet */
@@ -105,6 +108,38 @@ export function setzeDaten(f: (d: Daten) => Daten) {
   stand = { ...stand, daten };
   schreib(KEY_DATEN, daten);
   melde();
+}
+
+const aenderungsHoerer = new Set<() => void>();
+/** Wird aufgerufen, wenn ein eigener Charakter lokal geändert wurde (Auslöser für den Upload). */
+export function beiLokalerAenderung(h: () => void) {
+  aenderungsHoerer.add(h);
+  return () => aenderungsHoerer.delete(h);
+}
+
+let offen: string[] = lies<string[]>(KEY_OFFEN, []);
+export function offeneUploads(): string[] {
+  return offen;
+}
+export function uploadErledigt(id: string) {
+  offen = offen.filter((x) => x !== id);
+  schreib(KEY_OFFEN, offen);
+}
+
+/** Charakter anlegen oder ändern (mit Zeitstempel). Eigene echte Charaktere werden danach hochgeladen. */
+export function charakterSpeichern(c: Charakter): Charakter {
+  const neu: Charakter = { ...c, geaendert: new Date().toISOString(), geaendertVon: stand.geraet.id };
+  setzeDaten((d) => ({ ...d, charaktere: [...d.charaktere.filter((x) => x.id !== c.id), neu] }));
+  if (wirdHochgeladen(neu, stand.geraet)) {
+    if (!offen.includes(neu.id)) offen = [...offen, neu.id];
+    schreib(KEY_OFFEN, offen);
+    for (const h of aenderungsHoerer) h();
+  }
+  return neu;
+}
+
+export function holeCharakter(id: string | undefined): Charakter | undefined {
+  return stand.daten.charaktere.find((c) => c.id === id);
 }
 
 export function setzeGeraet(f: (g: Geraet) => Geraet) {
