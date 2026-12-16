@@ -516,6 +516,11 @@ try {
     await page.waitForTimeout(1500);
     if (!puts.some((u) => u.includes('/missionen/sudeki/wuensche.json'))) throw new Error('Aktionswunsch wurde nicht hochgeladen');
     ok('Aktionswunsch wird nach wuensche.json hochgeladen');
+    // Würfeln im Kampf auf „selbst würfeln“ stellen
+    await page.click('.nav >> text=Charakter');
+    await page.click('[data-test=wuerfeln-manuell]');
+    await sichtbar(page, '[data-test=wuerfeln-manuell].on');
+    await page.click('.nav >> text=Karte');
     // Kampf von der Spielleitung (anderes Handy): eigener Zug mit Angriff
     const meinId = await page.evaluate(() => JSON.parse(localStorage.getItem('dnd:geraet:v1')).aktiveRolle.id);
     const angriff = { name: 'Schwerthieb', wuerfel: 'W6', reichweite: 1, stat: 'staerke', statWert: 6, bonus: 3, schadenBonus: 2 };
@@ -532,7 +537,12 @@ try {
     await page.click('[data-test=kampf-skill-feuerball]');
     await sichtbar(page, '[data-test=modus-hinweis] >> text=Feuerball');
     await page.click('[data-test="ziel-g-raeuber_nahkampf-1"]');
+    await page.click('[data-test=dialog-wuerfeln]');
+    await sichtbar(page, '[data-test=wurf-dialog-text]');
+    if (await page.locator('[data-test=dialog-schaden]').count()) await page.click('[data-test=dialog-schaden]');
+    await page.click('[data-test=dialog-ok]');
     await sichtbar(page, '[data-test=kampf-verlauf] >> text=/Feuerball\\) (trifft|verfehlt)/');
+    ok('Selbst würfeln: W20 und Schaden per Tipp im Würfelfenster');
     await sichtbar(page, '[data-test=mana] >> text=6/10');
     ok('Skill im Kampf: Feuerball gewählt, Ziel angetippt, 4 Mana verbraucht');
     await page.click('[data-test=zug-beenden]');

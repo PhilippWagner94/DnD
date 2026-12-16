@@ -81,6 +81,8 @@ export interface Charakter extends Basis {
   inventar?: string[];
   /** angelegte Ausrüstung je Platz (Item-ID; '' = bewusst leer); fehlt = Grundausstattung */
   ausruestung?: Partial<Record<'waffe' | 'schild' | 'kopf' | 'brust' | 'beine', string>>;
+  /** Würfeln im Kampf: schnell = automatisch (Standard), manuell = selbst auf den Würfel tippen */
+  wuerfeln?: 'schnell' | 'manuell';
   /** gewählte Klassen-Skills (IDs aus data/skills.ts), einer pro Levelaufstieg */
   skills?: string[];
   /** IDs der gespielten Missionen (Missionshistorie) */

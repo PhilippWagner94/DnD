@@ -27,7 +27,7 @@ import {
 } from '../../lib/kampf';
 import { belohnungErstellen } from '../../lib/belohnung';
 import { erzaehlen } from '../../lib/spielstand';
-import type { Charakter, Geraet } from '../../lib/typen';
+import type { Charakter, Geraet, Wurf } from '../../lib/typen';
 import { kampfAktion } from '../../store/kampf';
 import { belohnungVergeben, spielAendern } from '../../store/spiel';
 import { charakterSpeichern, holeStand, neueId, useStand } from '../../store/store';
@@ -86,6 +86,9 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   const [modus, setModus] = useState<Modus>('bewegen');
   const alleFelder = useMemo(() => (aktiv && ichDran ? zugFelder(s, aktiv) : new Map<string, number>()), [s, aktiv, ichDran]);
   const [skillId, setSkillId] = useState<string | null>(null);
+  // Manuelles Würfeln (Einstellung am Charakter): erst Ziel antippen, dann selbst würfeln
+  const [dialog, setDialog] = useState<WurfDialogDaten | null>(null);
+  const manuell = !!aktiv && aktiv.art === 'spieler' && chars.find((c) => c.id === aktiv.charakterId)?.wuerfeln === 'manuell';
   const bereit = !!aktiv && waffeBereit(s, aktiv);
   const alleZiele = new Set(aktiv && ichDran && !s.aktion && bereit ? ziele(s, aktiv).map((t) => t.id) : []);
   const meineSkills = aktiv && ichDran ? (aktiv.skills ?? []).map(skillNachId).filter((k): k is Skill => !!k && k.wirkung.typ !== 'passiv') : [];
@@ -141,32 +144,55 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   function angreifen(ziel: Teilnehmer) {
     if (!aktiv) return;
     const sk = skill?.wirkung.typ === 'angriff' ? skill : undefined;
-    const ang = sk ? skillAngriff(aktiv, sk)! : aktiv.angriff;
-    const st = ang.stat;
-    const w = wurfAusfuehren({
-      ...wurfBasis(aktiv),
-      wuerfel: 'W20',
-      anlass: `${ang.name} auf ${ziel.name}`,
-      probe: st ? { stat: st, statWert: ang.statWert, schwierigkeit: ziel.verteidigung } : undefined,
-    });
-    const vorab = angriffAuswerten(aktiv, ziel, w.ergebnis, 0, ang);
-    const d = vorab.treffer ? wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: ang.wuerfel, anlass: `Schaden an ${ziel.name}` }) : undefined;
-    const r = angriffAuswerten(aktiv, ziel, w.ergebnis, d?.ergebnis ?? 0, ang);
     setModus('bewegen');
     setSkillId(null);
-    kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden, skill: sk?.id });
+    if (manuell) return setDialog({ art: 'angriff', ziel, sk });
+    const w = angriffW20(aktiv, ziel, sk);
+    const d = angriffTrifft(aktiv, ziel, sk, w) ? schadenWurf(aktiv, ziel, sk) : undefined;
+    angriffAbschliessen(aktiv, ziel, sk, w, d);
+  }
+
+  function angriffWerte(a: Teilnehmer, sk?: Skill) {
+    return sk ? skillAngriff(a, sk)! : a.angriff;
+  }
+  function angriffW20(a: Teilnehmer, ziel: Teilnehmer, sk?: Skill): Wurf {
+    const ang = angriffWerte(a, sk);
+    return wurfAusfuehren({
+      ...wurfBasis(a),
+      wuerfel: 'W20',
+      anlass: `${ang.name} auf ${ziel.name}`,
+      probe: ang.stat ? { stat: ang.stat, statWert: ang.statWert, schwierigkeit: ziel.verteidigung } : undefined,
+    });
+  }
+  function angriffTrifft(a: Teilnehmer, ziel: Teilnehmer, sk: Skill | undefined, w: Wurf): boolean {
+    return angriffAuswerten(a, ziel, w.ergebnis, 0, angriffWerte(a, sk)).treffer;
+  }
+  function schadenWurf(a: Teilnehmer, ziel: Teilnehmer, sk?: Skill): Wurf {
+    return wurfAusfuehren({ ...wurfBasis(a), wuerfel: angriffWerte(a, sk).wuerfel, anlass: `Schaden an ${ziel.name}` });
+  }
+  function angriffAbschliessen(a: Teilnehmer, ziel: Teilnehmer, sk: Skill | undefined, w: Wurf, d?: Wurf) {
+    const r = angriffAuswerten(a, ziel, w.ergebnis, d?.ergebnis ?? 0, angriffWerte(a, sk));
+    kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: a.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden, skill: sk?.id });
     void wurfSenden();
+    return r;
   }
 
   function heilen(ziel: Teilnehmer) {
     if (!aktiv) return;
     const sk = skill?.wirkung.typ === 'heilen' ? skill : undefined;
-    const w = wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: sk && sk.wirkung.typ === 'heilen' ? sk.wirkung.wuerfel : 'W6', anlass: `${sk ? `${sk.name}: ` : ''}Heilt ${ziel.name}` });
     setModus('bewegen');
     setSkillId(null);
-    const menge = sk ? skillHeilMenge(aktiv, sk, w.ergebnis) : heilMenge(aktiv, w.ergebnis);
-    kampfAktion({ art: 'heilen', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, menge, skill: sk?.id });
+    if (manuell) return setDialog({ art: 'heilen', ziel, sk });
+    heilenAbschliessen(aktiv, ziel, sk, heilWurf(aktiv, ziel, sk));
+  }
+  function heilWurf(a: Teilnehmer, ziel: Teilnehmer, sk?: Skill): Wurf {
+    return wurfAusfuehren({ ...wurfBasis(a), wuerfel: sk && sk.wirkung.typ === 'heilen' ? sk.wirkung.wuerfel : 'W6', anlass: `${sk ? `${sk.name}: ` : ''}Heilt ${ziel.name}` });
+  }
+  function heilenAbschliessen(a: Teilnehmer, ziel: Teilnehmer, sk: Skill | undefined, w: Wurf): number {
+    const menge = sk ? skillHeilMenge(a, sk, w.ergebnis) : heilMenge(a, w.ergebnis);
+    kampfAktion({ art: 'heilen', kampfId: s.kampfId, wer: a.id, ziel: ziel.id, wurf: w.ergebnis, menge, skill: sk?.id });
     void wurfSenden();
+    return menge;
   }
 
   const lage = kampfLage(s);
@@ -292,6 +318,22 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
         </div>
       </div>
 
+      {dialog && aktiv ? (
+        <WurfDialog
+          d={dialog}
+          aktiv={aktiv}
+          chance={dialog.art === 'angriff' ? trefferChance(aktiv, dialog.ziel) : undefined}
+          onW20={() => angriffW20(aktiv, dialog.ziel, dialog.sk)}
+          trifft={(w) => angriffTrifft(aktiv, dialog.ziel, dialog.sk, w)}
+          onSchaden={() => schadenWurf(aktiv, dialog.ziel, dialog.sk)}
+          abschliessen={(w, d) => angriffAbschliessen(aktiv, dialog.ziel, dialog.sk, w, d)}
+          onHeilen={() => heilWurf(aktiv, dialog.ziel, dialog.sk)}
+          heilenAbschliessen={(w) => heilenAbschliessen(aktiv, dialog.ziel, dialog.sk, w)}
+          schadenWuerfel={dialog.art === 'angriff' ? angriffWerte(aktiv, dialog.sk).wuerfel : undefined}
+          onFertig={() => setDialog(null)}
+        />
+      ) : null}
+
       {gewaehlt ? (
         <Card>
           <div className="auswahl" data-test="auswahl">
@@ -351,6 +393,84 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
           .map((z, i) => (
             <p key={i}>{z}</p>
           ))}
+      </div>
+    </div>
+  );
+}
+
+interface WurfDialogDaten {
+  art: 'angriff' | 'heilen';
+  ziel: Teilnehmer;
+  sk?: Skill;
+}
+
+/**
+ * Manuelles Würfeln im Kampf: Der Spieler tippt selbst auf den Würfel (erst W20, bei Treffer den Schaden).
+ * Nach dem ersten Wurf lässt sich das Fenster nicht mehr abbrechen, damit niemand neu würfelt.
+ */
+function WurfDialog(p: {
+  d: WurfDialogDaten;
+  aktiv: Teilnehmer;
+  chance?: number;
+  schadenWuerfel?: string;
+  onW20: () => Wurf;
+  trifft: (w: Wurf) => boolean;
+  onSchaden: () => Wurf;
+  abschliessen: (w: Wurf, d?: Wurf) => { treffer: boolean; kritisch: boolean; schaden: number; gesamt: number };
+  onHeilen: () => Wurf;
+  heilenAbschliessen: (w: Wurf) => number;
+  onFertig: () => void;
+}) {
+  const [w20, setW20] = useState<Wurf | null>(null);
+  const [text, setText] = useState('');
+  const [fertig, setFertig] = useState(false);
+  const titel = p.d.art === 'angriff' ? `${p.d.sk?.name ?? p.aktiv.angriff.name} auf ${p.d.ziel.name}` : `${p.d.sk?.name ?? 'Heilen'}: ${p.d.ziel.name}`;
+
+  function ersterWurf() {
+    if (p.d.art === 'heilen') {
+      const w = p.onHeilen();
+      setW20(w);
+      setText(`+${p.heilenAbschliessen(w)} Leben`);
+      setFertig(true);
+      return;
+    }
+    const w = p.onW20();
+    setW20(w);
+    if (!p.trifft(w)) {
+      const r = p.abschliessen(w);
+      setText(`Verfehlt (${r.gesamt})`);
+      setFertig(true);
+    } else setText(w.ergebnis === 20 ? 'Kritischer Treffer! Jetzt Schaden würfeln.' : 'Treffer! Jetzt Schaden würfeln.');
+  }
+  function schaden() {
+    if (!w20) return;
+    const d = p.onSchaden();
+    const r = p.abschliessen(w20, d);
+    setText(`${r.kritisch ? 'Kritisch! ' : ''}Schaden ${d.ergebnis} → −${r.schaden} Leben`);
+    setFertig(true);
+  }
+
+  return (
+    <div className="sheet-bg" onClick={() => (!w20 ? p.onFertig() : undefined)}>
+      <div className="sheet wurf-dialog" onClick={(e) => e.stopPropagation()} data-test="wurf-dialog">
+        <div className="grab" />
+        <h2>{titel}</h2>
+        {p.chance !== undefined && !w20 ? <p className="muted">Trefferchance {p.chance} %</p> : null}
+        <div className="wuerfel-anzeige">{w20 ? w20.ergebnis : '?'}</div>
+        {text ? <p className="mitte" data-test="wurf-dialog-text"><b>{text}</b></p> : null}
+        {!w20 ? (
+          <Button block onClick={ersterWurf}>
+            <span data-test="dialog-wuerfeln">🎲 {p.d.art === 'heilen' ? 'Heilung würfeln' : 'W20 würfeln'}</span>
+          </Button>
+        ) : !fertig ? (
+          <Button block onClick={schaden}>
+            <span data-test="dialog-schaden">🎲 Schaden würfeln ({p.schadenWuerfel})</span>
+          </Button>
+        ) : (
+          <Button block kind="secondary" onClick={p.onFertig}>
+            <span data-test="dialog-ok">OK</span>
+          </Button>
+        )}
       </div>
     </div>
   );

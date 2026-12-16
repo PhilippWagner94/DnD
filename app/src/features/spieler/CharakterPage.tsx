@@ -136,6 +136,35 @@ export default function CharakterPage() {
       </Card>
 
       <AusruestungBereich c={c} steuerbar={steuerbar} />
+      {steuerbar ? (
+        <>
+          <Section title="Würfeln im Kampf" />
+          <Card>
+            <div className="chips" data-test="wuerfeln-einstellung">
+              {(
+                [
+                  ['schnell', '⚡ Schnell (automatisch)'],
+                  ['manuell', '🎲 Selbst würfeln'],
+                ] as const
+              ).map(([wert, text]) => (
+                <button
+                  key={wert}
+                  className={`chip-btn ${(c.wuerfeln ?? 'schnell') === wert ? 'on' : ''}`}
+                  data-test={`wuerfeln-${wert}`}
+                  onClick={() => charakterSpeichern({ ...c, wuerfeln: wert })}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+            <p className="muted klein">
+              {(c.wuerfeln ?? 'schnell') === 'schnell'
+                ? 'Ziel antippen genügt: Würfel und Schaden werden sofort ausgeführt.'
+                : 'Nach dem Antippen des Ziels würfelst du selbst – erst den W20, bei Treffer den Schaden.'}
+            </p>
+          </Card>
+        </>
+      ) : null}
 
       {c.belohnungen?.length ? (
         <>
