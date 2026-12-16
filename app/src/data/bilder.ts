@@ -23,9 +23,13 @@ export const FIGUREN: Record<VolkId, Record<Geschlecht, string>> = Object.fromEn
   VOELKER.map((v) => [v.id, { m: figurDatei(v.id, 'm'), w: figurDatei(v.id, 'w') }]),
 ) as Record<VolkId, Record<Geschlecht, string>>;
 
-/** Vollständige URL eines Bildes unter dem Base-Pfad (z. B. /DnD/icons/elf_w.png). */
-export function bildUrl(datei: string): string {
-  return `${import.meta.env.BASE_URL}icons/${datei}`;
+/**
+ * URL eines Bildes unter dem Base-Pfad. `klein` (Standard) = Vorschau 384 px WebP aus icons/klein/
+ * (erzeugt mit scripts/vorschaubilder.py), `gross` = Original 1024 px PNG.
+ */
+export function bildUrl(datei: string, groesse: 'klein' | 'gross' = 'klein'): string {
+  if (groesse === 'gross') return `${import.meta.env.BASE_URL}icons/${datei}`;
+  return `${import.meta.env.BASE_URL}icons/klein/${datei.replace(/\.png$/, '.webp')}`;
 }
 
 /** Alle Dateien, die es in public/icons/ geben muss (für den Test). */
