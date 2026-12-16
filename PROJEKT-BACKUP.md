@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.1.0 (Phase 1 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.2.0 (Phase 2 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -8,9 +8,15 @@ App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_priv
 Missionsauswahl mit Mission 1 „Sudeki“ (Szenenbaum), leere Tabs für Phase 2, Backup, Testmodus-Gerüst.
 78 Unit-Tests (`npm test`), Smoke-Test im Browser (`npm run smoke`, 13 Schritte).
 
-**Als Nächstes – Phase 2:** Charaktererstellung (Volk → Geschlecht → Klasse → Skillpunkte → Name), `data/voelker.ts` mit Boni,
-`data/klassen.ts`, `data/balance.ts`, Charakter-Tab, Gruppen-Tab mit Porträts, Sync der Charaktere (`dnd/charaktere/<id>.json`),
-„alter/neuer Charakter“ bei Missionsstart, Testspieler-Schnellanlage.
+**Phase 2 (fertig):** Charaktererstellung (Volk → Geschlecht → Klasse → Skillpunkte → Name), `data/voelker.ts`, `data/klassen.ts`,
+`data/balance.ts`, Rechenregeln in `lib/werte.ts`, Charakterblatt, Gruppen-Tab mit Porträts und Klassenring, Sync der Charaktere
+(`dnd/charaktere/<id>.json`), alter/neuer Charakter, Charakter nach Handywechsel übernehmen, Testspieler-Schnellanlage.
+Datenmodell für freie Belohnungen (KONZEPT Abschnitt 25): `belohnungen`, `effekte`, `boni` am Charakter.
+105 Unit-Tests, Smoke-Test 20 Schritte.
+
+**Als Nächstes – Phase 3:** Würfel (W20/W6, dazu W4/W8/W100), Wurf auf dem eigenen Handy, sofort in
+`dnd/missionen/<id>/wuerfe.json` (nur anhängen), große Einblendung auf allen Handys, Log, verdeckte Würfe der Spielleitung,
+Proben mit `W20 + Stat/2 ≥ Schwierigkeit`, im Testmodus „(Test)“ und „Würfel festlegen“.
 
 ## Aufbau
 ```
@@ -21,13 +27,15 @@ app/
     lib/                 reine Fachlogik mit Tests
       typen.ts           Datenmodelle (Charakter, Wurf, Spielstand, Geraet, Daten)
       rolle.ts           Rollen, Testmodus, wer darf wen steuern
+      werte.ts           Werte, Skillpunkte, Leben/Mana/Bewegung, Level/EP, Effekte, Schnellanlage
+      charaktere.ts      Charakter-Datei, Zusammenführen, eigene/fremde Charaktere
       pin.ts             Spielleiter-PIN (SHA-256, mit Geräte-ID gesalzen)
       githubSync.ts      REPO + PFADE, Client: lesen (ETag), schreiben (sha), auflisten, aktualisieren (Konflikt → neu), Token-Test
       merge.ts           neuere Fassung gewinnt, Grabsteine, Würfe als Vereinigung
       tisch.ts           dnd/tisch.json: wer ist Spielleitung, welche Mission
       takt.ts            Abfrage-Takt und Rate-Limit-Regeln
       backup.ts          Export/Import mit Format „dnd-pwa“, Version 1
-    data/                bilder.ts, voelker.ts, missionen/ (typen.ts, sudeki.ts, index.ts mit Prüfer)
+    data/                bilder.ts, voelker.ts, klassen.ts, balance.ts (alle Zahlen), missionen/ (typen.ts, sudeki.ts, index.ts mit Prüfer)
     store/               store.ts (localStorage), sync.ts (Abfrage-Schleife, Aktionen)
     features/            start/, missionen/, spieler/, leitung/, einstellungen/
     components/          ui.tsx, Fehlergrenze.tsx (aus Weltreise), RollenLeiste, Figur, PinFeld
@@ -58,6 +66,25 @@ app/
 - **Navigation:** Spielleitung: Missionen, Leitung, Gruppe, Mehr. Spieler (und Spielleitung als Testspieler): Missionen, Charakter,
   Gruppe, Spielfeld, Mehr.
 
+## Entscheidungen in Phase 2
+- **Grundwert 2** für jeden Stat, dazu Volk und Klasse; **10 freie Punkte**, auf Level 1 höchstens **8** pro Stat, Minimum 1.
+  Pro Level 3 weitere Punkte (ohne Obergrenze). Übrige Punkte dürfen bei der Erstellung übrig bleiben und später verteilt werden.
+- **Klassen-Boni:** +3 auf einen Haupt-Stat oder +2/+1 auf zwei. Klassenleben/-mana: Krieger 14/0, Magier 6/10, Bogenschütze 10/0,
+  Heiler 8/8, Schurke 9/0, Barde 8/4, Beschwörer 7/8. Mana nur für Klassen mit Grundmana: Grundmana + max(Intelligenz, Glauben) × 2.
+- **Leben** = Klassenleben + Ausdauer × 3, **Bewegung** = 3 + Ausdauer/3 (gerundet).
+- **EP-Kurve:** EP werden aufsummiert, Aufstieg braucht 100, dann 150, 200 … (Level 2 ab 100, Level 3 ab 250, Level 4 ab 450).
+  Mensch bekommt +10 % auf jede EP-Gutschrift (`epGutschrift`).
+- **Charakter-Sync:** eine Datei je Charakter, geschrieben nur vom Besitzer-Gerät (`besitzer`); normale Felder: neuere Fassung gewinnt,
+  `belohnungen` und `effekte` als Vereinigung pro Eintrag (damit Belohnungen der Spielleitung nicht verloren gehen). Ungesendete Änderungen
+  stehen in `dnd:offen:v1` und werden beim nächsten Abgleich hochgeladen. Der Ordner wird bedingt (ETag) gelistet, nur geänderte Dateien
+  werden gelesen.
+- **Testcharaktere bleiben lokal** auf dem Spielleiter-Handy und gehen nicht ins Repo.
+- **Handywechsel:** Unter „Charakter“ erscheinen Charaktere anderer Geräte; „Übernehmen“ setzt `besitzer` auf das neue Gerät.
+- **Vorschaubilder:** `public/icons/klein/*.webp` (384 px, zusammen 280 KB) aus den Originalen, erzeugt mit `scripts/vorschaubilder.py`.
+  Sie werden vorab gecacht (offline), die Originale nur in der Großansicht geladen.
+- **Freie Belohnungen** (Wunsch 16.12., KONZEPT Abschnitt 25): Datenmodell und Rechenregeln sind da (Effekte zählen in die Werte, laufen
+  per `effekteBeenden` ab), die Vergabe-Oberfläche für die Spielleitung kommt mit der Erkundung (Phase 4).
+
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
@@ -70,3 +97,4 @@ app/
 
 ## Verlauf
 - **0.1.0 (16.12.2026)** Phase 1.
+- **0.2.0 (16.12.2026)** Phase 2: Charaktere.

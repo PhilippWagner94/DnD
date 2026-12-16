@@ -80,6 +80,12 @@ try {
     ok('Testmodus: Umschalter wechselt auf Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
     await page.click('.nav >> text=Leitung');
+    await page.click('text=Testspieler zufällig erstellen');
+    await page.click('.nav >> text=Gruppe');
+    if ((await page.locator('[data-test=gruppe] .mitglied').count()) !== 3) throw new Error('3 Testspieler erwartet');
+    await page.screenshot({ path: SCREENS + '12-gruppe-test.png' });
+    ok('Schnellanlage: 3 Testspieler in der Gruppe');
+    await page.click('.nav >> text=Leitung');
     await page.click('text=Testdaten löschen');
     await page.locator('[data-test=rollenleiste]').waitFor({ state: 'detached', timeout: 5000 });
     ok('Testdaten löschen entfernt Testspieler und Umschalter');
@@ -105,6 +111,36 @@ try {
     await sichtbar(page, '[data-test=warte]');
     await page.screenshot({ path: SCREENS + '6-spieler-wartet.png' });
     ok('Spieler sieht „Warte auf Spielleitung“');
+
+    // Charaktererstellung
+    await page.click('.nav >> text=Charakter');
+    await page.click('[data-test=neuer-charakter]');
+    await sichtbar(page, '[data-test=volk-elf]');
+    await page.screenshot({ path: SCREENS + '9-volk.png' });
+    await page.click('[data-test=volk-elf]');
+    await page.click('[data-test=geschlecht-w]');
+    await page.click('[data-test=klasse-bogenschuetze]');
+    const vorher = Number(await page.textContent('[data-test=wert-geschick]'));
+    await page.click('[data-test=plus-geschick]');
+    if (Number(await page.textContent('[data-test=wert-geschick]')) !== vorher + 1) throw new Error('Punkt nicht verteilt');
+    await page.click('[data-test=plus-wahrnehmung]');
+    await page.click('[data-test=plus-ausdauer]');
+    if (!(await page.textContent('[data-test=punkte-uebrig]')).startsWith('7')) throw new Error('Punkte übrig falsch');
+    await page.screenshot({ path: SCREENS + '10-werte.png' });
+    ok('Volk, Geschlecht, Klasse gewählt und Punkte verteilt');
+    await page.click('text=Weiter zum Namen');
+    await page.fill('.zusammenfassung input', 'Lyra');
+    await page.click('[data-test=fertig]');
+    await sichtbar(page, '[data-test=charakterblatt]');
+    await page.screenshot({ path: SCREENS + '11-charakterblatt.png' });
+    ok('Charakter erstellt, Charakterblatt erscheint');
+    await page.click('.nav >> text=Gruppe');
+    await sichtbar(page, '[data-test=gruppe] >> text=Lyra');
+    ok('Gruppe zeigt den neuen Charakter');
+    await page.click('.nav >> text=Missionen');
+    await sichtbar(page, 'text=Dein Charakter');
+    await sichtbar(page, '.list >> text=Lyra');
+    ok('Missionsseite zeigt den eigenen Charakter');
     await ctx.close();
   }
 
@@ -119,9 +155,22 @@ try {
     };
     const { ctx, page } = await neuerKontext(() => localStorage.setItem('dnd:token:v1', 'github_pat_test'));
     let abfragen = 0;
+    const puts = [];
+    const luise = { format: 'dnd-charakter', version: 1, charakter: { id: 'c-luise', geaendert: '2026-12-15T19:00:00.000Z', geaendertVon: 'fremd', name: 'Luise', istTest: false, besitzer: 'fremd', level: 2, ep: 120, missionen: [], volk: 'zwerg', geschlecht: 'w', klasse: 'heiler', punkte: { glauben: 2 } } };
     await ctx.route('https://api.github.com/**', (route) => {
       abfragen++;
       const u = route.request().url();
+      const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64');
+      if (route.request().method() === 'PUT') {
+        puts.push(u);
+        return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: { sha: 'neu' } }) });
+      }
+      if (u.endsWith('/contents/dnd/charaktere')) {
+        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify([{ type: 'file', name: 'c-luise.json', path: 'dnd/charaktere/c-luise.json', sha: 'l1' }]) });
+      }
+      if (u.endsWith('/contents/dnd/charaktere/c-luise.json')) {
+        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 'l1', encoding: 'base64', content: b64(luise) }) });
+      }
       const kopf = { 'access-control-allow-origin': '*', 'x-ratelimit-remaining': '4999', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600) };
       if (u.endsWith('/contents/dnd/tisch.json')) {
         return route.fulfill({ status: 200, headers: { ...kopf, etag: '"t1"' }, contentType: 'application/json', body: JSON.stringify({ sha: 't1', encoding: 'base64', content: Buffer.from(JSON.stringify(tisch)).toString('base64') }) });
@@ -144,6 +193,22 @@ try {
     await sichtbar(page, '[data-test=sync-status]:has-text("verbunden")');
     await page.screenshot({ path: SCREENS + '8-einstellungen.png', fullPage: true });
     ok(`Einstellungen zeigen „verbunden“ (${abfragen} API-Abfragen)`);
+    await page.click('.nav >> text=Gruppe');
+    await sichtbar(page, '[data-test=gruppe] >> text=Luise');
+    ok('Gruppe zeigt den Charakter aus dem Repo');
+    await page.click('.nav >> text=Charakter');
+    await sichtbar(page, 'text=Handy gewechselt? Charakter übernehmen');
+    await page.click('[data-test=neuer-charakter]');
+    await page.click('[data-test=volk-ork]');
+    await page.click('[data-test=geschlecht-m]');
+    await page.click('[data-test=klasse-krieger]');
+    await page.click('text=Weiter zum Namen');
+    await page.fill('.zusammenfassung input', 'Grok');
+    await page.click('[data-test=fertig]');
+    await sichtbar(page, '[data-test=charakterblatt]');
+    await page.waitForTimeout(3500);
+    if (!puts.some((u) => u.includes('/contents/dnd/charaktere/'))) throw new Error('Charakter wurde nicht hochgeladen');
+    ok('Neuer Charakter wird nach dnd/charaktere/<id>.json hochgeladen');
     await ctx.close();
   }
 } catch (e) {
