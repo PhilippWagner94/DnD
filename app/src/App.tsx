@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { Einblendung } from './features/wuerfel/Einblendung';
 import { BelohnungEinblendung } from './features/spiel/BelohnungEinblendung';
+import { LevelEinblendung } from './features/spiel/LevelEinblendung';
 import { RollenLeiste } from './components/RollenLeiste';
 import { KopfzeilenZusatz } from './components/ui';
 import ErstellungPage from './features/charakter/ErstellungPage';
@@ -77,6 +78,7 @@ export default function App() {
           </Routes>
           <Einblendung />
           <BelohnungEinblendung />
+          <LevelEinblendung />
           <nav className="nav">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')}>

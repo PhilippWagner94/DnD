@@ -1431,3 +1431,18 @@ h2 {
   box-shadow: inset 0 0 0 3px var(--danger);
   animation: puls 1.2s ease-in-out infinite;
 }
+.row.aktiv {
+  background: var(--primary-soft);
+}
+.row:disabled {
+  opacity: 1;
+}
+.skillwahl {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.einblendung.level .gross {
+  font-size: 64px;
+}

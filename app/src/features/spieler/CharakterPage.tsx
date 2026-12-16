@@ -8,9 +8,10 @@ import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
 import { darfSteuern, steuertFremd } from '../../lib/rolle';
 import { belohnungText, DAUER_TEXT } from '../../lib/belohnung';
-import { abgeleitet, aktiveEffekte, gesamtEp, gesamtWerte, inventarListe, istFertig, levelAusEp, punkteUebrig, schnellanlage, stufe } from '../../lib/werte';
+import { abgeleitet, aktiveEffekte, gesamtEp, gesamtWerte, istFertig, levelAusEp, punkteUebrig, schnellanlage, stufe } from '../../lib/werte';
 import { charakterSpeichern, setzeGeraet, useStand } from '../../store/store';
 import { Charakterwahl } from '../charakter/Charakterwahl';
+import { AusruestungBereich } from './AusruestungBereich';
 
 /** Charakter-Tab: Charakterblatt der aktiven Figur, sonst Auswahl alter/neuer Charakter. */
 export default function CharakterPage() {
@@ -51,7 +52,6 @@ export default function CharakterPage() {
   const werte = gesamtWerte(c);
   const abg = abgeleitet(c, werte);
   const lv = levelAusEp(gesamtEp(c));
-  const inventar = inventarListe(c);
   const leben = Math.min(c.leben ?? abg.leben, abg.leben);
   const uebrig = punkteUebrig(c);
   const steuerbar = darfSteuern(geraet, c);
@@ -135,14 +135,7 @@ export default function CharakterPage() {
         <p className="muted">Waffen: {klasse.waffen}</p>
       </Card>
 
-      <Section title="Inventar" />
-      <Card kind="soft">
-        {inventar.length ? (
-          inventar.map((i, n) => <p key={`${n}-${i}`}>{i}</p>)
-        ) : (
-          <p className="muted">Noch leer. Waffen und Rüstung kommen in Phase 6.</p>
-        )}
-      </Card>
+      <AusruestungBereich c={c} steuerbar={steuerbar} />
 
       {c.belohnungen?.length ? (
         <>
