@@ -294,6 +294,14 @@ try {
     await sichtbar(page, '[data-test=charakterblatt]');
     await page.screenshot({ path: SCREENS + '11-charakterblatt.png' });
     ok('Charakter erstellt, Charakterblatt erscheint');
+    await sichtbar(page, '[data-test=slot-waffe] >> text=Bogen');
+    await sichtbar(page, '[data-test=inventar] >> text=Dolch');
+    await page.click('[data-test=slot-waffe]');
+    await page.click('[data-test=slot-wahl] >> text=Dolch');
+    await sichtbar(page, '[data-test=slot-waffe] >> text=Dolch');
+    await sichtbar(page, '[data-test=skills]');
+    await page.screenshot({ path: SCREENS + '12-ausruestung.png', fullPage: true });
+    ok('Startausrüstung angelegt, Waffe gewechselt (Bogen → Dolch)');
     await page.click('.nav >> text=Gruppe');
     await sichtbar(page, '[data-test=gruppe] >> text=Lyra');
     ok('Gruppe zeigt den neuen Charakter');
@@ -440,7 +448,7 @@ try {
     // Kampf von der Spielleitung (anderes Handy): eigener Zug mit Angriff
     const meinId = await page.evaluate(() => JSON.parse(localStorage.getItem('dnd:geraet:v1')).aktiveRolle.id);
     const angriff = { name: 'Schwerthieb', wuerfel: 'W6', reichweite: 1, stat: 'staerke', statWert: 6, bonus: 3, schadenBonus: 2 };
-    const ich = { id: meinId, art: 'spieler', name: 'Grok', charakterId: meinId, x: 3, y: 5, leben: 20, lebenMax: 20, verteidigung: 9, ruestung: 0, bewegung: 4, initiative: 2, angriff };
+    const ich = { id: meinId, art: 'spieler', name: 'Grok', charakterId: meinId, x: 3, y: 5, leben: 20, lebenMax: 20, verteidigung: 9, ruestung: 0, bewegung: 4, initiative: 2, angriff, mana: 10, manaMax: 10, skills: ['feuerball'], werte: { intelligenz: 6 } };
     const raeuber = { id: 'g-raeuber_nahkampf-1', art: 'gegner', name: 'Räuber 1', gegner: 'raeuber_nahkampf', x: 3, y: 4, leben: 12, lebenMax: 12, verteidigung: 10, ruestung: 0, bewegung: 4, initiative: 2, angriff: { name: 'schnitt', wuerfel: 'W6', reichweite: 1, statWert: 0, bonus: 3, schadenBonus: 0 } };
     kampfLog.ereignisse.push({ id: 'k-start', zeit: new Date().toISOString(), kampfId: 'k1', von: 'fremd', art: 'start', titel: 'Kampf im Laderaum', karte: { breite: 8, hoehe: 10, felder: '.'.repeat(80) }, teilnehmer: [ich, raeuber], reihenfolge: [meinId, raeuber.id], initiative: {} });
     await page.locator('[data-test=du-bist-dran]').waitFor({ state: 'visible', timeout: 15000 });
@@ -449,8 +457,13 @@ try {
     ok('Spieler sieht den Kampf und „Du bist dran“ mit grünen Feldern');
     await page.click('[data-test=modus-angreifen]');
     await sichtbar(page, '[data-test=modus-hinweis] >> text=Räuber 1');
+    await page.click('[data-test=modus-skills]');
+    await page.click('[data-test=kampf-skill-feuerball]');
+    await sichtbar(page, '[data-test=modus-hinweis] >> text=Feuerball');
     await page.click('[data-test="ziel-g-raeuber_nahkampf-1"]');
-    await sichtbar(page, '[data-test=kampf-verlauf] >> text=/trifft|verfehlt/');
+    await sichtbar(page, '[data-test=kampf-verlauf] >> text=/Feuerball\\) (trifft|verfehlt)/');
+    await sichtbar(page, '[data-test=mana] >> text=6/10');
+    ok('Skill im Kampf: Feuerball gewählt, Ziel angetippt, 4 Mana verbraucht');
     await page.click('[data-test=zug-beenden]');
     await sichtbar(page, '[data-test=kampf-kopf] >> text=Am Zug: Räuber 1');
     await page.waitForTimeout(1500);

@@ -1446,3 +1446,38 @@ h2 {
 .einblendung.level .gross {
   font-size: 64px;
 }
+.kampf-skills {
+  flex-direction: column;
+  background: var(--card-2);
+  border-radius: 12px;
+  margin: 6px 0;
+}
+.kampf-skills .row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 48px;
+  padding: 8px 12px;
+}
+.kampf-skills .row:disabled {
+  opacity: 0.5;
+}
+.item-vorschlaege {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.item-vorschlaege .chip {
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 14px;
+}
+.item-vorschlaege .chip.on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}

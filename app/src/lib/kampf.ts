@@ -406,7 +406,7 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
       case 'heilen': {
         const ziel = nach(e.ziel);
         const sk = e.skill ? skillNachId(e.skill) : undefined;
-        if (e.skill && (!sk || sk.wirkung.typ !== 'heilen' || !skillMoeglich(s, aktiv!, sk))) break;
+        if (!aktiv || (e.skill && (!sk || sk.wirkung.typ !== 'heilen' || !skillMoeglich(s, aktiv, sk)))) break;
         const rw = sk?.wirkung.typ === 'heilen' ? sk.wirkung.reichweite : 1;
         if (!aktiv || aktiv.id !== e.wer || s.aktion || (!sk && !aktiv.heilt) || !ziel || ziel.art !== aktiv.art || abstand(aktiv, ziel) > rw) break;
         s.aktion = true;

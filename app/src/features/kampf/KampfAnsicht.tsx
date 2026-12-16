@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Balken, Button, Card, Chip, Section } from '../../components/ui';
 import { bildUrl, figurDatei, GEGNER } from '../../data/bilder';
 import { klasseNachId } from '../../data/klassen';
+import { skillNachId, type Skill } from '../../data/skills';
 import {
   abstand,
   amZug,
@@ -13,7 +14,11 @@ import {
   kampfLage,
   lebt,
   siegEp,
+  skillAngriff,
+  skillHeilMenge,
+  skillMoeglich,
   trefferChance,
+  waffeBereit,
   ziele,
   zugFelder,
   type KampfStand,
@@ -28,7 +33,13 @@ import { charakterSpeichern, holeStand, neueId, useStand } from '../../store/sto
 import { wurfSenden } from '../../store/sync';
 import { wurfAusfuehren } from '../../store/wuerfe';
 
-type Modus = 'bewegen' | 'angreifen' | 'heilen';
+type Modus = 'bewegen' | 'angreifen' | 'heilen' | 'skills';
+
+function skillInfo(sk: Skill): string {
+  const w = sk.wirkung;
+  if (w.typ === 'passiv') return '';
+  return `${w.typ === 'heilen' ? 'heilt' : 'Schaden'} ${w.wuerfel}+${w.bonus} · Reichweite ${w.reichweite} · ${w.mana ? `${w.mana} Mana` : '1× pro Kampf'}`;
+}
 
 /** Darf dieses Gerät den Teilnehmer steuern? Gegner und Testspieler: Spielleitung; Spielerfiguren: das Handy, das sie spielt. */
 export function steuert(g: Geraet, t: Teilnehmer): boolean {
@@ -73,16 +84,27 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   const [auswahl, setAuswahl] = useState<string | null>(null);
   const [modus, setModus] = useState<Modus>('bewegen');
   const alleFelder = useMemo(() => (aktiv && ichDran ? zugFelder(s, aktiv) : new Map<string, number>()), [s, aktiv, ichDran]);
-  const alleZiele = new Set(aktiv && ichDran && !s.aktion ? ziele(s, aktiv).map((t) => t.id) : []);
+  const [skillId, setSkillId] = useState<string | null>(null);
+  const bereit = !!aktiv && waffeBereit(s, aktiv);
+  const alleZiele = new Set(aktiv && ichDran && !s.aktion && bereit ? ziele(s, aktiv).map((t) => t.id) : []);
+  const meineSkills = aktiv && ichDran ? (aktiv.skills ?? []).map(skillNachId).filter((k): k is Skill => !!k && k.wirkung.typ !== 'passiv') : [];
+  const skill = modus === 'skills' && skillId ? meineSkills.find((k) => k.id === skillId) : undefined;
+  const skillReichweite = skill && skill.wirkung.typ !== 'passiv' ? skill.wirkung.reichweite : 0;
+  const skillZiele = new Set(
+    aktiv && skill && !s.aktion && skillMoeglich(s, aktiv, skill)
+      ? (skill.wirkung.typ === 'heilen' ? heilZiele(s, aktiv, skillReichweite) : ziele(s, aktiv, skillReichweite)).map((t) => t.id)
+      : [],
+  );
   const alleHeil = new Set(aktiv && ichDran && !s.aktion ? heilZiele(s, aktiv).map((t) => t.id) : []);
   // Zu Beginn jedes Zuges: Bewegen
   useEffect(() => {
     setModus('bewegen');
+    setSkillId(null);
   }, [aktiv?.id, s.runde]);
   const felder = modus === 'bewegen' ? alleFelder : new Map<string, number>();
-  const zielIds = modus === 'angreifen' ? alleZiele : new Set<string>();
-  const heilIds = modus === 'heilen' ? alleHeil : new Set<string>();
-  const reichweite = ichDran && aktiv && (modus === 'angreifen' || modus === 'heilen') ? (modus === 'angreifen' ? aktiv.angriff.reichweite : 1) : 0;
+  const zielIds = modus === 'angreifen' ? alleZiele : skill?.wirkung.typ === 'angriff' ? skillZiele : new Set<string>();
+  const heilIds = modus === 'heilen' ? alleHeil : skill?.wirkung.typ === 'heilen' ? skillZiele : new Set<string>();
+  const reichweite = !ichDran || !aktiv ? 0 : modus === 'angreifen' ? aktiv.angriff.reichweite : modus === 'heilen' ? 1 : skillReichweite;
   const gewaehlt = s.teilnehmer.find((t) => t.id === auswahl);
 
   useEffect(() => {
@@ -117,26 +139,32 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
 
   function angreifen(ziel: Teilnehmer) {
     if (!aktiv) return;
-    const st = aktiv.angriff.stat;
+    const sk = skill?.wirkung.typ === 'angriff' ? skill : undefined;
+    const ang = sk ? skillAngriff(aktiv, sk)! : aktiv.angriff;
+    const st = ang.stat;
     const w = wurfAusfuehren({
       ...wurfBasis(aktiv),
       wuerfel: 'W20',
-      anlass: `${aktiv.angriff.name} auf ${ziel.name}`,
-      probe: st ? { stat: st, statWert: aktiv.angriff.statWert, schwierigkeit: ziel.verteidigung } : undefined,
+      anlass: `${ang.name} auf ${ziel.name}`,
+      probe: st ? { stat: st, statWert: ang.statWert, schwierigkeit: ziel.verteidigung } : undefined,
     });
-    const vorab = angriffAuswerten(aktiv, ziel, w.ergebnis, 0);
-    const d = vorab.treffer ? wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: aktiv.angriff.wuerfel, anlass: `Schaden an ${ziel.name}` }) : undefined;
-    const r = angriffAuswerten(aktiv, ziel, w.ergebnis, d?.ergebnis ?? 0);
+    const vorab = angriffAuswerten(aktiv, ziel, w.ergebnis, 0, ang);
+    const d = vorab.treffer ? wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: ang.wuerfel, anlass: `Schaden an ${ziel.name}` }) : undefined;
+    const r = angriffAuswerten(aktiv, ziel, w.ergebnis, d?.ergebnis ?? 0, ang);
     setModus('bewegen');
-    kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden });
+    setSkillId(null);
+    kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden, skill: sk?.id });
     void wurfSenden();
   }
 
   function heilen(ziel: Teilnehmer) {
     if (!aktiv) return;
-    const w = wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: 'W6', anlass: `Heilt ${ziel.name}` });
+    const sk = skill?.wirkung.typ === 'heilen' ? skill : undefined;
+    const w = wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: sk && sk.wirkung.typ === 'heilen' ? sk.wirkung.wuerfel : 'W6', anlass: `${sk ? `${sk.name}: ` : ''}Heilt ${ziel.name}` });
     setModus('bewegen');
-    kampfAktion({ art: 'heilen', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, menge: heilMenge(aktiv, w.ergebnis) });
+    setSkillId(null);
+    const menge = sk ? skillHeilMenge(aktiv, sk, w.ergebnis) : heilMenge(aktiv, w.ergebnis);
+    kampfAktion({ art: 'heilen', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, menge, skill: sk?.id });
     void wurfSenden();
   }
 
@@ -160,7 +188,8 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
         </div>
         {ichDran && aktiv ? (
           <small className="muted">
-            👣 {Math.max(0, aktiv.bewegung - s.bewegt)} · {s.aktion ? 'Aktion genutzt' : 'Aktion frei'}
+            👣 {Math.max(0, aktiv.bewegung - s.bewegt)}
+            {aktiv.manaMax ? <span data-test="mana"> · 🔷 {aktiv.mana ?? 0}/{aktiv.manaMax}</span> : null} · {s.aktion ? 'Aktion genutzt' : 'Aktion frei'}
           </small>
         ) : null}
       </div>
@@ -183,9 +212,9 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
             <span data-test="modus-bewegen">👣 Bewegen</span>
             <small>{Math.max(0, aktiv.bewegung - s.bewegt)} Felder</small>
           </button>
-          <button className={modus === 'angreifen' ? 'on' : ''} disabled={s.aktion} onClick={() => setModus('angreifen')}>
+          <button className={modus === 'angreifen' ? 'on' : ''} disabled={s.aktion || !bereit} onClick={() => setModus('angreifen')}>
             <span data-test="modus-angreifen">⚔️ {aktiv.angriff.name}</span>
-            <small>{s.aktion ? 'schon genutzt' : `Reichweite ${aktiv.angriff.reichweite} · ${alleZiele.size} Ziel${alleZiele.size === 1 ? '' : 'e'}`}</small>
+            <small>{s.aktion ? 'schon genutzt' : !bereit ? 'wird nachgeladen' : `Reichweite ${aktiv.angriff.reichweite} · ${alleZiele.size} Ziel${alleZiele.size === 1 ? '' : 'e'}`}</small>
           </button>
           {aktiv.heilt ? (
             <button className={modus === 'heilen' ? 'on' : ''} disabled={s.aktion} onClick={() => setModus('heilen')}>
@@ -193,10 +222,23 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
               <small>{s.aktion ? 'schon genutzt' : 'Nachbarfeld oder selbst'}</small>
             </button>
           ) : null}
-          <button disabled title="kommen mit Phase 6">
-            <span>✨ Skills</span>
-            <small>ab Phase 6</small>
+          <button className={modus === 'skills' ? 'on' : ''} disabled={s.aktion || !meineSkills.length} onClick={() => setModus('skills')}>
+            <span data-test="modus-skills">✨ Skills</span>
+            <small>{!meineSkills.length ? 'noch keine' : s.aktion ? 'schon genutzt' : `${meineSkills.length} bereit`}</small>
           </button>
+        </div>
+      ) : null}
+      {ichDran && aktiv && modus === 'skills' ? (
+        <div className="skillwahl kampf-skills" data-test="kampf-skills">
+          {meineSkills.map((k) => {
+            const geht = skillMoeglich(s, aktiv, k);
+            return (
+              <button key={k.id} className={`row ${skillId === k.id ? 'aktiv' : ''}`} disabled={!geht} onClick={() => setSkillId(k.id)} data-test={`kampf-skill-${k.id}`}>
+                <b>{k.name}</b>
+                <small className="muted">{geht ? skillInfo(k) : k.wirkung.typ !== 'passiv' && k.wirkung.mana ? 'zu wenig Mana' : 'schon eingesetzt'}</small>
+              </button>
+            );
+          })}
         </div>
       ) : null}
       {ichDran && aktiv ? (
@@ -212,9 +254,15 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
                     .map((t) => `${t.name} ${trefferChance(aktiv, t)} %`)
                     .join(', ')}`
                 : 'Kein Gegner in Reichweite. Erst näher herangehen.'
-              : alleHeil.size
-                ? 'Tippe auf eine markierte Figur, um sie zu heilen.'
-                : 'Niemand in Reichweite braucht Heilung.'}
+              : modus === 'skills'
+                ? !skill
+                  ? 'Wähle einen Skill.'
+                  : skillZiele.size
+                    ? `${skill.name}: Tippe auf ein markiertes Ziel.`
+                    : 'Kein passendes Ziel in Reichweite.'
+                : alleHeil.size
+                  ? 'Tippe auf eine markierte Figur, um sie zu heilen.'
+                  : 'Niemand in Reichweite braucht Heilung.'}
         </p>
       ) : null}
 
