@@ -214,7 +214,7 @@ function hostDaten(art: LanDaten['art']): LanDaten | null {
     }
     case 'kampf': {
       const k = holeKampf();
-      return m && k.missionId === m ? { art, missionId: m, ereignisse: k.stand ? k.ereignisse.filter((e) => e.kampfId === k.stand!.kampfId) : [] } : null;
+      return m && k.missionId === m ? { art, missionId: m, ereignisse: k.ereignisse.filter((e) => e.kampfId === k.stand?.kampfId || e.kampfId === k.spezial?.id) } : null;
     }
     case 'charaktere':
       return { art, charaktere: holeStand().daten.charaktere.filter((c) => !c.istTest) };

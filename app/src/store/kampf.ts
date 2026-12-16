@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { PFADE, type GitHubClient } from '../lib/githubSync';
 import { ereignisseZusammenfuehren, kampfAuswerten, lebenNachKampf, type KampfEingabe, type KampfEreignis, type KampfLog, type KampfStand } from '../lib/kampf';
-import { effekteBeenden } from '../lib/werte';
+import { spezialAuswerten, spezialSchaden, type SpezialStand } from '../lib/spezial';
+import { abgeleitet, effekteBeenden, gesamtWerte } from '../lib/werte';
+import { BALANCE } from '../data/balance';
 import { charakterSpeichern, holeStand, neueId } from './store';
 
 // Kampf-Log der aktuellen Mission (dnd/missionen/<id>/kampf.json): alle hängen nur an, der Stand wird berechnet.
@@ -36,10 +38,12 @@ export interface KampfZustand {
   missionId?: string;
   ereignisse: KampfEreignis[];
   stand: KampfStand | null;
+  /** laufendes oder letztes Minispiel (Rennen, Labyrinth, Rätsel) aus demselben Log */
+  spezial: SpezialStand | null;
 }
 
 const gespeichert = lies<{ missionId?: string; ereignisse: KampfEreignis[] }>(KEY, { ereignisse: [] });
-let zustand: KampfZustand = { ...gespeichert, stand: kampfAuswerten(gespeichert.ereignisse) };
+let zustand: KampfZustand = { ...gespeichert, stand: kampfAuswerten(gespeichert.ereignisse), spezial: spezialAuswerten(gespeichert.ereignisse) };
 let offen: KampfEreignis[] = lies<KampfEreignis[]>(KEY_OFFEN, []);
 /** Kämpfe, deren Ende auf diesem Gerät schon verarbeitet ist (Leben übernommen, Effekte beendet) */
 const fertig = new Set<string>(lies<string[]>(KEY_FERTIG, []));
@@ -47,11 +51,12 @@ let etag: string | undefined;
 const hoerer = new Set<() => void>();
 const aenderungsHoerer = new Set<() => void>();
 
-function setze(teil: Partial<Omit<KampfZustand, 'stand'>>) {
+function setze(teil: Partial<Omit<KampfZustand, 'stand' | 'spezial'>>) {
   const neu = { ...zustand, ...teil };
-  zustand = { ...neu, stand: kampfAuswerten(neu.ereignisse) };
+  zustand = { ...neu, stand: kampfAuswerten(neu.ereignisse), spezial: spezialAuswerten(neu.ereignisse) };
   schreib(KEY, { missionId: zustand.missionId, ereignisse: zustand.ereignisse });
   nachDemKampf(zustand.stand);
+  nachDemSpezial(zustand.spezial);
   for (const h of hoerer) h();
 }
 
@@ -157,6 +162,23 @@ function nachDemKampf(s: KampfStand | null) {
     const leben = lebenNachKampf(s, c.id);
     if (leben === undefined) continue;
     charakterSpeichern(effekteBeenden({ ...c, leben }, 'naechsterKampf'));
+  }
+}
+
+/** Nach einem Rennen: eigene Figuren übernehmen den Schaden durch Verfolger. */
+function nachDemSpezial(s: SpezialStand | null) {
+  if (!s?.ende || fertig.has(s.id)) return;
+  fertig.add(s.id);
+  schreib(KEY_FERTIG, [...fertig].slice(-100));
+  const ende = [...zustand.ereignisse].reverse().find((e) => e.art === 'spEnde' && e.kampfId === s.id);
+  if (ende && Date.now() - new Date(ende.zeit).getTime() > 6 * 3600_000) return;
+  const { daten, geraet } = holeStand();
+  for (const c of daten.charaktere) {
+    if (c.besitzer !== geraet.id) continue;
+    const schaden = spezialSchaden(s, c.id);
+    if (!schaden) continue;
+    const jetzt = c.leben ?? abgeleitet(c, gesamtWerte(c)).leben;
+    charakterSpeichern({ ...c, leben: Math.max(BALANCE.lebenNachKampfMin, jetzt - schaden) });
   }
 }
 
