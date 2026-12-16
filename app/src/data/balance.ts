@@ -47,6 +47,12 @@ export const BALANCE = {
   manaProStat: 2,
   /** Bewegung = bewegungBasis + Ausdauer / 3 (gerundet) */
   bewegungBasis: 3,
+  /** Verteidigung der Spielerfiguren im Kampf = verteidigungBasis + Geschick / 2 (gegnerischer Trefferwurf muss sie erreichen) */
+  verteidigungBasis: 8,
+  /** Schaden = Waffenwürfel + Stat / schadenStatTeiler − Rüstung, mindestens 1; kritischer Treffer (20) = doppelt */
+  schadenStatTeiler: 3,
+  /** Wer nach dem Kampf am Boden lag, steht mit so viel Leben wieder auf */
+  lebenNachKampfMin: 1,
   /** Schwierigkeiten für Proben: W20 + Stat/2 ≥ Wert */
   schwierigkeit: { leicht: 8, mittel: 12, schwer: 16, extrem: 20 },
 };

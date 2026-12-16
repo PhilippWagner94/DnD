@@ -79,7 +79,7 @@ try {
     await page.screenshot({ path: SCREENS + '5-testmodus.png' });
     ok('Testmodus: Umschalter wechselt auf Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
-    await page.click('.nav >> text=Würfel');
+    await page.click('.nav >> text=Spielfeld');
     await page.fill('[data-test=festlegen]', '20');
     await page.click('[data-test=wuerfel-W20]');
     await sichtbar(page, '[data-test=ergebnis] >> text=Kritisch!');
@@ -159,6 +159,41 @@ try {
     await sichtbar(page, '[data-test=pult-szene] >> text=Neue Gesichter');
     await page.screenshot({ path: SCREENS + '19-pult.png', fullPage: true });
     ok('Nächste Szene freigegeben');
+
+    // Phase 5: Kampf im Testmodus (Spielleitung steuert Gegner und Testspieler)
+    await page.click('summary:has-text("Andere Szene freigeben")');
+    await page.selectOption('.klein-details select', 'kampf-raeuber');
+    await page.click('[data-test=kampf-starten]');
+    await sichtbar(page, '[data-test=kampf]');
+    if ((await page.locator('[data-test=reihenfolge] .rf').count()) !== 8) throw new Error('8 Teilnehmer erwartet');
+    await page.screenshot({ path: SCREENS + '20-kampf.png', fullPage: true });
+    ok('Kampf starten: Karte mit 3 Spielern und 5 Räubern, Reihenfolge nach Initiative');
+    let bewegt = 0;
+    for (let i = 0; i < 8; i++) {
+      await sichtbar(page, '[data-test=du-bist-dran]');
+      const gruen = page.locator('[data-test=feld-gruen]');
+      if ((await gruen.count()) > 0) {
+        const vorher = await page.textContent('[data-test=kampf-kopf]');
+        await gruen.first().click();
+        if ((await page.textContent('[data-test=kampf-kopf]')) !== vorher) bewegt++;
+      }
+      await page.click('[data-test=zug-beenden]');
+    }
+    await sichtbar(page, '[data-test=kampf-kopf] >> text=Runde 2');
+    if (!bewegt) throw new Error('Niemand konnte sich bewegen');
+    ok(`Eine Runde gespielt (${bewegt} Figuren bewegt), Runde 2 beginnt`);
+    // Ziel wählen und per Spielleitung Leben abziehen
+    await page.locator('[data-test=reihenfolge] .rf').last().click();
+    await sichtbar(page, '[data-test=auswahl]');
+    const lebenVorher = await page.textContent('[data-test=auswahl] .leben small');
+    await page.click('.kampf .knopfreihe button:has-text("-5")');
+    if ((await page.textContent('[data-test=auswahl] .leben small')) === lebenVorher) throw new Error('Leben nicht geändert');
+    ok('Spielleitung passt Leben an');
+    await page.click('[data-test=kampf-sieg]');
+    await page.locator('[data-test=kampf]').waitFor({ state: 'detached', timeout: 5000 });
+    await page.click('.nav >> text=Pult');
+    await sichtbar(page, '[data-test=verlauf] >> text=Kampf gewonnen');
+    ok('Kampf beendet, Ergebnis steht im Verlauf');
     await page.click('.nav >> text=Pult');
     await page.click('text=Testdaten löschen');
     await page.locator('[data-test=rollenleiste]').waitFor({ state: 'detached', timeout: 5000 });
@@ -240,6 +275,7 @@ try {
       anfragen: [{ id: 'a1', zeit: '2026-12-15T19:05:00.000Z', stat: 'wahrnehmung', schwierigkeit: 12, anlass: 'Horizont absuchen', an: [] }],
       erledigt: [],
     };
+    const kampfLog = { format: 'dnd-kampf', version: 1, ereignisse: [] };
     const { ctx, page } = await neuerKontext(() => localStorage.setItem('dnd:token:v1', 'github_pat_test'));
     let abfragen = 0;
     const puts = [];
@@ -258,6 +294,10 @@ try {
       }
       if (u.endsWith('/contents/dnd/missionen/sudeki/spiel.json')) {
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 's1', encoding: 'base64', content: b64(spiel) }) });
+      }
+      if (u.endsWith('/contents/dnd/missionen/sudeki/kampf.json')) {
+        if (!kampfLog.ereignisse.length) return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 'k' + kampfLog.ereignisse.length, encoding: 'base64', content: b64(kampfLog) }) });
       }
       if (u.endsWith('/contents/dnd/charaktere')) {
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify([{ type: 'file', name: 'c-luise.json', path: 'dnd/charaktere/c-luise.json', sha: 'l1' }]) });
@@ -323,6 +363,24 @@ try {
     await page.waitForTimeout(1500);
     if (!puts.some((u) => u.includes('/missionen/sudeki/wuensche.json'))) throw new Error('Aktionswunsch wurde nicht hochgeladen');
     ok('Aktionswunsch wird nach wuensche.json hochgeladen');
+    // Kampf von der Spielleitung (anderes Handy): eigener Zug mit Angriff
+    const meinId = await page.evaluate(() => JSON.parse(localStorage.getItem('dnd:geraet:v1')).aktiveRolle.id);
+    const angriff = { name: 'Schwerthieb', wuerfel: 'W6', reichweite: 1, stat: 'staerke', statWert: 6, bonus: 3, schadenBonus: 2 };
+    const ich = { id: meinId, art: 'spieler', name: 'Grok', charakterId: meinId, x: 3, y: 5, leben: 20, lebenMax: 20, verteidigung: 9, ruestung: 0, bewegung: 4, initiative: 2, angriff };
+    const raeuber = { id: 'g-raeuber_nahkampf-1', art: 'gegner', name: 'Räuber 1', gegner: 'raeuber_nahkampf', x: 3, y: 4, leben: 12, lebenMax: 12, verteidigung: 10, ruestung: 0, bewegung: 4, initiative: 2, angriff: { name: 'schnitt', wuerfel: 'W6', reichweite: 1, statWert: 0, bonus: 3, schadenBonus: 0 } };
+    kampfLog.ereignisse.push({ id: 'k-start', zeit: new Date().toISOString(), kampfId: 'k1', von: 'fremd', art: 'start', titel: 'Kampf im Laderaum', karte: { breite: 8, hoehe: 10, felder: '.'.repeat(80) }, teilnehmer: [ich, raeuber], reihenfolge: [meinId, raeuber.id], initiative: {} });
+    await page.locator('[data-test=du-bist-dran]').waitFor({ state: 'visible', timeout: 15000 });
+    if ((await page.locator('[data-test=feld-gruen]').count()) < 10) throw new Error('Grüne Felder fehlen');
+    await page.screenshot({ path: SCREENS + '21-kampf-spieler.png', fullPage: true });
+    ok('Spieler sieht den Kampf und „Du bist dran“ mit grünen Feldern');
+    await page.click('[data-test="token-g-raeuber_nahkampf-1"]');
+    await page.click('[data-test=angreifen]');
+    await sichtbar(page, '[data-test=kampf-verlauf] >> text=/trifft|verfehlt/');
+    await page.click('[data-test=zug-beenden]');
+    await sichtbar(page, '[data-test=kampf-kopf] >> text=Am Zug: Räuber 1');
+    await page.waitForTimeout(1500);
+    if (!puts.some((u) => u.includes('/missionen/sudeki/kampf.json'))) throw new Error('Kampfzug wurde nicht hochgeladen');
+    ok('Angriff gewürfelt, Zug beendet und nach kampf.json hochgeladen');
     await ctx.close();
   }
 } catch (e) {

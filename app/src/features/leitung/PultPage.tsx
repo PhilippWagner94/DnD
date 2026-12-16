@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, Chip, Empty, Page, Section, SelectField, TextArea, useToast } from '../../components/ui';
 import { STATS } from '../../data/balance';
 import { GEGNER } from '../../data/bilder';
@@ -16,6 +16,9 @@ import {
   wunschErledigen,
 } from '../../lib/spielstand';
 import type { Aktionswunsch, Spielstand } from '../../lib/typen';
+import { aufstellen, karteErzeugen, reihenfolgeBestimmen } from '../../lib/kampf';
+import { cryptoZufall } from '../../lib/wuerfel';
+import { kampfAktion, useKampf } from '../../store/kampf';
 import { spielAendern, useSpiel } from '../../store/spiel';
 import { holeStand, neueId, useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
@@ -89,6 +92,7 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
 
   return (
     <>
+      <KampfHinweis />
       <Section title="Aktuelle Szene" />
       <SzenenKarte szene={szene} m={m} onProbe={(p) => setProbe(p)} onBelohnen={(v) => setBelohnen(v)} />
       {szene.folgeszenen.length ? (
@@ -203,6 +207,51 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
   );
 }
 
+function KampfHinweis() {
+  const { stand } = useKampf();
+  if (!stand || stand.ende) return null;
+  return (
+    <Card kind="warn">
+      <p>
+        ⚔️ Kampf läuft: <b>{stand.titel}</b>, Runde {stand.runde}.
+      </p>
+      <Link className="btn block" to="/spielfeld">
+        Zur Kampfkarte
+      </Link>
+    </Card>
+  );
+}
+
+function KampfStarten({ szene }: { szene: Szene }) {
+  const { stand } = useKampf();
+  const { geraet } = useStand();
+  const mitspieler = useMitspieler();
+  const navigate = useNavigate();
+  const laeuft = stand && !stand.ende;
+  function starten() {
+    const gelaende = /schnee|eis|frost|kälte/i.test(szene.vorlesetext + (szene.regeln ?? []).join(' ')) ? 'schnee' : 'normal';
+    const karte = karteErzeugen(Math.floor(cryptoZufall() * 1e9), gelaende);
+    const teilnehmer = aufstellen(karte, mitspieler, szene.gegner ?? []);
+    const { reihenfolge, wuerfe } = reihenfolgeBestimmen(teilnehmer, () => 1 + Math.floor(cryptoZufall() * 6));
+    kampfAktion({ art: 'start', kampfId: neueId(), titel: szene.titel, karte, teilnehmer, reihenfolge, initiative: wuerfe, istTest: geraet.testmodus || undefined });
+    navigate('/spielfeld');
+  }
+  return (
+    <div className="probe-vorschlag">
+      <span>⚔️ {(szene.gegner ?? []).map((g) => `${g.anzahl}× ${GEGNER[g.gegner].name}`).join(', ')}</span>
+      {laeuft ? (
+        <Button small kind="secondary" onClick={() => navigate('/spielfeld')}>
+          Zum Kampf
+        </Button>
+      ) : (
+        <Button small disabled={!mitspieler.length} onClick={starten}>
+          <span data-test="kampf-starten">Kampf starten</span>
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Mission; onProbe: (p: ProbeVorgabe) => void; onBelohnen: (v: BelohnenVorgabe) => void }) {
   const typ = SZENEN_TYPEN[szene.typ];
   return (
@@ -235,7 +284,7 @@ function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Missi
             </Button>
           </div>
         ))}
-        {szene.gegner?.length ? <p className="muted">⚔️ Kampf folgt in Phase 5 ({szene.gegner.map((g) => `${g.anzahl}× ${GEGNER[g.gegner].name}`).join(', ')}).</p> : null}
+        {szene.gegner?.length ? <KampfStarten szene={szene} /> : null}
         {szene.belohnung ? (
           <div className="probe-vorschlag">
             <span>

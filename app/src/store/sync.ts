@@ -4,6 +4,7 @@ import type { Charakter } from '../lib/typen';
 import { commitNachricht, erstelleClient, PFADE, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
 import { naechsteAbfrage } from '../lib/takt';
 import { istTisch, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
+import { beiKampfAenderung, kampfAbfragen, kampfEtagVergessen, kampfHochladen, missionFuerKampf, offeneKampfEreignisse } from './kampf';
 import { beiSpielAenderung, hatOffenes, missionFuerSpiel, spielAbfragen, spielEtagsVergessen, spielHochladen } from './spiel';
 import { missionFuerWuerfe, offeneWuerfe, wuerfeAbfragen, wuerfeHochladen } from './wuerfe';
 import { beiLokalerAenderung, holeCharakter, holeStand, offeneUploads, setzeDaten, setzeSyncInfo, uploadErledigt } from './store';
@@ -150,10 +151,13 @@ export async function abfragen(): Promise<void> {
     const missionId = zustand.tisch?.missionId ?? holeStand().geraet.missionId;
     missionFuerWuerfe(missionId);
     missionFuerSpiel(missionId);
+    missionFuerKampf(missionId);
     if (offeneWuerfe()) await wuerfeHochladen(client(), holeStand().geraet.name);
     await wuerfeAbfragen(client(), holeStand().geraet.id);
     if (hatOffenes()) await spielHochladen(client(), holeStand().geraet.name);
     await spielAbfragen(client());
+    if (offeneKampfEreignisse()) await kampfHochladen(client(), holeStand().geraet.name);
+    await kampfAbfragen(client());
     if (offeneUploads().length) await hochladen();
     await charaktereAbfragen();
     setze({ status: 'ok', meldung: undefined, gesperrtBis: undefined });
@@ -234,6 +238,7 @@ export function tokenGeaendert() {
   ordnerEtag = undefined;
   shaBekannt.clear();
   spielEtagsVergessen();
+  kampfEtagVergessen();
   setze({ status: holeStand().token ? 'laeuft' : 'aus', meldung: undefined, gesperrtBis: undefined, geladen: false });
   void abfragen();
 }
@@ -275,6 +280,7 @@ export function starteAbfrage() {
   };
   beiLokalerAenderung(() => bald(2000));
   beiSpielAenderung(() => bald(300));
+  beiKampfAenderung(() => bald(200));
 }
 
 /** Tage bis zum Ablauf des Tokens (negativ = abgelaufen), sonst undefined. */
