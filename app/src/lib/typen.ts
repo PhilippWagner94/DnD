@@ -77,8 +77,12 @@ export interface Charakter extends Basis {
   belohnungen?: Belohnung[];
   /** aktuelles Leben; fehlt = voll */
   leben?: number;
-  /** Gegenstände (vorläufig als Text, Item-Liste ab Phase 6) */
+  /** Gegenstände: Item-IDs aus data/items.ts oder freier Text (die Grundausstattung der Klasse zählt immer dazu) */
   inventar?: string[];
+  /** angelegte Ausrüstung je Platz (Item-ID; '' = bewusst leer); fehlt = Grundausstattung */
+  ausruestung?: Partial<Record<'waffe' | 'schild' | 'kopf' | 'brust' | 'beine', string>>;
+  /** gewählte Klassen-Skills (IDs aus data/skills.ts), einer pro Levelaufstieg */
+  skills?: string[];
   /** IDs der gespielten Missionen (Missionshistorie) */
   missionen: string[];
 }

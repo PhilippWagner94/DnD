@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.6.0 (Phase 5 fertig, WLAN-Modus). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.7.0 (Phase 6 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -29,8 +29,12 @@ Wer dran ist, sieht „Du bist dran“, grüne Felder für die Bewegung, Ziele i
 Heiler können heilen. Spielleitung steuert Gegner (und im Testmodus die Testspieler), passt Leben an, überspringt Züge und beendet
 den Kampf (Sieg mit EP, Flucht, Niederlage). 150 Unit-Tests, Smoke-Test 44 Schritte.
 
-**Als Nächstes – Phase 6:** EP/Level-Aufstieg mit Skills, Inventar, Waffen und Rüstung (Excel-Blatt „Waffen“), Schadensarten und
-Resistenzen im Kampf, Initiative von der Spielleitung überschreiben.
+**Phase 6 (fertig):** Waffen, Schilde, Rüstung (Kopf/Brust/Beine) und Sonstiges in `data/items.ts`, Startausrüstung je Klasse,
+Ausrüstung anlegen im Charakterblatt, Inventar (Start + Belohnungen), 4 Skills je Klasse (`data/skills.ts`, ab Level 2/2/3/4),
+Skill-Wahl beim Aufstieg mit großer Level-Einblendung, Schadensarten und Resistenzen/Schwächen, Skills im Kampf mit Mana,
+Nachladen bei Armbrust/Pistole, Gegenstand-Vorschläge im Belohnen-Fenster. Unit-Tests grün, Smoke-Test 54 Schritte.
+
+**Als Nächstes – Phase 7:** Spezialfelder (Rätsel, Labyrinth, Rennen; KONZEPT Abschnitt 7), Initiative von der Spielleitung überschreiben.
 
 ## Aufbau
 ```
@@ -157,7 +161,7 @@ app/
 
 ## WLAN-Modus und Kampf-Bedienung (0.6.0, Wunsch Philipp 16.12.)
 - **Kampf-Aktionsleiste:** Wer dran ist, wählt Bewegen, Angreifen (Reichweite wird rot getönt, Ziele pulsieren, Trefferchance im Hinweis),
-  Heilen (Heiler) oder Skills (Platzhalter bis Phase 6) und bestätigt per Tipp auf die Karte. Jeder Zug beginnt mit „Bewegen“.
+  Heilen (Heiler) oder Skills (seit 0.7.0) und bestätigt per Tipp auf die Karte. Jeder Zug beginnt mit „Bewegen“.
 - **WLAN-Modus:** Die Spielleitung schaltet ihn im Pult ein (`tisch.lan.hostId`). Spieler-Handys bauen per WebRTC (DataChannel)
   eine direkte Verbindung zum Host auf. Angebot und Antwort laufen einmalig über `dnd/lan/<geraetId>.json` (kein QR-Code nötig).
 - **Host entscheidet:** Spieler schicken Würfe, Wünsche, Kampfzüge und Charakter-Änderungen an den Host; der Host übernimmt sie,
@@ -167,6 +171,18 @@ app/
   auf GitHub zurück und versucht es nach 20 s erneut.
 - Der Host hält den Bildschirm wach (Wake Lock, wo erlaubt). Gäste-WLANs mit Geräte-Trennung verhindern die Verbindung, dann läuft
   alles wie bisher über GitHub. STUN: stun.l.google.com (nur für die Verbindungssuche, keine Spieldaten).
+
+## Entscheidungen in Phase 6
+- **Level:** ergibt sich weiter aus den EP. Pro Level ab 2 ist ein Skill frei (`skillsOffen = Level − 1 − gelernte`); die Wahl ist
+  endgültig (kein Umlernen), die Einblendung „Level X!“ erscheint einmal je Gerät (`dnd:level-gesehen:v1`).
+- **Ausrüstung:** `charakter.ausruestung` speichert nur die Wahl je Platz (`''` = bewusst leer); ohne Wahl gilt die Startausrüstung.
+  Anlegbar ist nur, was im Inventar liegt und die Klasse tragen darf. Zweihandwaffe nimmt das Schild ab. Zwerg: Rüstung +1.
+- **Schaden:** Würfel + Stat/3 + Waffenbonus − Rüstung (mind. 1). Schlag ignoriert Rüstung, Schnitt doppelt gegen Rüstung 0,
+  Schwäche ×2, Resistenz ½ (mind. 1), kritisch ×2. Beispiel: Yeti schwach gegen Feuer, resistent gegen Wasser.
+- **Skills im Kampf:** Aktionsleiste „✨ Skills“ → Skill wählen → Ziel antippen. Skills mit Mana kosten Mana (Anzeige 🔷 im Kopf),
+  Skills ohne Mana gehen einmal pro Kampf. Passive Skills wirken immer (Werte, Rüstung, Bewegung, Leben).
+- **Nachladen:** Armbrust und Pistole schießen nur jede zweite Runde; Skills gehen trotzdem.
+- **Belohnen:** Gegenstände weiter als Freitext (für Erfundenes), dazu Vorschläge aus der Item-Liste; erkannte Namen werden anlegbar.
 
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
@@ -186,3 +202,4 @@ app/
 - **0.5.0 (16.12.2026)** Phase 5: Kampf.
 - **0.5.1 (16.12.2026)** Sparsamer Abgleich: ein bedingter Abruf pro Takt.
 - **0.6.0 (16.12.2026)** WLAN-Modus (Spielleitung als Host) und Kampf-Aktionsleiste.
+- **0.7.0 (16.12.2026)** Phase 6: Ausrüstung, Inventar, Skills, Level-Aufstieg.

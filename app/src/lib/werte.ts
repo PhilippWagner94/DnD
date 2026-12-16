@@ -1,4 +1,5 @@
 import { BALANCE, STATS } from '../data/balance';
+import { bewegungsMod, gelernteSkills } from './ausruestung';
 import { klasseNachId, KLASSEN } from '../data/klassen';
 import { volkNachId, VOELKER } from '../data/voelker';
 import type { Charakter, Effekt, EffektDauer, Geschlecht, KlasseId, StatId, VolkId } from './typen';
@@ -57,8 +58,15 @@ export function effektSumme(c: Charakter): Werte {
 }
 
 /** Werte, mit denen gewürfelt wird (inkl. temporärer Effekte, nie unter dem Minimum). */
+/** Dauerhafte Boni aus passiven Klassen-Skills. */
+export function skillBoni(c: Pick<Charakter, 'skills' | 'klasse'>): Partial<Werte> {
+  const b: Partial<Werte> = {};
+  for (const s of gelernteSkills(c)) if (s.wirkung.typ === 'passiv') for (const [k, v] of Object.entries(s.wirkung.werte ?? {})) b[k as StatId] = (b[k as StatId] ?? 0) + (v ?? 0);
+  return b;
+}
+
 export function gesamtWerte(c: Charakter): Werte {
-  const g = addiere(grundWerte(c), effektSumme(c));
+  const g = addiere(addiere(grundWerte(c), effektSumme(c)), skillBoni(c));
   for (const s of STAT_IDS) g[s] = Math.max(BALANCE.minWert, g[s]);
   return g;
 }
@@ -69,11 +77,12 @@ export interface Abgeleitet {
   bewegung: number;
 }
 
-export function abgeleitet(c: Pick<Charakter, 'klasse'>, w: Werte): Abgeleitet {
+export function abgeleitet(c: Charakter, w: Werte): Abgeleitet {
   const k = klasseNachId(c.klasse);
-  const leben = (k?.leben ?? 8) + w.ausdauer * BALANCE.lebenProAusdauer;
+  const skillLeben = gelernteSkills(c).reduce((n, s) => n + (s.wirkung.typ === 'passiv' ? (s.wirkung.leben ?? 0) : 0), 0);
+  const leben = (k?.leben ?? 8) + w.ausdauer * BALANCE.lebenProAusdauer + skillLeben;
   const mana = k && k.mana > 0 ? k.mana + Math.max(w.intelligenz, w.glauben) * BALANCE.manaProStat : 0;
-  const bewegung = BALANCE.bewegungBasis + Math.round(w.ausdauer / 3);
+  const bewegung = Math.max(1, BALANCE.bewegungBasis + Math.round(w.ausdauer / 3) + bewegungsMod(c));
   return { leben, mana, bewegung };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, ChipAuswahl, Sheet, TextField } from '../../components/ui';
 import { STATS } from '../../data/balance';
+import { ITEMS } from '../../data/items';
 import { belohnungErstellen, BelohnungFehler, belohnungText, DAUER_TEXT, type BelohnungEingabe } from '../../lib/belohnung';
 import { erzaehlen } from '../../lib/spielstand';
 import type { EffektDauer, StatId } from '../../lib/typen';
@@ -105,7 +106,20 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
             />
           </>
         ) : null}
-        {art === 'gegenstand' ? <TextField label="Gegenstand, Waffe oder Rüstung" value={gegenstand} onChange={setGegenstand} placeholder="z. B. Seil, Frostdolch, Lederhelm" /> : null}
+        {art === 'gegenstand' ? (
+          <>
+            <TextField label="Gegenstand, Waffe oder Rüstung" value={gegenstand} onChange={setGegenstand} placeholder="z. B. Seil, Frostdolch, Lederhelm" />
+            <div className="item-vorschlaege" data-test="item-vorschlaege">
+              {ITEMS.filter((i) => !gegenstand || i.name.toLowerCase().includes(gegenstand.toLowerCase()))
+                .slice(0, 12)
+                .map((i) => (
+                  <button key={i.id} type="button" className={`chip ${gegenstand === i.name ? 'on' : ''}`} onClick={() => setGegenstand(i.name)} data-test={`item-${i.id}`}>
+                    {i.name}
+                  </button>
+                ))}
+            </div>
+          </>
+        ) : null}
         <TextField label="Grund (optional)" value={grund} onChange={setGrund} placeholder="z. B. kluge Idee am Eisberg" />
         <span className="feldname">Für wen?</span>
         <Empfaenger liste={liste} wert={an} onChange={setAn} />
