@@ -207,6 +207,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'schwimmrennen',
+      spezial: { typ: 'rennen', ziel: 100, stat: 'geschick', boostStat: 'ausdauer', was: 'Schwimmen', verfolger: { name: 'Schwertrobben', ab: 2, bonus: 4, schaden: 'W6' } },
       titel: 'Schwimmen um das Leben',
       typ: 'rennen',
       vorlesetext:
@@ -268,6 +269,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'labyrinth-eingang',
+      spezial: { typ: 'raetsel', frage: 'Das Tor trägt einen Ring aus Zeichen der Sudeki. Jeder von euch erkennt eines davon wieder – zusammen öffnet ihr das Tor.' },
       titel: 'Am Tor des Labyrinths',
       typ: 'raetsel',
       vorlesetext:
@@ -309,12 +311,13 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'labyrinth',
+      spezial: { typ: 'labyrinth', breite: 6, hoehe: 8 },
       titel: 'Im Eislabyrinth',
       typ: 'erkundung',
       vorlesetext:
         'Die Gänge sind eng, die Wände spiegeln euer Licht hundertfach. Ihr seht kaum weiter als einen Schritt. Irgendwo vor euch schnauft etwas Großes.',
       folgeszenen: ['yeti'],
-      regeln: ['Nebel: Nur das Feld um die Gruppe ist sichtbar (ab Phase 7 als Labyrinth-Feld).', 'Sackgassen kosten Zeit: je Sackgasse 1 Erschöpfung.'],
+      regeln: ['Nebel: Nur das Feld um die Gruppe ist sichtbar (Labyrinth-Feld im Pult starten).', 'Sackgassen kosten Zeit: je Sackgasse 1 Erschöpfung.'],
     },
     {
       id: 'yeti',

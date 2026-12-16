@@ -245,6 +245,54 @@ try {
     await page.click('.nav >> text=Pult');
     await sichtbar(page, '[data-test=verlauf] >> text=Kampf gewonnen');
     ok('Kampf beendet, Ergebnis steht im Verlauf');
+
+    // Phase 7: Spezialfelder (Spielleitung würfelt für die Testspieler)
+    await page.click('summary:has-text("Andere Szene freigeben")');
+    await page.selectOption('.klein-details select', 'schwimmrennen');
+    await page.click('[data-test=spezial-starten]');
+    await sichtbar(page, '[data-test=rennbahn]');
+    for (let i = 0; i < 3; i++) {
+      const wurf = page.locator('[data-test=rennen-wurf]');
+      if (!(await wurf.count())) break;
+      await (i === 0 ? page.locator('[data-test=rennen-boost]') : wurf).first().click();
+      await page.waitForTimeout(150);
+    }
+    await sichtbar(page, '[data-test=spezial-verlauf] >> text=(Boost!)');
+    await page.click('[data-test=runde-beenden]');
+    await sichtbar(page, '[data-test=spezial-verlauf] >> text=Runde 2');
+    await page.screenshot({ path: SCREENS + '30-rennen.png', fullPage: true });
+    ok('Rennen: Testspieler würfeln (einmal mit Boost), Spielleitung beendet die Runde');
+    await page.click('[data-test=spezial-ende-geschafft]');
+    await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
+    await page.click('.nav >> text=Pult');
+    await page.click('summary:has-text("Andere Szene freigeben")');
+    await page.selectOption('.klein-details select', 'labyrinth');
+    await page.click('[data-test=spezial-starten]');
+    await sichtbar(page, '[data-test=labyrinth]');
+    for (let i = 0; i < 4; i++) {
+      await page.locator('[data-test=lab-geht]').first().click();
+      await page.waitForTimeout(100);
+    }
+    await page.click('text=Markierungen zeigen');
+    await sichtbar(page, '[data-test=spezial-verlauf] >> text=Markierungen');
+    await page.screenshot({ path: SCREENS + '31-labyrinth.png', fullPage: true });
+    ok('Labyrinth: Gruppe bewegt sich durch den Nebel, Markierungen einblenden');
+    await page.click('[data-test=spezial-ende-geschafft]');
+    await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
+    await page.click('.nav >> text=Pult');
+    await page.click('summary:has-text("Andere Szene freigeben")');
+    await page.selectOption('.klein-details select', 'labyrinth-eingang');
+    await page.click('[data-test=spezial-starten]');
+    await sichtbar(page, '[data-test=schloss]');
+    const loesung = (await page.textContent('[data-test=raetsel-teil] b')).trim().split(/\s+/);
+    const zeichen = ['❄️', '🔥', '🌙', '☀️', '🐟', '⚔️'];
+    for (let p = 0; p < loesung.length; p++) await page.click(`[data-test=zeichen-${p}-${zeichen.indexOf(loesung[p])}]`);
+    await page.screenshot({ path: SCREENS + '32-raetsel.png', fullPage: true });
+    await page.click('[data-test=schloss-oeffnen]');
+    await sichtbar(page, '[data-test=spezial-geschafft]');
+    ok('Rätsel: Zeichenschloss mit der richtigen Lösung geöffnet');
+    await page.click('[data-test=spezial-ende-geschafft]');
+    await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
     await page.click('.nav >> text=Pult');
     await page.click('text=Testdaten löschen');
     await page.locator('[data-test=rollenleiste]').waitFor({ state: 'detached', timeout: 5000 });

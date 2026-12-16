@@ -1,3 +1,4 @@
+import type { SpezialEingabeArt } from './spezial';
 import { BALANCE, ELEMENTE } from '../data/balance';
 import { skillNachId, type Skill } from '../data/skills';
 import { gelernteSkills, resistenzen, ruestungsWert, schwaechen, waffe } from './ausruestung';
@@ -298,6 +299,8 @@ export type KampfEreignis = EreignisBasis &
     | { art: 'leben'; wer: string; delta: number; grund?: string }
     | { art: 'zugEnde'; wer: string }
     | { art: 'ende'; ergebnis: 'sieg' | 'flucht' | 'niederlage'; ep: number }
+    // Spezialfelder (lib/spezial.ts) teilen sich das Log, kampfId = ID des Minispiels
+    | SpezialEingabeArt
   );
 
 /** Ereignis ohne die Felder, die beim Anhängen ergänzt werden */

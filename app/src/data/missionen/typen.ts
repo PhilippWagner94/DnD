@@ -1,3 +1,4 @@
+import type { SpezialVorgabe } from '../../lib/spezial';
 import type { StatId } from '../../lib/typen';
 import type { GegnerId } from '../bilder';
 
@@ -57,6 +58,8 @@ export interface Szene {
   belohnung?: Belohnung;
   /** nur für die Spielleitung */
   geheim?: string;
+  /** Spezialfeld (Rennen, Labyrinth, Rätsel), das die Spielleitung in dieser Szene starten kann */
+  spezial?: SpezialVorgabe;
   /** Aussehen der Karte; ohne Angabe aus dem Text geraten */
   boden?: 'planken' | 'stein' | 'schnee' | 'gras' | 'sand' | 'erde';
 }

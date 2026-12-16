@@ -19,6 +19,7 @@ import type { Aktionswunsch, Spielstand } from '../../lib/typen';
 import { aufstellen, bodenRaten, karteErzeugen, reihenfolgeBestimmen } from '../../lib/kampf';
 import { cryptoZufall } from '../../lib/wuerfel';
 import { kampfAktion, useKampf } from '../../store/kampf';
+import { SPEZIAL_NAME, spezialAufbauen, type SpezialVorgabe } from '../../lib/spezial';
 import { spielAendern, useSpiel } from '../../store/spiel';
 import { holeStand, neueId, useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
@@ -93,6 +94,7 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
   return (
     <>
       <KampfHinweis />
+      <SpezialHinweis />
       <Section title="Aktuelle Szene" />
       <SzenenKarte szene={szene} m={m} onProbe={(p) => setProbe(p)} onBelohnen={(v) => setBelohnen(v)} />
       {szene.folgeszenen.length ? (
@@ -222,6 +224,84 @@ function KampfHinweis() {
   );
 }
 
+function SpezialHinweis() {
+  const { spezial } = useKampf();
+  if (!spezial || spezial.ende) return null;
+  const t = SPEZIAL_NAME[spezial.aufbau.typ];
+  return (
+    <Card kind="warn">
+      <p>
+        {t.symbol} {t.name} läuft: <b>{spezial.titel}</b>
+      </p>
+      <Link className="btn block" to="/spielfeld">
+        Zum Spielfeld
+      </Link>
+    </Card>
+  );
+}
+
+/** Startet ein Spezialfeld; Werte der Figuren und Zufall werden beim Start festgeschrieben. */
+function useSpezialStart() {
+  const { geraet } = useStand();
+  const mitspieler = useMitspieler();
+  const navigate = useNavigate();
+  return {
+    bereit: mitspieler.length > 0,
+    starten(titel: string, vorgabe: SpezialVorgabe) {
+      const aufbau = spezialAufbauen(vorgabe, mitspieler, cryptoZufall);
+      kampfAktion({ art: 'spStart', kampfId: neueId(), titel, aufbau, istTest: geraet.testmodus || undefined });
+      navigate('/spielfeld');
+    },
+  };
+}
+
+function SpezialStarten({ titel, vorgabe }: { titel: string; vorgabe: SpezialVorgabe }) {
+  const { spezial } = useKampf();
+  const navigate = useNavigate();
+  const { bereit, starten } = useSpezialStart();
+  const t = SPEZIAL_NAME[vorgabe.typ];
+  const laeuft = spezial && !spezial.ende;
+  return (
+    <div className="probe-vorschlag">
+      <span>
+        {t.symbol} {t.name}
+      </span>
+      {laeuft ? (
+        <Button small kind="secondary" onClick={() => navigate('/spielfeld')}>
+          Zum Spielfeld
+        </Button>
+      ) : (
+        <Button small disabled={!bereit} onClick={() => starten(titel, vorgabe)}>
+          <span data-test="spezial-starten">{t.name} starten</span>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Jedes Minispiel auch frei, ohne Vorgabe in der Szene. */
+function FreiesMinispiel({ titel }: { titel: string }) {
+  const { bereit, starten } = useSpezialStart();
+  const { spezial } = useKampf();
+  if (spezial && !spezial.ende) return null;
+  return (
+    <details className="klein-details">
+      <summary>Minispiel starten …</summary>
+      <div className="knopfreihe">
+        <Button small kind="secondary" disabled={!bereit} onClick={() => starten(`${titel}: Wettlauf`, { typ: 'rennen' })}>
+          🏁 Rennen
+        </Button>
+        <Button small kind="secondary" disabled={!bereit} onClick={() => starten(`${titel}: Labyrinth`, { typ: 'labyrinth' })}>
+          🌀 Labyrinth
+        </Button>
+        <Button small kind="secondary" disabled={!bereit} onClick={() => starten(`${titel}: Schloss`, { typ: 'raetsel' })}>
+          🔐 Rätsel
+        </Button>
+      </div>
+    </details>
+  );
+}
+
 function KampfStarten({ szene }: { szene: Szene }) {
   const { stand } = useKampf();
   const { geraet } = useStand();
@@ -285,7 +365,8 @@ function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Missi
             </Button>
           </div>
         ))}
-        {szene.gegner?.length ? <KampfStarten szene={szene} /> : null}
+        {szene.spezial ? <SpezialStarten titel={szene.titel} vorgabe={szene.spezial} /> : szene.gegner?.length ? <KampfStarten szene={szene} /> : null}
+        {!szene.spezial ? <FreiesMinispiel titel={szene.titel} /> : null}
         {szene.belohnung ? (
           <div className="probe-vorschlag">
             <span>

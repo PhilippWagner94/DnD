@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.7.1 (Phase 6 fertig, Gelände-Kacheln). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.8.0 (Phase 7 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -34,7 +34,11 @@ Ausrüstung anlegen im Charakterblatt, Inventar (Start + Belohnungen), 4 Skills 
 Skill-Wahl beim Aufstieg mit großer Level-Einblendung, Schadensarten und Resistenzen/Schwächen, Skills im Kampf mit Mana,
 Nachladen bei Armbrust/Pistole, Gegenstand-Vorschläge im Belohnen-Fenster. Unit-Tests grün, Smoke-Test 54 Schritte.
 
-**Als Nächstes – Phase 7:** Spezialfelder (Rätsel, Labyrinth, Rennen; KONZEPT Abschnitt 7), Initiative von der Spielleitung überschreiben.
+**Phase 7 (fertig):** Spezialfelder als Minispiele: Rennen (W20 + Stat/2, einmal Boost, Verfolger), Labyrinth (Nebel, Sackgassen,
+Markierungen), Rätsel (Zeichenschloss, jeder kennt einen Teil). Start aus der Szene im Pult oder frei („Minispiel starten …“).
+In Sudeki: Schwimmrennen, Tor des Labyrinths (Rätsel), Eislabyrinth. 173 Unit-Tests, Smoke-Test 57 Schritte.
+
+**Als Nächstes – Phase 8:** Icons/Porträts mit Meshy, Feinschliff, Backup-Export; offen: Initiative von der Spielleitung überschreiben.
 
 ## Aufbau
 ```
@@ -184,6 +188,20 @@ app/
 - **Nachladen:** Armbrust und Pistole schießen nur jede zweite Runde; Skills gehen trotzdem.
 - **Belohnen:** Gegenstände weiter als Freitext (für Erfundenes), dazu Vorschläge aus der Item-Liste; erkannte Namen werden anlegbar.
 
+## Entscheidungen in Phase 7
+- **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
+  liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
+- **Werte beim Start festgeschrieben:** Stat-Werte der Figuren, Labyrinth-Seed und Rätsel-Lösung stehen im Start-Ereignis.
+- **Rennen:** Jede Figur würfelt einmal pro Runde (Spieler am eigenen Handy, Testspieler die Spielleitung). Die Spielleitung beendet die
+  Runde und würfelt für die Verfolger (W20 + Bonus); wer nicht vor ihnen liegt, bekommt den Schadenswurf. Schaden wird beim Ende auf das
+  Leben der eigenen Figuren übertragen (mind. 1 Leben).
+- **Labyrinth:** perfektes Labyrinth (genau ein Weg), Start unten Mitte, Ziel = am weitesten entfernte Zelle. Die Gruppe zieht gemeinsam,
+  jeder darf tippen. Sackgassen werden gezählt (Erschöpfung entscheidet die Spielleitung). Markierungen zeigen den Weg auf sichtbaren Feldern.
+  Die Spielleitung sieht alles abgedunkelt.
+- **Rätsel:** Code aus 3–4 Zeichen (je nach Spielerzahl), jede Figur sieht ihre Stelle(n) nur am eigenen Handy, 3 Versuche,
+  Rückmeldung „x an der richtigen Stelle“. Danach entscheidet die Spielleitung.
+- **Ende und Belohnung:** Spielleitung beendet (Geschafft/Gescheitert/Abbrechen), Text in die Erzählung; EP wie gewohnt über Belohnen.
+
 ## Gelände-Kacheln (0.7.1, Wunsch Philipp)
 - Karte hat `boden` (planken, stein, schnee, gras, sand, erde), nur fürs Aussehen. Szene kann `boden` fest vorgeben, sonst wird er
   aus Titel und Vorlesetext geraten (`bodenRaten`). Alte Kämpfe ohne `boden` zeigen Erde.
@@ -210,3 +228,4 @@ app/
 - **0.6.0 (16.12.2026)** WLAN-Modus (Spielleitung als Host) und Kampf-Aktionsleiste.
 - **0.7.0 (16.12.2026)** Phase 6: Ausrüstung, Inventar, Skills, Level-Aufstieg.
 - **0.7.1 (16.12.2026)** Farbige Gelände-Kacheln auf der Kampfkarte (Wunsch Philipp).
+- **0.8.0 (16.12.2026)** Phase 7: Spezialfelder (Rennen, Labyrinth, Rätsel).
