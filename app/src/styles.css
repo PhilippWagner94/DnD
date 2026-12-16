@@ -920,3 +920,197 @@ h2 {
   letter-spacing: 0;
   min-height: 36px;
 }
+
+/* ---------- Würfel (Phase 3) ---------- */
+.wuerfelbuehne {
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.wuerfel-ergebnis {
+  width: 100%;
+}
+.wuerfel-anzeige {
+  font-family: var(--serif);
+  font-size: 84px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.wuerfel-anzeige.rollt {
+  color: var(--muted);
+  animation: wackeln 0.14s linear infinite;
+}
+@keyframes wackeln {
+  0% { transform: rotate(-6deg) scale(0.96); }
+  50% { transform: rotate(6deg) scale(1.04); }
+  100% { transform: rotate(-6deg) scale(0.96); }
+}
+.wuerfelknoepfe {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.wuerfelknoepfe button {
+  grid-column: span 2;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 17px;
+}
+.wuerfelknoepfe button.gross {
+  grid-column: span 3;
+  min-height: 72px;
+  font-size: 24px;
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
+  font-family: var(--serif);
+}
+.wuerfelknoepfe button:disabled {
+  opacity: 0.5;
+}
+.feldname {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 6px;
+}
+.wurfzeile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.wurfzeile:last-child {
+  border-bottom: none;
+}
+.wuerfel-ergebnis .wurfzeile {
+  border: none;
+  padding: 8px 0 0;
+}
+.wurfzeile .main {
+  flex: 1;
+  min-width: 0;
+}
+.wurfzeile .title {
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.wurfzeile .sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+.wurfzeile .right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.wurfzeile .right small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.wurfzahl {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-2);
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+}
+.wurfzahl.kritisch,
+.wurfzahl.erfolg {
+  color: var(--ok);
+}
+.wurfzahl.patzer,
+.wurfzahl.misserfolg {
+  color: var(--danger);
+}
+.urteil {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.urteil.erfolg {
+  background: #1f3a1a;
+  color: var(--ok);
+}
+.urteil.kritisch {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+.urteil.misserfolg {
+  background: #3d1a14;
+  color: var(--danger);
+}
+.urteil.patzer {
+  background: var(--danger);
+  color: #fff;
+}
+.einblendung {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(10, 7, 4, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: auftauchen 0.25s ease-out;
+}
+@keyframes auftauchen {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.einblendung .karte {
+  width: 100%;
+  max-width: 360px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  border-radius: 20px;
+  padding: 24px 20px;
+  text-align: center;
+}
+.einblendung .wer {
+  font-family: var(--serif);
+  font-size: 20px;
+}
+.einblendung .anlass {
+  color: var(--muted);
+  margin-top: 4px;
+}
+.einblendung .gross {
+  font-family: var(--serif);
+  font-size: 110px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--primary);
+}
+.einblendung .text {
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.einblendung .mehr {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+}
