@@ -227,7 +227,7 @@ function AktionsWunsch({ s, figur }: { s: Spielstand; figur: Charakter }) {
 
 /** Verlauf: ganze Erzählung der Mission und alle Würfe. */
 export function VerlaufPage() {
-  const { geraet } = useStand();
+  const { geraet, daten } = useStand();
   const m = useAktuelleMission();
   const { spielstand } = useSpiel();
   const s = m && spielstand?.missionId === m.id ? spielstand : null;
@@ -242,7 +242,7 @@ export function VerlaufPage() {
             <div key={e.id} className={`eintrag ${e.art}`}>
               <small className="muted">
                 {uhrzeit(e.zeit)}
-                {e.an?.length ? ' · 🤫 geflüstert' : ''}
+                {e.an?.length ? ` · 🤫 ${wer === 'spielleitung' ? `an ${e.an.map((id) => daten.charaktere.find((c) => c.id === id)?.name ?? '?').join(', ')}` : 'nur für dich'}` : ''}
               </small>
               <p>
                 {e.art === 'szene' ? <b>{szeneNachId(m, e.szeneId ?? '')?.titel}: </b> : null}

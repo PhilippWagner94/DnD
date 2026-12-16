@@ -27,7 +27,6 @@ import { BelohnenSheet, type BelohnenVorgabe } from '../spiel/BelohnenSheet';
 import { Empfaenger, uhrzeit, useAktuelleMission, useMitspieler } from '../spiel/gemeinsam';
 import { ProbeSheet, type ProbeVorgabe } from '../spiel/ProbeSheet';
 import { WurfZeile } from '../wuerfel/WurfZeile';
-import { TischUndTest } from './LeitungPage';
 
 /** Story-Pult der Spielleitung (KONZEPT Abschnitte 5, 8, 11, 25): Szenen freigeben, erzählen, Wünsche beantworten, Proben anfordern, belohnen. */
 export default function PultPage() {
@@ -43,7 +42,7 @@ export default function PultPage() {
       {!m ? (
         <Card>
           <p>Noch keine Mission gewählt.</p>
-          <Link className="btn block" to="/">
+          <Link className="btn block" to="/missionen">
             Mission wählen
           </Link>
         </Card>
@@ -59,7 +58,6 @@ export default function PultPage() {
       ) : (
         <Laufend m={m} s={laeuft} zeige={zeige} />
       )}
-      <TischUndTest />
       {toast}
     </Page>
   );
@@ -191,7 +189,7 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
       <div className="erzaehlung" data-test="verlauf">
         {[...s.erzaehlung]
           .reverse()
-          .slice(0, 20)
+          .slice(0, 5)
           .map((e) => (
             <div key={e.id} className={`eintrag ${e.art}`}>
               <small className="muted">
@@ -202,6 +200,10 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
             </div>
           ))}
       </div>
+
+      <p className="muted klein mitte">
+        Alles Ältere: <Link to="/verlauf">Verlauf</Link>
+      </p>
 
       <BelohnenSheet offen={!!belohnen} vorgabe={belohnen ?? undefined} onClose={() => setBelohnen(null)} fertig={zeige} />
       <ProbeSheet offen={!!probe} vorgabe={probe ?? undefined} onClose={() => setProbe(null)} fertig={zeige} />

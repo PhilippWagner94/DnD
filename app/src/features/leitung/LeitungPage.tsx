@@ -66,7 +66,7 @@ export function TischUndTest() {
             )
           }
         />
-        <Row title="Mission" right={mission ? mission.titel : '–'} to="/" />
+        <Row title="Mission" right={mission ? mission.titel : '–'} to="/missionen" />
       </List>
       {token && sl.art !== 'ich' ? (
         <Button block onClick={() => void spielleitungAnmelden().then(() => zeige('Du bist jetzt Spielleitung.'))}>
