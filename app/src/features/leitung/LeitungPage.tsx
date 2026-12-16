@@ -4,7 +4,28 @@ import { setzeTestmodus, testdatenLoeschen, testspielerErgaenzen } from '../../l
 import { istFertig, schnellanlage } from '../../lib/werte';
 import { spielleitungStatus } from '../../lib/tisch';
 import { charakterSpeichern, setzeDaten, setzeGeraet, useStand } from '../../store/store';
-import { spielleitungAnmelden, useSync } from '../../store/sync';
+import { useLan } from '../../store/lan';
+import { spielleitungAnmelden, useSync, wlanModus } from '../../store/sync';
+
+function WlanKarte({ an }: { an: boolean }) {
+  const lan = useLan();
+  return (
+    <Card>
+      <div data-test="wlan">
+        <Check label="📶 WLAN-Modus: dieses Handy ist Host" checked={an} onChange={(v) => void wlanModus(v)} />
+      </div>
+      <p className="muted klein">
+        Alle im selben WLAN verbinden sich direkt mit diesem Handy. Nur dieses Handy gleicht dann etwa jede Minute mit GitHub ab. Bitte die App offen
+        und das Handy entsperrt lassen; wer keine Verbindung bekommt, spielt automatisch über GitHub weiter.
+      </p>
+      {an ? (
+        <p data-test="wlan-verbunden">
+          {lan.verbunden.length ? `Verbunden: ${lan.verbunden.map((v) => v.name || 'Handy').join(', ')}` : 'Noch kein Handy verbunden.'}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
 
 /** Spieltisch und Testmodus (unten im Pult). */
 export function TischUndTest() {
@@ -52,6 +73,8 @@ export function TischUndTest() {
           {sl.art === 'andere' ? `Spielleitung von ${sl.name} übernehmen` : 'Als Spielleitung eintragen'}
         </Button>
       ) : null}
+
+      {token && sl.art === 'ich' ? <WlanKarte an={!!sync.tisch?.lan} /> : null}
 
       <Section title="Testmodus" />
       <Card>

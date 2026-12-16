@@ -225,3 +225,38 @@ export function spielEtagsVergessen() {
   etagWuensche = undefined;
 }
 
+
+// ---------- WLAN-Modus ----------
+
+export function abonniereSpiel(h: () => void) {
+  hoerer.add(h);
+  return () => hoerer.delete(h);
+}
+
+export function offeneWunschListe(): Aktionswunsch[] {
+  return offen.wuensche;
+}
+
+export function wuenscheBestaetigt(ids: string[]) {
+  const weg = new Set(ids);
+  if (!offen.wuensche.some((w) => weg.has(w.id))) return;
+  offenSetzen({ wuensche: offen.wuensche.filter((w) => !weg.has(w.id)) });
+}
+
+export function wuenscheEmpfangen(missionId: string, liste: Aktionswunsch[], alsHost: boolean) {
+  if (alsHost) {
+    const bekannt = new Set([...offen.wuensche, ...zustand.wuensche].map((w) => w.id));
+    const neu = liste.filter((w) => !bekannt.has(w.id));
+    if (neu.length) offenSetzen({ wuensche: [...offen.wuensche, ...neu] });
+  }
+  if (missionId !== zustand.missionId) return;
+  const neu = wuenscheZusammenfuehren(zustand.wuensche, liste);
+  if (neu.length !== zustand.wuensche.length) setze({ wuensche: neu });
+}
+
+/** Spielstand vom Host (nur Spieler; der Host ist selbst die Spielleitung). */
+export function spielstandEmpfangen(missionId: string, s: Spielstand | null) {
+  if (missionId !== zustand.missionId || !s) return;
+  const neu = spielstandZusammenfuehren(zustand.spielstand, s);
+  if (JSON.stringify(neu) !== JSON.stringify(zustand.spielstand)) setze({ spielstand: neu });
+}

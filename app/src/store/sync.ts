@@ -3,7 +3,9 @@ import { alsDatei, ausDatei, charakterZusammenfuehren, fernUebernehmen, gleich }
 import type { Charakter } from '../lib/typen';
 import { commitNachricht, erstelleClient, PFADE, REPO, SyncFehler, verbindungEintragen, type Limit, type VerbindungsDatei } from '../lib/githubSync';
 import { geaenderteEintraege, naechsteAbfrage } from '../lib/takt';
-import { istTisch, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
+import { istTisch, lanSetzen, missionSetzen, spielleitungEintragen, spielleitungFreigeben, type Tisch } from '../lib/tisch';
+import { lanEinrichten, lanHostMitVerbindungen, lanSchritt, lanSpielerVerbunden } from './lan';
+import { HOST_UPLOAD_MS } from '../lib/lan';
 import { beiKampfAenderung, kampfAbfragen, kampfEtagVergessen, kampfHochladen, missionFuerKampf, offeneKampfEreignisse } from './kampf';
 import { beiSpielAenderung, hatOffenes, missionFuerSpiel, spielAbfragen, spielEtagsVergessen, spielHochladen } from './spiel';
 import { missionFuerWuerfe, offeneWuerfe, wuerfeAbfragen, wuerfeHochladen } from './wuerfe';
@@ -67,6 +69,21 @@ function tischUebernehmen(t: Tisch | null) {
   setzeSyncInfo({ tisch: t ?? undefined, letzterAbgleich: new Date().toISOString() });
 }
 
+/** Tisch vom Host (WLAN-Modus). */
+export function tischVomHost(t: Tisch | null) {
+  if (JSON.stringify(t) === JSON.stringify(zustand.tisch)) return;
+  tischUebernehmen(t);
+  const missionId = t?.missionId ?? holeStand().geraet.missionId;
+  missionFuerWuerfe(missionId);
+  missionFuerSpiel(missionId);
+  missionFuerKampf(missionId);
+}
+
+export function abonniereSync(h: () => void) {
+  hoerer.add(h);
+  return () => hoerer.delete(h);
+}
+
 // ---------- Charaktere ----------
 
 let ordnerEtag: string | undefined;
@@ -124,6 +141,7 @@ async function hochladen() {
 }
 
 let laeuft = false;
+let letzterHostUpload = 0;
 /** ETag und Einträge des Ordners dnd/ beim letzten erfolgreichen Abgleich */
 let wurzelEtag: string | undefined;
 let wurzelStand: ReadonlyMap<string, string> = new Map();
@@ -138,6 +156,11 @@ export async function abfragen(): Promise<void> {
   }
   if (laeuft) return;
   if (zustand.gesperrtBis && zustand.gesperrtBis > Date.now()) return;
+  // WLAN-Modus: Spieler mit Host-Verbindung fragen GitHub gar nicht ab
+  if (lanSpielerVerbunden()) {
+    if (zustand.status !== 'ok') setze({ status: 'ok', meldung: undefined });
+    return;
+  }
   laeuft = true;
   if (zustand.status !== 'ok') setze({ status: 'laeuft' });
   try {
@@ -159,16 +182,26 @@ export async function abfragen(): Promise<void> {
     }
     setzeSyncInfo({ letzterAbgleich: new Date().toISOString() });
     if (!zustand.geladen) setze({ geladen: true });
+    try {
+      await lanSchritt(client(), zustand.tisch, hat('lan'));
+    } catch (err) {
+      console.warn('WLAN-Verbindungsaufbau', err);
+    }
 
     const missionId = zustand.tisch?.missionId ?? holeStand().geraet.missionId;
     const missionNeu = missionId !== letzteMission;
     missionFuerWuerfe(missionId);
     missionFuerSpiel(missionId);
     missionFuerKampf(missionId);
-    if (offeneWuerfe()) await wuerfeHochladen(client(), holeStand().geraet.name);
-    if (hatOffenes()) await spielHochladen(client(), holeStand().geraet.name);
-    if (offeneKampfEreignisse()) await kampfHochladen(client(), holeStand().geraet.name);
-    if (offeneUploads().length) await hochladen();
+    // Host im WLAN-Modus sammelt und schreibt höchstens jede Minute
+    const hochladenJetzt = !lanHostMitVerbindungen() || Date.now() - letzterHostUpload >= HOST_UPLOAD_MS;
+    if (hochladenJetzt) {
+      if (lanHostMitVerbindungen()) letzterHostUpload = Date.now();
+      if (offeneWuerfe()) await wuerfeHochladen(client(), holeStand().geraet.name);
+      if (hatOffenes()) await spielHochladen(client(), holeStand().geraet.name);
+      if (offeneKampfEreignisse()) await kampfHochladen(client(), holeStand().geraet.name);
+      if (offeneUploads().length) await hochladen();
+    }
     if (missionNeu || hat('missionen')) {
       await wuerfeAbfragen(client(), holeStand().geraet.id);
       await spielAbfragen(client());
@@ -191,7 +224,7 @@ export async function abfragen(): Promise<void> {
 
 /** Eigenen Wurf sofort hochladen (ohne auf den Takt zu warten). */
 export async function wurfSenden(): Promise<void> {
-  if (!holeStand().token) return;
+  if (!holeStand().token || lanSpielerVerbunden() || lanHostMitVerbindungen()) return;
   try {
     await wuerfeHochladen(client(), holeStand().geraet.name);
   } catch (err) {
@@ -239,6 +272,18 @@ export async function missionFuerAlle(missionId: string | undefined): Promise<bo
   } catch (err) {
     fehler(err);
     throw err;
+  }
+}
+
+/** WLAN-Modus an/aus (nur Spielleitung): trägt dieses Gerät als Host im Tisch ein. */
+export async function wlanModus(an: boolean): Promise<void> {
+  const { geraet, token } = holeStand();
+  if (!token) return;
+  try {
+    await tischAendern((alt) => lanSetzen(alt, geraet.id, an), an ? 'startet den WLAN-Modus' : 'beendet den WLAN-Modus');
+    void abfragen();
+  } catch (err) {
+    fehler(err);
   }
 }
 
@@ -290,6 +335,7 @@ function planen() {
 export function starteAbfrage() {
   if (gestartet || typeof window === 'undefined') return;
   gestartet = true;
+  lanEinrichten({ tisch: () => zustand.tisch, tischVomHost, abonniere: abonniereSync });
   void abfragen().then(planen);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void abfragen().then(planen);

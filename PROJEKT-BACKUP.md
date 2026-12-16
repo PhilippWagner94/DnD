@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.5.1 (Phase 5 fertig, sparsamer Abgleich). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.6.0 (Phase 5 fertig, WLAN-Modus). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -154,7 +154,19 @@ app/
   und sonst wird nichts gelesen. Hat sich etwas geändert, zeigt der sha von `tisch.json`, `missionen/` bzw. `charaktere/`, was
   gelesen werden muss (auch diese Lesezugriffe sind bedingt). Gelernt wird der neue Stand erst nach erfolgreichem Lesen.
 - Kosten entstehen also nur bei Änderungen: pro Änderung und Handy etwa 2 Abrufe (Ordner + Datei), pro eigenem Schreiben etwa 2–3.
-- Idee für später: WebRTC im WLAN mit der Spielleitung als Host, GitHub nur als Backup (bewertet am 16.12., noch nicht gebaut).
+
+## WLAN-Modus und Kampf-Bedienung (0.6.0, Wunsch Philipp 16.12.)
+- **Kampf-Aktionsleiste:** Wer dran ist, wählt Bewegen, Angreifen (Reichweite wird rot getönt, Ziele pulsieren, Trefferchance im Hinweis),
+  Heilen (Heiler) oder Skills (Platzhalter bis Phase 6) und bestätigt per Tipp auf die Karte. Jeder Zug beginnt mit „Bewegen“.
+- **WLAN-Modus:** Die Spielleitung schaltet ihn im Pult ein (`tisch.lan.hostId`). Spieler-Handys bauen per WebRTC (DataChannel)
+  eine direkte Verbindung zum Host auf. Angebot und Antwort laufen einmalig über `dnd/lan/<geraetId>.json` (kein QR-Code nötig).
+- **Host entscheidet:** Spieler schicken Würfe, Wünsche, Kampfzüge und Charakter-Änderungen an den Host; der Host übernimmt sie,
+  bestätigt (danach lädt der Spieler sie nicht mehr selbst hoch) und verteilt alles an alle. Listen werden vereinigt, nichts überschrieben.
+- **GitHub als Backup:** Verbundene Spieler fragen GitHub gar nicht mehr ab. Der Host liest weiter (bedingt, für Spieler ohne WLAN)
+  und schreibt höchstens jede Minute. Reißt die Verbindung ab (15 s ohne Lebenszeichen oder Kanal zu), fällt der Spieler automatisch
+  auf GitHub zurück und versucht es nach 20 s erneut.
+- Der Host hält den Bildschirm wach (Wake Lock, wo erlaubt). Gäste-WLANs mit Geräte-Trennung verhindern die Verbindung, dann läuft
+  alles wie bisher über GitHub. STUN: stun.l.google.com (nur für die Verbindungssuche, keine Spieldaten).
 
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
@@ -173,3 +185,4 @@ app/
 - **0.4.0 (16.12.2026)** Phase 4: Erkundung und freie Belohnungen.
 - **0.5.0 (16.12.2026)** Phase 5: Kampf.
 - **0.5.1 (16.12.2026)** Sparsamer Abgleich: ein bedingter Abruf pro Takt.
+- **0.6.0 (16.12.2026)** WLAN-Modus (Spielleitung als Host) und Kampf-Aktionsleiste.

@@ -16,7 +16,8 @@ await build({ logLevel: 'warn', build: { outDir: 'dist-smoke' } });
 const server = await preview({ preview: { port: 4179, strictPort: true }, build: { outDir: 'dist-smoke' } });
 const URL_APP = 'http://localhost:4179/';
 
-const browser = await chromium.launch();
+// mDNS-Verschleierung aus: beide „Handys“ laufen auf demselben Rechner
+const browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
 const fehler = [];
 let schritte = 0;
 function ok(text) {
@@ -31,6 +32,56 @@ async function neuerKontext(vorher) {
   page.on('pageerror', (e) => fehler.push(String(e)));
   return { ctx, page };
 }
+
+/** Nachgebautes Repo (GitHub-Contents-API) für mehrere Handys: Dateien, Ordner mit sha, ETag/304, sha-Prüfung beim Schreiben. */
+function fakeRepo() {
+  const dateien = new Map();
+  const zaehler = {};
+  let n = 0;
+  const kopf = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'etag' };
+  const prefix = '/repos/PhilippWagner94/Apps_privat/contents/';
+  function handler(name) {
+    zaehler[name] = 0;
+    return (route) => {
+      zaehler[name]++;
+      const req = route.request();
+      const u = new URL(req.url());
+      if (!u.pathname.startsWith(prefix)) {
+        return route.fulfill({ status: 200, headers: kopf, contentType: 'application/json', body: JSON.stringify({ private: true, permissions: { push: true } }) });
+      }
+      const pfad = decodeURIComponent(u.pathname.slice(prefix.length));
+      if (req.method() === 'PUT') {
+        const body = JSON.parse(req.postData());
+        if (dateien.get(pfad)?.sha !== body.sha) return route.fulfill({ status: 409, headers: kopf, body: '{}' });
+        const sha = `s${++n}`;
+        dateien.set(pfad, { text: Buffer.from(body.content, 'base64').toString('utf8'), sha });
+        return route.fulfill({ status: 201, headers: kopf, contentType: 'application/json', body: JSON.stringify({ content: { sha } }) });
+      }
+      const kinder = new Map();
+      for (const [p, d] of dateien) {
+        if (!p.startsWith(pfad + '/')) continue;
+        const rest = p.slice(pfad.length + 1);
+        const teil = rest.split('/')[0];
+        const e = kinder.get(teil) ?? { type: rest.includes('/') ? 'dir' : 'file', name: teil, path: `${pfad}/${teil}`, sha: '' };
+        e.sha += d.sha;
+        kinder.set(teil, e);
+      }
+      if (kinder.size) {
+        const liste = [...kinder.values()];
+        const etag = `"${liste.map((e) => e.name + e.sha).join('|')}"`;
+        if (req.headers()['if-none-match'] === etag) return route.fulfill({ status: 304, headers: { ...kopf, etag } });
+        return route.fulfill({ status: 200, headers: { ...kopf, etag }, contentType: 'application/json', body: JSON.stringify(liste) });
+      }
+      const d = dateien.get(pfad);
+      if (!d) return route.fulfill({ status: 404, headers: kopf, body: '{}' });
+      const etag = `"${d.sha}"`;
+      if (req.headers()['if-none-match'] === etag) return route.fulfill({ status: 304, headers: { ...kopf, etag } });
+      return route.fulfill({ status: 200, headers: { ...kopf, etag }, contentType: 'application/json', body: JSON.stringify({ sha: d.sha, encoding: 'base64', content: Buffer.from(d.text).toString('base64') }) });
+    };
+  }
+  return { handler, zaehler, inhalt: (p) => (dateien.has(p) ? JSON.parse(dateien.get(p).text) : undefined) };
+}
+
 const sichtbar = (page, sel) => page.locator(sel).first().waitFor({ state: 'visible', timeout: 5000 });
 
 try {
@@ -396,8 +447,9 @@ try {
     if ((await page.locator('[data-test=feld-gruen]').count()) < 10) throw new Error('Grüne Felder fehlen');
     await page.screenshot({ path: SCREENS + '21-kampf-spieler.png', fullPage: true });
     ok('Spieler sieht den Kampf und „Du bist dran“ mit grünen Feldern');
-    await page.click('[data-test="token-g-raeuber_nahkampf-1"]');
-    await page.click('[data-test=angreifen]');
+    await page.click('[data-test=modus-angreifen]');
+    await sichtbar(page, '[data-test=modus-hinweis] >> text=Räuber 1');
+    await page.click('[data-test="ziel-g-raeuber_nahkampf-1"]');
     await sichtbar(page, '[data-test=kampf-verlauf] >> text=/trifft|verfehlt/');
     await page.click('[data-test=zug-beenden]');
     await sichtbar(page, '[data-test=kampf-kopf] >> text=Am Zug: Räuber 1');
@@ -405,6 +457,65 @@ try {
     if (!puts.some((u) => u.includes('/missionen/sudeki/kampf.json'))) throw new Error('Kampfzug wurde nicht hochgeladen');
     ok('Angriff gewürfelt, Zug beendet und nach kampf.json hochgeladen');
     await ctx.close();
+  }
+
+  // 4) WLAN-Modus: Spielleitung ist Host, ein Spieler verbindet sich per WebRTC
+  {
+    const repo = fakeRepo();
+    const token = () => localStorage.setItem('dnd:token:v1', 'github_pat_test');
+    const sl = await neuerKontext(token);
+    await sl.ctx.route('https://api.github.com/**', repo.handler('sl'));
+    await sl.page.goto(URL_APP);
+    await sl.page.fill('[data-test=name]', 'Leitung');
+    await sl.page.click('[data-test=rolle-spielleitung]');
+    await sl.page.click('text=Ja, ich leite');
+    await sl.page.fill('[data-test=pin]', '1234');
+    await sl.page.click('text=Weiter');
+    await sl.page.fill('[data-test=pin]', '1234');
+    await sl.page.click('text=PIN speichern');
+    await sl.page.click('text=Mission 1: Sudeki');
+    await sl.page.click('[data-test=mission-waehlen]');
+    await sichtbar(sl.page, '[data-test=mission-gewaehlt]');
+    await sl.page.click('.nav >> text=Pult');
+    await sl.page.click('[data-test=wlan] input');
+    await sichtbar(sl.page, '[data-test=wlan-verbunden] >> text=Noch kein Handy');
+    if (!repo.inhalt('dnd/tisch.json')?.lan) throw new Error('WLAN-Host nicht im Tisch');
+    ok('Spielleitung schaltet den WLAN-Modus ein (Host im Tisch)');
+
+    const sp = await neuerKontext(token);
+    await sp.ctx.route('https://api.github.com/**', repo.handler('sp'));
+    await sp.page.goto(URL_APP);
+    await sp.page.fill('[data-test=name]', 'Mira');
+    await sp.page.click('[data-test=rolle-spieler]');
+    await sp.page.click('.nav >> text=Mehr');
+    await sp.page.locator('[data-test=wlan-status] >> text=mit Spielleitung verbunden').waitFor({ state: 'visible', timeout: 40000 });
+    await sichtbar(sl.page, '[data-test=wlan-verbunden] >> text=Mira');
+    await sp.page.screenshot({ path: SCREENS + '22-wlan-spieler.png' });
+    ok('Spieler verbindet sich per WLAN mit dem Host');
+
+    const vorher = repo.zaehler.sp;
+    await sp.page.waitForTimeout(8000);
+    if (repo.zaehler.sp !== vorher) throw new Error(`Spieler hat trotz WLAN ${repo.zaehler.sp - vorher} GitHub-Abfragen gemacht`);
+    ok('Verbundener Spieler fragt GitHub nicht mehr ab (0 Abfragen in 8 s)');
+
+    await sl.page.click('[data-test=mission-starten]');
+    await sp.page.click('.nav >> text=Spielfeld');
+    await sp.page.locator('[data-test=szene] >> text=An Bord der Morgenwind').waitFor({ state: 'visible', timeout: 4000 });
+    ok('Mission-Start kommt sofort über WLAN beim Spieler an');
+
+    await sp.page.click('[data-test=wuerfel-W6]');
+    await sl.page.locator('[data-test=einblendung] >> text=Mira würfelt W6').waitFor({ state: 'visible', timeout: 4000 });
+    await sl.page.screenshot({ path: SCREENS + '23-wlan-host-einblendung.png' });
+    ok('Wurf des Spielers erscheint sofort beim Host');
+    if (repo.zaehler.sp !== vorher) throw new Error('Spieler hat seinen Wurf selbst zu GitHub geschickt');
+    ok('Den Wurf schreibt nur der Host nach GitHub (gesammelt)');
+    // Host weg → Spieler spielt über GitHub weiter
+    await sl.ctx.close();
+    const davor = repo.zaehler.sp;
+    for (let i = 0; i < 25 && repo.zaehler.sp === davor; i++) await sp.page.waitForTimeout(1000);
+    if (repo.zaehler.sp === davor) throw new Error('Spieler fällt nicht auf GitHub zurück');
+    ok('Ohne Host fällt der Spieler automatisch auf GitHub zurück');
+    await sp.ctx.close();
   }
 } catch (e) {
   console.error('✗ Smoke-Test fehlgeschlagen:', e.message);

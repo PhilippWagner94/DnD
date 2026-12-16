@@ -3,6 +3,7 @@ import { Balken, Button, Card, Chip, Section } from '../../components/ui';
 import { bildUrl, figurDatei, GEGNER } from '../../data/bilder';
 import { klasseNachId } from '../../data/klassen';
 import {
+  abstand,
   amZug,
   angriffAuswerten,
   feld,
@@ -26,6 +27,8 @@ import { belohnungVergeben, spielAendern } from '../../store/spiel';
 import { charakterSpeichern, holeStand, neueId, useStand } from '../../store/store';
 import { wurfSenden } from '../../store/sync';
 import { wurfAusfuehren } from '../../store/wuerfe';
+
+type Modus = 'bewegen' | 'angreifen' | 'heilen';
 
 /** Darf dieses Gerät den Teilnehmer steuern? Gegner und Testspieler: Spielleitung; Spielerfiguren: das Handy, das sie spielt. */
 export function steuert(g: Geraet, t: Teilnehmer): boolean {
@@ -68,9 +71,18 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   const ichDran = !!aktiv && !s.ende && steuert(geraet, aktiv);
   const istSL = geraet.rolle === 'spielleitung' && geraet.aktiveRolle.art === 'spielleitung';
   const [auswahl, setAuswahl] = useState<string | null>(null);
-  const felder = useMemo(() => (aktiv && ichDran ? zugFelder(s, aktiv) : new Map<string, number>()), [s, aktiv, ichDran]);
-  const zielIds = new Set(aktiv && ichDran && !s.aktion ? ziele(s, aktiv).map((t) => t.id) : []);
-  const heilIds = new Set(aktiv && ichDran && !s.aktion ? heilZiele(s, aktiv).map((t) => t.id) : []);
+  const [modus, setModus] = useState<Modus>('bewegen');
+  const alleFelder = useMemo(() => (aktiv && ichDran ? zugFelder(s, aktiv) : new Map<string, number>()), [s, aktiv, ichDran]);
+  const alleZiele = new Set(aktiv && ichDran && !s.aktion ? ziele(s, aktiv).map((t) => t.id) : []);
+  const alleHeil = new Set(aktiv && ichDran && !s.aktion ? heilZiele(s, aktiv).map((t) => t.id) : []);
+  // Zu Beginn jedes Zuges: Bewegen
+  useEffect(() => {
+    setModus('bewegen');
+  }, [aktiv?.id, s.runde]);
+  const felder = modus === 'bewegen' ? alleFelder : new Map<string, number>();
+  const zielIds = modus === 'angreifen' ? alleZiele : new Set<string>();
+  const heilIds = modus === 'heilen' ? alleHeil : new Set<string>();
+  const reichweite = ichDran && aktiv && (modus === 'angreifen' || modus === 'heilen') ? (modus === 'angreifen' ? aktiv.angriff.reichweite : 1) : 0;
   const gewaehlt = s.teilnehmer.find((t) => t.id === auswahl);
 
   useEffect(() => {
@@ -85,6 +97,8 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   function tippe(x: number, y: number) {
     const t = s.teilnehmer.find((p) => p.x === x && p.y === y && (lebt(p) || !s.teilnehmer.some((q) => q.x === x && q.y === y && lebt(q))));
     if (t) {
+      if (zielIds.has(t.id)) return angreifen(t);
+      if (heilIds.has(t.id)) return heilen(t);
       setAuswahl(t.id);
       return;
     }
@@ -113,6 +127,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
     const vorab = angriffAuswerten(aktiv, ziel, w.ergebnis, 0);
     const d = vorab.treffer ? wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: aktiv.angriff.wuerfel, anlass: `Schaden an ${ziel.name}` }) : undefined;
     const r = angriffAuswerten(aktiv, ziel, w.ergebnis, d?.ergebnis ?? 0);
+    setModus('bewegen');
     kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden });
     void wurfSenden();
   }
@@ -120,6 +135,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   function heilen(ziel: Teilnehmer) {
     if (!aktiv) return;
     const w = wurfAusfuehren({ ...wurfBasis(aktiv), wuerfel: 'W6', anlass: `Heilt ${ziel.name}` });
+    setModus('bewegen');
     kampfAktion({ art: 'heilen', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, wurf: w.ergebnis, menge: heilMenge(aktiv, w.ergebnis) });
     void wurfSenden();
   }
@@ -161,6 +177,47 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
         })}
       </div>
 
+      {ichDran && aktiv ? (
+        <div className="aktionsleiste" data-test="aktionsleiste">
+          <button className={modus === 'bewegen' ? 'on' : ''} disabled={!alleFelder.size} onClick={() => setModus('bewegen')}>
+            <span data-test="modus-bewegen">👣 Bewegen</span>
+            <small>{Math.max(0, aktiv.bewegung - s.bewegt)} Felder</small>
+          </button>
+          <button className={modus === 'angreifen' ? 'on' : ''} disabled={s.aktion} onClick={() => setModus('angreifen')}>
+            <span data-test="modus-angreifen">⚔️ {aktiv.angriff.name}</span>
+            <small>{s.aktion ? 'schon genutzt' : `Reichweite ${aktiv.angriff.reichweite} · ${alleZiele.size} Ziel${alleZiele.size === 1 ? '' : 'e'}`}</small>
+          </button>
+          {aktiv.heilt ? (
+            <button className={modus === 'heilen' ? 'on' : ''} disabled={s.aktion} onClick={() => setModus('heilen')}>
+              <span data-test="modus-heilen">✚ Heilen</span>
+              <small>{s.aktion ? 'schon genutzt' : 'Nachbarfeld oder selbst'}</small>
+            </button>
+          ) : null}
+          <button disabled title="kommen mit Phase 6">
+            <span>✨ Skills</span>
+            <small>ab Phase 6</small>
+          </button>
+        </div>
+      ) : null}
+      {ichDran && aktiv ? (
+        <p className="muted klein modus-hinweis" data-test="modus-hinweis">
+          {modus === 'bewegen'
+            ? alleFelder.size
+              ? 'Tippe auf ein grünes Feld, um dorthin zu gehen.'
+              : 'Keine Bewegung mehr übrig.'
+            : modus === 'angreifen'
+              ? alleZiele.size
+                ? `Tippe auf ein rot markiertes Ziel: ${s.teilnehmer
+                    .filter((t) => alleZiele.has(t.id))
+                    .map((t) => `${t.name} ${trefferChance(aktiv, t)} %`)
+                    .join(', ')}`
+                : 'Kein Gegner in Reichweite. Erst näher herangehen.'
+              : alleHeil.size
+                ? 'Tippe auf eine markierte Figur, um sie zu heilen.'
+                : 'Niemand in Reichweite braucht Heilung.'}
+        </p>
+      ) : null}
+
       <div className="karte-rahmen">
         <div className="karte" style={{ gridTemplateColumns: `repeat(${s.karte.breite}, var(--zelle))` }} data-test="karte">
           {Array.from({ length: s.karte.hoehe }, (_, y) =>
@@ -169,11 +226,12 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
               const hier = s.teilnehmer.filter((t) => t.x === x && t.y === y).sort((a, b) => Number(lebt(b)) - Number(lebt(a)))[0];
               const gruen = felder.has(`${x},${y}`);
               const ziel = hier && (zielIds.has(hier.id) || heilIds.has(hier.id));
+              const inReichweite = reichweite > 0 && aktiv && abstand(aktiv, { x, y }) <= reichweite && !(aktiv.x === x && aktiv.y === y);
               return (
                 <button
                   key={`${x},${y}`}
-                  className={`zelle f${'.,#~k'.indexOf(f)} ${gruen ? 'gruen' : ''} ${ziel ? 'ziel' : ''} ${hier && hier.id === aktiv?.id && !s.ende ? 'aktiv' : ''} ${hier && hier.id === auswahl ? 'gewaehlt' : ''}`}
-                  data-test={gruen ? 'feld-gruen' : hier ? `token-${hier.id}` : undefined}
+                  className={`zelle f${'.,#~k'.indexOf(f)} ${gruen ? 'gruen' : ''} ${inReichweite ? 'reichweite' : ''} ${ziel ? 'ziel' : ''} ${hier && hier.id === aktiv?.id && !s.ende ? 'aktiv' : ''} ${hier && hier.id === auswahl ? 'gewaehlt' : ''}`}
+                  data-test={gruen ? 'feld-gruen' : hier ? (ziel ? `ziel-${hier.id}` : `token-${hier.id}`) : undefined}
                   title={FELD_NAME[f]}
                   onClick={() => tippe(x, y)}
                 >
@@ -206,18 +264,6 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
             </div>
           </div>
           <div className="knopfreihe">
-            {aktiv && zielIds.has(gewaehlt.id) ? (
-              <Button onClick={() => angreifen(gewaehlt)}>
-                <span data-test="angreifen">
-                  ⚔️ {aktiv.angriff.name} ({trefferChance(aktiv, gewaehlt)} %)
-                </span>
-              </Button>
-            ) : null}
-            {aktiv && heilIds.has(gewaehlt.id) ? (
-              <Button onClick={() => heilen(gewaehlt)}>
-                <span data-test="heilen">✚ Heilen</span>
-              </Button>
-            ) : null}
             {istSL && !s.ende
               ? [-5, -1, 1, 5].map((d) => (
                   <Button key={d} small kind="secondary" onClick={() => kampfAktion({ art: 'leben', kampfId: s.kampfId, wer: gewaehlt.id, delta: d })}>
@@ -228,7 +274,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
           </div>
         </Card>
       ) : (
-        <p className="muted klein">Tippe auf eine Figur für Details. Grüne Felder: dorthin kannst du gehen.</p>
+        <p className="muted klein">Tippe auf eine Figur für Details.</p>
       )}
 
       {!s.ende && aktiv ? (

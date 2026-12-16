@@ -10,6 +10,8 @@ export interface Tisch {
   /** gewählte Mission; fehlt = Spieler warten auf die Spielleitung */
   missionId?: string;
   istTest?: boolean;
+  /** WLAN-Modus: dieses Gerät (die Spielleitung) ist Host, alle anderen verbinden sich direkt mit ihm */
+  lan?: { hostId: string; seit: string };
   geaendert: string;
 }
 
@@ -60,4 +62,13 @@ export function missionSetzen(
 
 export function istTisch(x: unknown): x is Tisch {
   return !!x && typeof x === 'object' && (x as Tisch).format === 'dnd-tisch';
+}
+
+/** WLAN-Modus an- oder ausschalten (nur die eingetragene Spielleitung). null = nichts zu schreiben. */
+export function lanSetzen(alt: Tisch | null, geraetId: string, an: boolean, jetzt = new Date()): Tisch | null {
+  if (!alt || alt.spielleitung?.geraetId !== geraetId) return null;
+  if (an && alt.lan?.hostId === geraetId) return null;
+  if (!an && !alt.lan) return null;
+  const { lan: _weg, ...rest } = alt;
+  return an ? { ...rest, lan: { hostId: geraetId, seit: jetzt.toISOString() }, geaendert: jetzt.toISOString() } : { ...rest, geaendert: jetzt.toISOString() };
 }

@@ -1389,3 +1389,45 @@ h2 {
 .kampf-verlauf p:first-child {
   color: var(--text);
 }
+.aktionsleiste {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0 4px;
+}
+.aktionsleiste button {
+  flex: 1 0 auto;
+  min-width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+}
+.aktionsleiste button small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted);
+}
+.aktionsleiste button.on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.aktionsleiste button:disabled {
+  opacity: 0.45;
+}
+.modus-hinweis {
+  margin: 2px 0 6px;
+}
+.zelle.reichweite {
+  box-shadow: inset 0 0 0 2px rgba(224, 100, 79, 0.45);
+}
+.zelle.reichweite.ziel {
+  box-shadow: inset 0 0 0 3px var(--danger);
+  animation: puls 1.2s ease-in-out infinite;
+}

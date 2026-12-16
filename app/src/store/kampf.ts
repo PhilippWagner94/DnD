@@ -159,3 +159,35 @@ function nachDemKampf(s: KampfStand | null) {
     charakterSpeichern(effekteBeenden({ ...c, leben }, 'naechsterKampf'));
   }
 }
+
+// ---------- WLAN-Modus ----------
+
+export function abonniereKampf(h: () => void) {
+  hoerer.add(h);
+  return () => hoerer.delete(h);
+}
+
+export function offeneKampfListe(): KampfEreignis[] {
+  return (offen as MitMission[]).map(ohneMission);
+}
+
+export function kampfBestaetigt(ids: string[]) {
+  const weg = new Set(ids);
+  if (!offen.some((e) => weg.has(e.id))) return;
+  offen = offen.filter((e) => !weg.has(e.id));
+  schreib(KEY_OFFEN, offen);
+}
+
+export function kampfEmpfangen(missionId: string, liste: KampfEreignis[], alsHost: boolean) {
+  if (alsHost) {
+    const bekannt = new Set([...offen, ...zustand.ereignisse].map((e) => e.id));
+    const neu = liste.filter((e) => !bekannt.has(e.id)).map((e) => ({ ...e, missionId }) as MitMission);
+    if (neu.length) {
+      offen = [...offen, ...neu];
+      schreib(KEY_OFFEN, offen);
+    }
+  }
+  if (missionId !== zustand.missionId) return;
+  const neu = ereignisseZusammenfuehren(zustand.ereignisse, liste);
+  if (neu.length !== zustand.ereignisse.length) setze({ ereignisse: neu });
+}

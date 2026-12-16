@@ -20,6 +20,9 @@ export const PFADE = {
   wuerfe: (missionId: string) => `${REPO.ordner}/missionen/${missionId}/wuerfe.json`,
   wuensche: (missionId: string) => `${REPO.ordner}/missionen/${missionId}/wuensche.json`,
   kampf: (missionId: string) => `${REPO.ordner}/missionen/${missionId}/kampf.json`,
+  /** Verbindungsaufbau im WLAN-Modus */
+  lanOrdner: `${REPO.ordner}/lan`,
+  lan: (geraetId: string) => `${REPO.ordner}/lan/${geraetId}.json`,
   npcs: `${REPO.ordner}/npc`,
   npc: (id: string) => `${REPO.ordner}/npc/${id}.json`,
 };
