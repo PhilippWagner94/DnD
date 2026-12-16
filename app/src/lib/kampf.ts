@@ -17,11 +17,36 @@ import { abgeleitet, gesamtWerte } from './werte';
 /** Feldtypen: . frei, , Schnee (kostet 2), # Fels, ~ Wasser, k Kisten (Deckung, nicht begehbar) */
 export type Feld = '.' | ',' | '#' | '~' | 'k';
 
+/** Bodenart der Karte (nur Aussehen): Schiffsplanken, Stein, Schnee, Gras, Sand, Erde */
+export type Boden = 'planken' | 'stein' | 'schnee' | 'gras' | 'sand' | 'erde';
+
+export const BODEN_NAME: Record<Boden, string> = { planken: 'Planken', stein: 'Stein', schnee: 'Schnee', gras: 'Gras', sand: 'Sand', erde: 'Erde' };
+
 export interface Karte {
   breite: number;
   hoehe: number;
   /** zeilenweise, Länge breite × hoehe */
   felder: string;
+  /** Aussehen der freien Felder; fehlt bei alten Kämpfen → Erde */
+  boden?: Boden;
+}
+
+/** Bodenart aus dem Szenentext raten (Spielleitung kann sie in der Szene fest vorgeben). */
+export function bodenRaten(text: string): Boden {
+  const t = text.toLowerCase();
+  if (/schiff|deck|laderaum|koje|boot|planke/.test(t)) return 'planken';
+  if (/schnee|eis|frost|gletscher/.test(t)) return 'schnee';
+  if (/höhle|fels|stein|mauer|labyrinth|kammer|ruine/.test(t)) return 'stein';
+  if (/strand|küste|sand|wüste|düne/.test(t)) return 'sand';
+  if (/wald|wiese|gras|feld|lichtung/.test(t)) return 'gras';
+  return 'erde';
+}
+
+/** Kleine, feste Abwandlung je Feld (0–3), damit der Boden nicht gekachelt wirkt. */
+export function feldVariante(x: number, y: number): number {
+  let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) % 4;
 }
 
 export const FELD_NAME: Record<Feld, string> = { '.': 'frei', ',': 'Schnee', '#': 'Fels', '~': 'Wasser', k: 'Kisten' };
@@ -55,7 +80,7 @@ export function zufallAus(seed: number): () => number {
  * Erzeugt eine Karte (8 × 10): Spieler starten unten, Gegner oben, dazwischen Hindernisse.
  * `gelaende` 'schnee' streut Schneefelder ein. Es gibt immer einen Weg von unten nach oben.
  */
-export function karteErzeugen(seed: number, gelaende: 'normal' | 'schnee' = 'normal', breite = 8, hoehe = 10): Karte {
+export function karteErzeugen(seed: number, gelaende: 'normal' | 'schnee' = 'normal', breite = 8, hoehe = 10, boden?: Boden): Karte {
   for (let versuch = 0; versuch < 20; versuch++) {
     const z = zufallAus(seed + versuch * 7919);
     const f: string[] = [];
@@ -71,11 +96,11 @@ export function karteErzeugen(seed: number, gelaende: 'normal' | 'schnee' = 'nor
         else f.push('.');
       }
     }
-    const k = { breite, hoehe, felder: f.join('') };
+    const k: Karte = { breite, hoehe, felder: f.join(''), ...(boden ? { boden } : {}) };
     const weg = erreichbar(k, { x: 0, y: hoehe - 1 }, 999, []);
     if (weg.has(`${breite - 1},0`) && weg.has('0,0')) return k;
   }
-  return { breite, hoehe, felder: '.'.repeat(breite * hoehe) };
+  return { breite, hoehe, felder: '.'.repeat(breite * hoehe), ...(boden ? { boden } : {}) };
 }
 
 /** Felder, die von `start` mit höchstens `punkte` Bewegung erreichbar sind (8 Richtungen), mit Kosten. */

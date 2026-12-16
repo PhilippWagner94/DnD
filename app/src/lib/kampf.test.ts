@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bodenRaten,
+  feldVariante,
   abstand,
   angriffAuswerten,
   aufstellen,
@@ -155,5 +157,23 @@ describe('Kampfverlauf aus dem Log', () => {
     const zweiter = { ...startEreignis().e, kampfId: 'k2', titel: 'Zwei' } as KampfEreignis;
     expect(kampfAuswerten([e, zweiter])?.titel).toBe('Zwei');
     expect(kampfAuswerten([])).toBeNull();
+  });
+});
+
+describe('Gelände-Kacheln', () => {
+  it('rät den Boden aus dem Szenentext', () => {
+    expect(bodenRaten('Kampf im Laderaum')).toBe('planken');
+    expect(bodenRaten('Im Eislabyrinth')).toBe('schnee');
+    expect(bodenRaten('Eine dunkle Höhle')).toBe('stein');
+    expect(bodenRaten('Am Strand')).toBe('sand');
+    expect(bodenRaten('Lichtung im Wald')).toBe('gras');
+    expect(bodenRaten('Irgendwo')).toBe('erde');
+  });
+  it('legt den Boden in die Karte und variiert Felder fest', () => {
+    expect(karteErzeugen(5, 'normal', 8, 10, 'planken').boden).toBe('planken');
+    expect(karteErzeugen(5).boden).toBeUndefined();
+    const v = new Set(Array.from({ length: 40 }, (_, i) => feldVariante(i % 8, Math.floor(i / 8))));
+    expect(v.size).toBeGreaterThan(2);
+    expect(feldVariante(3, 4)).toBe(feldVariante(3, 4));
   });
 });

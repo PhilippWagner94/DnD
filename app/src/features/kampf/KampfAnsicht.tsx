@@ -8,6 +8,7 @@ import {
   amZug,
   angriffAuswerten,
   feld,
+  feldVariante,
   FELD_NAME,
   heilMenge,
   heilZiele,
@@ -267,7 +268,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
       ) : null}
 
       <div className="karte-rahmen">
-        <div className="karte" style={{ gridTemplateColumns: `repeat(${s.karte.breite}, var(--zelle))` }} data-test="karte">
+        <div className={`karte boden-${s.karte.boden ?? 'erde'}`} style={{ gridTemplateColumns: `repeat(${s.karte.breite}, var(--zelle))` }} data-test="karte">
           {Array.from({ length: s.karte.hoehe }, (_, y) =>
             Array.from({ length: s.karte.breite }, (_, x) => {
               const f = feld(s.karte, x, y)!;
@@ -278,7 +279,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
               return (
                 <button
                   key={`${x},${y}`}
-                  className={`zelle f${'.,#~k'.indexOf(f)} ${gruen ? 'gruen' : ''} ${inReichweite ? 'reichweite' : ''} ${ziel ? 'ziel' : ''} ${hier && hier.id === aktiv?.id && !s.ende ? 'aktiv' : ''} ${hier && hier.id === auswahl ? 'gewaehlt' : ''}`}
+                  className={`zelle f${'.,#~k'.indexOf(f)} v${feldVariante(x, y)} ${gruen ? 'gruen' : ''} ${inReichweite ? 'reichweite' : ''} ${ziel ? 'ziel' : ''} ${hier && hier.id === aktiv?.id && !s.ende ? 'aktiv' : ''} ${hier && hier.id === auswahl ? 'gewaehlt' : ''}`}
                   data-test={gruen ? 'feld-gruen' : hier ? (ziel ? `ziel-${hier.id}` : `token-${hier.id}`) : undefined}
                   title={FELD_NAME[f]}
                   onClick={() => tippe(x, y)}
