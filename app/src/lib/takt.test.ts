@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { limitHinweis, naechsteAbfrage, TAKT } from './takt';
+import { geaenderteEintraege, limitHinweis, naechsteAbfrage, TAKT } from './takt';
 
 const T = 1_800_000_000_000;
 
@@ -35,5 +35,16 @@ describe('Abfrage-Takt', () => {
     expect(limitHinweis({ rest: 4000, reset: T + 1000 }, T)).toBeUndefined();
     expect(limitHinweis({ rest: 100, reset: T + 600_000 }, T)).toContain('knapp');
     expect(limitHinweis({ rest: 5, reset: T + 600_000 }, T)).toContain('pausiert ca. 10 Min');
+  });
+});
+
+describe('Änderungen im Ordner dnd/', () => {
+  it('meldet neue, geänderte und verschwundene Einträge', () => {
+    const a = geaenderteEintraege(new Map(), [{ name: 'tisch.json', sha: '1' }, { name: 'missionen', sha: 'm1' }]);
+    expect([...a.geaendert]).toEqual(['tisch.json', 'missionen']);
+    const b = geaenderteEintraege(a.stand, [{ name: 'tisch.json', sha: '1' }, { name: 'missionen', sha: 'm2' }, { name: 'charaktere', sha: 'c1' }]);
+    expect([...b.geaendert].sort()).toEqual(['charaktere', 'missionen']);
+    expect([...geaenderteEintraege(b.stand, [{ name: 'tisch.json', sha: '1' }]).geaendert].sort()).toEqual(['charaktere', 'missionen']);
+    expect(geaenderteEintraege(b.stand, [...b.stand].map(([name, sha]) => ({ name, sha }))).geaendert.size).toBe(0);
   });
 });

@@ -100,6 +100,8 @@ export interface DateiEintrag {
   name: string;
   pfad: string;
   sha: string;
+  /** Unterordner (nur bei `auflistenBedingt(…, …, true)`); sein sha ändert sich, sobald sich darin etwas ändert */
+  ordner?: true;
 }
 
 export interface Verbindung {
@@ -195,17 +197,22 @@ export function erstelleClient(opt: ClientOptionen) {
     return j.filter((e) => e.type === 'file').map((e) => ({ name: e.name, pfad: e.path, sha: e.sha }));
   }
 
-  /** Wie auflisten, aber bedingt mit ETag: ein unveränderter Ordner kostet kein Abfragekontingent. */
+  /** Wie auflisten, aber bedingt mit ETag: ein unveränderter Ordner kostet kein Abfragekontingent. `mitOrdnern` liefert auch Unterordner. */
   async function auflistenBedingt(
     ordner: string,
     etag?: string,
+    mitOrdnern = false,
   ): Promise<{ status: 'unveraendert' } | { status: 'ok'; eintraege: DateiEintrag[]; etag?: string }> {
     const r = await anfrage(`${basis}/contents/${ordner}`, { headers: kopf(etag ? { 'If-None-Match': etag } : {}) });
     if (r.status === 304) return { status: 'unveraendert' };
     if (r.status === 404) return { status: 'ok', eintraege: [] };
     if (!r.ok) throw fehlerAus(r, 'Auflisten', jetzt());
     const j = (await r.json()) as { type: string; name: string; path: string; sha: string }[];
-    const eintraege = Array.isArray(j) ? j.filter((e) => e.type === 'file').map((e) => ({ name: e.name, pfad: e.path, sha: e.sha })) : [];
+    const eintraege: DateiEintrag[] = Array.isArray(j)
+      ? j
+          .filter((e) => e.type === 'file' || (mitOrdnern && e.type === 'dir'))
+          .map((e) => (e.type === 'dir' ? { name: e.name, pfad: e.path, sha: e.sha, ordner: true as const } : { name: e.name, pfad: e.path, sha: e.sha }))
+      : [];
     return { status: 'ok', eintraege, etag: r.headers.get('etag') ?? undefined };
   }
 
