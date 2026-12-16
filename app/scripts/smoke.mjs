@@ -69,7 +69,7 @@ try {
     ok('Mission gewählt, Szenenbaum sichtbar');
 
     // Testmodus
-    await page.click('.nav >> text=Leitung');
+    await page.click('.nav >> text=Pult');
     await page.click('[data-test=testmodus] input');
     await sichtbar(page, '[data-test=rollenleiste]');
     await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
@@ -92,13 +92,74 @@ try {
     ok('Spielleitung würfelt verdeckt, Log zeigt beide Würfe');
     await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
-    await page.click('.nav >> text=Leitung');
+    await page.click('.nav >> text=Pult');
     await page.click('text=Testspieler zufällig erstellen');
     await page.click('.nav >> text=Gruppe');
     if ((await page.locator('[data-test=gruppe] .mitglied').count()) !== 3) throw new Error('3 Testspieler erwartet');
     await page.screenshot({ path: SCREENS + '12-gruppe-test.png' });
     ok('Schnellanlage: 3 Testspieler in der Gruppe');
-    await page.click('.nav >> text=Leitung');
+
+    // Phase 4: Erkundung allein im Testmodus
+    await page.click('.nav >> text=Pult');
+    await page.click('[data-test=mission-starten]');
+    await sichtbar(page, '[data-test=pult-szene] >> text=An Bord der Morgenwind');
+    ok('Mission starten: Pult zeigt die erste Szene');
+    await page.fill('[data-test=erzaehlen] textarea', 'Ein kalter Wind weht über das Deck.');
+    await page.click('[data-test=erzaehlen-senden]');
+    await sichtbar(page, '[data-test=verlauf] >> text=Ein kalter Wind');
+    ok('Spielleitung erzählt, Text steht im Verlauf');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
+    await page.click('.nav >> text=Spielfeld');
+    await sichtbar(page, '[data-test=szene]');
+    await sichtbar(page, '[data-test=erzaehlung] >> text=Ein kalter Wind');
+    await page.fill('[data-test=wunsch-text]', 'Ich schaue mir die Takelage an.');
+    await page.click('[data-test=wunsch-senden]');
+    await sichtbar(page, '[data-test=eigene-wuensche] >> text=wartet');
+    await page.screenshot({ path: SCREENS + '16-spielfeld-erkundung.png', fullPage: true });
+    ok('Spieler sieht Szene und Erzählung und schickt einen Aktionswunsch');
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Pult');
+    await sichtbar(page, '[data-test=wunsch] >> text=Takelage');
+    await page.fill('[data-test=wunsch-antwort]', 'Ein Seil ist angeschnitten.');
+    await page.click('[data-test=wunsch-antworten]');
+    await page.locator('[data-test=wunsch]').waitFor({ state: 'detached', timeout: 5000 });
+    ok('Spielleitung beantwortet den Wunsch');
+    await page.click('[data-test=probe-anfordern]');
+    await page.click('[data-test=probe-sheet] >> text=Wahrnehmung');
+    await page.fill('[data-test=probe-sheet] input', 'Seil prüfen');
+    await page.click('[data-test=probe-senden]');
+    await sichtbar(page, 'text=Noch niemand hat gewürfelt.');
+    ok('Probe angefordert');
+    await page.click('[data-test=belohnen]');
+    await page.click('[data-test=belohnen-sheet] >> text=+50');
+    await page.click('[data-test=belohnen-sheet] [data-test=empfaenger] >> text=Testspieler 1');
+    await page.screenshot({ path: SCREENS + '17-belohnen.png' });
+    await page.click('[data-test=belohnung-vergeben]');
+    await sichtbar(page, '[data-test=verlauf] >> text=+50 EP');
+    ok('Belohnung +50 EP an Testspieler 1 vergeben');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
+    await sichtbar(page, '[data-test=belohnung-einblendung] >> text=+');
+    await page.screenshot({ path: SCREENS + '18-belohnung-einblendung.png' });
+    await page.click('[data-test=belohnung-einblendung]');
+    ok('Testspieler 1 sieht die Belohnung groß');
+    await page.click('.nav >> text=Spielfeld');
+    await sichtbar(page, '[data-test=eigene-wuensche] >> text=Seil ist angeschnitten');
+    await page.click('[data-test=anfrage-wuerfeln]');
+    await sichtbar(page, '[data-test=ergebnis] >> text=(Wahrnehmung)');
+    await page.locator('[data-test=anfrage]').waitFor({ state: 'detached', timeout: 5000 });
+    ok('Spieler sieht die Antwort und würfelt die angeforderte Probe');
+    await page.click('.nav >> text=Charakter');
+    await sichtbar(page, 'text=Belohnungen');
+    ok('Charakterblatt listet die Belohnung');
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Pult');
+    await sichtbar(page, '[data-test=probe-ergebnisse] >> text=Testspieler 1');
+    ok('Pult zeigt das Probe-Ergebnis');
+    await page.click('[data-test=weiter-ankunft]');
+    await sichtbar(page, '[data-test=pult-szene] >> text=Neue Gesichter');
+    await page.screenshot({ path: SCREENS + '19-pult.png', fullPage: true });
+    ok('Nächste Szene freigegeben');
+    await page.click('.nav >> text=Pult');
     await page.click('text=Testdaten löschen');
     await page.locator('[data-test=rollenleiste]').waitFor({ state: 'detached', timeout: 5000 });
     ok('Testdaten löschen entfernt Testspieler und Umschalter');
@@ -111,7 +172,7 @@ try {
     await sichtbar(page, 'text=Falsche PIN.');
     await page.fill('[data-test=pin]', '4711');
     await page.click('text=Entsperren');
-    await sichtbar(page, '.nav >> text=Leitung');
+    await sichtbar(page, '.nav >> text=Pult');
     ok('Neustart als Spielleitung verlangt die PIN');
     await ctx.close();
   }
@@ -173,6 +234,12 @@ try {
       missionId: 'sudeki',
       geaendert: '2026-12-15T19:00:00.000Z',
     };
+    const spiel = {
+      format: 'dnd-spiel', version: 1, id: 'sudeki', geaendert: '2026-12-15T19:05:00.000Z', geaendertVon: 'fremd', missionId: 'sudeki', szeneId: 'schiff', verlauf: ['schiff'],
+      erzaehlung: [{ id: 'e1', zeit: '2026-12-15T19:05:00.000Z', art: 'text', text: 'Möwen kreisen über dem Mast.' }],
+      anfragen: [{ id: 'a1', zeit: '2026-12-15T19:05:00.000Z', stat: 'wahrnehmung', schwierigkeit: 12, anlass: 'Horizont absuchen', an: [] }],
+      erledigt: [],
+    };
     const { ctx, page } = await neuerKontext(() => localStorage.setItem('dnd:token:v1', 'github_pat_test'));
     let abfragen = 0;
     const puts = [];
@@ -188,6 +255,9 @@ try {
       }
       if (u.endsWith('/contents/dnd/missionen/sudeki/wuerfe.json')) {
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 'w' + wurfLog.wuerfe.length, encoding: 'base64', content: b64(wurfLog) }) });
+      }
+      if (u.endsWith('/contents/dnd/missionen/sudeki/spiel.json')) {
+        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 's1', encoding: 'base64', content: b64(spiel) }) });
       }
       if (u.endsWith('/contents/dnd/charaktere')) {
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify([{ type: 'file', name: 'c-luise.json', path: 'dnd/charaktere/c-luise.json', sha: 'l1' }]) });
@@ -244,6 +314,15 @@ try {
     await page.waitForTimeout(1500);
     if (!puts.some((u) => u.includes('/missionen/sudeki/wuerfe.json'))) throw new Error('Wurf wurde nicht hochgeladen');
     ok('Eigener Wurf wird ins Mission-Log hochgeladen');
+    await sichtbar(page, '[data-test=szene] >> text=An Bord der Morgenwind');
+    await sichtbar(page, '[data-test=erzaehlung] >> text=Möwen kreisen');
+    await sichtbar(page, '[data-test=anfrage] >> text=Horizont absuchen');
+    ok('Spieler sieht Szene, Erzählung und Probe-Anfrage aus dem Repo');
+    await page.fill('[data-test=wunsch-text]', 'Ich frage den Kapitän nach dem Kurs.');
+    await page.click('[data-test=wunsch-senden]');
+    await page.waitForTimeout(1500);
+    if (!puts.some((u) => u.includes('/missionen/sudeki/wuensche.json'))) throw new Error('Aktionswunsch wurde nicht hochgeladen');
+    ok('Aktionswunsch wird nach wuensche.json hochgeladen');
     await ctx.close();
   }
 } catch (e) {

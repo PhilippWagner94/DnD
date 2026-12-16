@@ -7,9 +7,10 @@ import { volkNachId } from '../../data/voelker';
 import { eigeneCharaktere, fremdeCharaktere } from '../../lib/charaktere';
 import type { Charakter } from '../../lib/typen';
 import { charakterSpeichern, setzeGeraet, useStand } from '../../store/store';
+import { stufe } from '../../lib/werte';
 
 export function kurzInfo(c: Charakter): string {
-  return [volkNachId(c.volk)?.name, klasseNachId(c.klasse)?.name, `Level ${c.level}`].filter(Boolean).join(' · ');
+  return [volkNachId(c.volk)?.name, klasseNachId(c.klasse)?.name, `Level ${stufe(c)}`].filter(Boolean).join(' · ');
 }
 
 /** „Alten Charakter weiterspielen“ oder „Neuen anlegen“ (KONZEPT Abschnitt 19). */

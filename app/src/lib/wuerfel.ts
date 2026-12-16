@@ -49,6 +49,8 @@ export interface WurfEingabe {
   gesteuertVon?: 'spielleitung';
   /** nur im Testmodus: Ergebnis vorgeben */
   festgelegt?: number;
+  /** Antwort auf eine Probe-Anfrage der Spielleitung */
+  anfrageId?: string;
 }
 
 /** Erzeugt einen vollständigen Wurf. */
@@ -79,6 +81,7 @@ export function wuerfeln(e: WurfEingabe, id: string, jetzt = new Date(), zufall:
   if (e.istTest) w.istTest = true;
   if (e.gesteuertVon) w.gesteuertVon = e.gesteuertVon;
   if (e.festgelegt !== undefined) w.festgelegt = true;
+  if (e.anfrageId) w.anfrageId = e.anfrageId;
   if (e.probe && e.wuerfel === 'W20') {
     w.probe = e.probe;
     Object.assign(w, probeAuswerten(ergebnis, e.probe));

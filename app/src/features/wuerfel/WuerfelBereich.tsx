@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Card, Check, ChipAuswahl, Empty, Section, TextField } from '../../components/ui';
+import { Button, Card, Check, ChipAuswahl, Empty, Section, TextField } from '../../components/ui';
 import { STATS } from '../../data/balance';
-import type { StatId, Wurf, WuerfelArt } from '../../lib/typen';
-import { cryptoZufall, SCHWIERIGKEITEN, seiten, sichtbareWuerfe, WUERFEL } from '../../lib/wuerfel';
+import type { ProbeAnfrage, StatId, Wurf, WuerfelArt } from '../../lib/typen';
+import { cryptoZufall, SCHWIERIGKEITEN, seiten, sichtbareWuerfe, statName, WUERFEL } from '../../lib/wuerfel';
 import { gesamtWerte, istFertig } from '../../lib/werte';
 import { useStand } from '../../store/store';
 import { useSync, wurfSenden } from '../../store/sync';
@@ -12,7 +12,7 @@ import { WurfZeile } from './WurfZeile';
 type Modus = 'normal' | 'vorteil' | 'nachteil';
 
 /** Würfel auf dem eigenen Handy; das Ergebnis erscheint bei allen (KONZEPT Abschnitte 9 und 20). */
-export function WuerfelBereich() {
+export function WuerfelBereich({ anfragen = [] }: { anfragen?: ProbeAnfrage[] }) {
   const { geraet, daten } = useStand();
   const sync = useSync();
   const { log, verdeckt } = useWuerfe();
@@ -38,9 +38,9 @@ export function WuerfelBereich() {
   const werte = figur ? gesamtWerte(figur) : undefined;
   const steuertFremd = geraet.rolle === 'spielleitung' && !istSL;
 
-  function wuerfeln(art: WuerfelArt) {
+  function wuerfeln(art: WuerfelArt, a?: ProbeAnfrage) {
     if (rollt) return;
-    const probe = art === 'W20' && stat && werte ? { stat, statWert: werte[stat], schwierigkeit } : undefined;
+    const probe = a && werte ? { stat: a.stat, statWert: werte[a.stat], schwierigkeit: a.schwierigkeit } : art === 'W20' && stat && werte ? { stat, statWert: werte[stat], schwierigkeit } : undefined;
     const w = wurfAusfuehren({
       wuerfel: art,
       wer: istSL ? 'spielleitung' : figur?.id ?? geraet.id,
@@ -48,7 +48,8 @@ export function WuerfelBereich() {
       geraet: geraet.id,
       modus: modus === 'normal' ? undefined : modus,
       probe,
-      anlass,
+      anlass: a?.anlass ?? anlass,
+      anfrageId: a?.id,
       verdeckt: istSL && geheim,
       istTest: geraet.testmodus || figur?.istTest || undefined,
       gesteuertVon: steuertFremd ? 'spielleitung' : undefined,
@@ -76,6 +77,22 @@ export function WuerfelBereich() {
 
   return (
     <>
+      {anfragen.map((a) => (
+        <Card key={a.id} kind="warn">
+          <div className="anfrage" data-test="anfrage">
+            <div>
+              <div className="eyebrow">Probe von der Spielleitung</div>
+              <b>{a.anlass}</b>
+              <p className="muted">
+                {statName(a.stat)} {werte ? werte[a.stat] : ''} · W20 + {werte ? Math.floor(werte[a.stat] / 2) : 'Wert/2'} gegen {a.schwierigkeit}
+              </p>
+            </div>
+            <Button disabled={!!rollt || !werte} onClick={() => wuerfeln('W20', a)}>
+              <span data-test="anfrage-wuerfeln">🎲 Würfeln</span>
+            </Button>
+          </div>
+        </Card>
+      ))}
       <Card>
         <div className="wuerfelbuehne" data-test="buehne">
           {rollt ? (

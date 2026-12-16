@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.3.0 (Phase 3 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.4.0 (Phase 4 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -18,9 +18,13 @@ Datenmodell für freie Belohnungen (KONZEPT Abschnitt 25): `belohnungen`, `effek
 mit Werten des Charakters, Vorteil/Nachteil, Anlass, Animation, Log, große Einblendung fremder Würfe, verdeckte Würfe der Spielleitung,
 Testmodus mit „Test“-Kennzeichen und „Ergebnis festlegen“. 116 Unit-Tests, Smoke-Test 25 Schritte.
 
-**Als Nächstes – Phase 4:** Spielfeld Erkundung: Szenen-Steuerung durch die Spielleitung (Story-Pult, Szene für alle freigeben,
-Vorlesetext bei allen), Spielstand `dnd/missionen/<id>/spiel.json`, Aktionswünsche der Spieler (Untersuchen, Sprechen, Benutzen, Gehen),
-Probe von der Spielleitung anfordern, freie Belohnungen (KONZEPT Abschnitt 25: EP, Stat-Punkte, Gegenstände).
+**Phase 4 (fertig):** Erkundung. Spielleitung: Tab „Pult“ mit Mission starten, aktueller Szene (Vorlesetext, Geheimes, Proben-Vorschläge,
+Szenen-Belohnung), Weiter-Knöpfen zu den Folgeszenen, Erzählen an alle oder geflüstert, Aktionswünsche beantworten, Proben anfordern,
+Belohnen (EP, Stat-Punkte zeitweise/dauerhaft, Gegenstände) auch aus dem Gruppen-Tab. Spieler: Spielfeld mit Szene, Erzählung,
+Aktionswunsch senden (mit Antwort), angeforderte Probe würfeln, große Belohnungs-Einblendung. 139 Unit-Tests, Smoke-Test 38 Schritte.
+
+**Als Nächstes – Phase 5:** Kampf: Kampfkarte, Zugreihenfolge (Initiative), Gegner aus der Szene, Treffer/Schaden, Leben,
+Effekte „bis nach dem nächsten Kampf“ danach beenden (`effekteBeenden`).
 
 ## Aufbau
 ```
@@ -103,6 +107,24 @@ app/
   wird nichts eingeblendet, damit alte Würfe nicht aufpoppen.
 - **Abfrage:** Das Würfel-Log wird bei jedem Takt mitgelesen (bedingt mit ETag, kostet bei unverändertem Log kein Kontingent).
 
+## Entscheidungen in Phase 4
+- **Dateien:** `dnd/missionen/<id>/spiel.json` (Format `dnd-spiel`, schreibt nur die Spielleitung) und `dnd/missionen/<id>/wuensche.json`
+  (Format `dnd-wuensche`, alle hängen nur an). Beides wird bei jedem Takt bedingt mit ETag gelesen. Lokale Änderungen wirken sofort und
+  gehen 0,3 s später hoch; ohne Netz bleiben sie in `dnd:spiel-offen:v1`.
+- **Zusammenführen Spielstand:** neuere Fassung gewinnt für Szene/Verlauf, Erzählung, Proben-Anfragen und erledigte Wünsche werden vereinigt.
+- **Szene freigeben** schließt offene Proben der alten Szene. Zurückspringen über „Andere Szene freigeben“ ist erlaubt.
+- **Flüstern:** Erzähltext mit Empfängern sehen nur diese Figuren (und die Spielleitung). Hinweis: Die Datei im Repo ist für alle mit
+  Token lesbar, „geflüstert“ ist also eine Anzeige-Regel, kein Geheimnis.
+- **Proben-Anfrage:** Spieler würfeln mit ihrem Handy, der Wurf trägt `anfrageId`; das Pult zeigt die Ergebnisse. Die Anfrage verschwindet
+  beim Spieler, sobald er gewürfelt hat.
+- **Belohnungen** werden nur als Eintrag an den Charakter gehängt; EP, Level, Boni, zeitweise Effekte und Inventar werden daraus
+  berechnet (`gesamtEp`, `stufe`, `aktiveEffekte`, `inventarListe`). Fremde Charaktere schreibt die Spielleitung direkt in deren
+  Datei (lesen → anhängen → schreiben mit sha); da Belohnungen beim Zusammenführen vereinigt werden, geht nichts verloren, auch wenn der
+  Spieler gleichzeitig ändert. Testcharaktere bleiben lokal. Jede Belohnung erscheint zusätzlich öffentlich in der Erzählung.
+- **EP-Bonus Mensch (+10 %)** wird bei Belohnungen automatisch angerechnet.
+- **Belohnungs-Einblendung:** pro Gerät gemerkt (`dnd:belohnung-gesehen:v1`); beim ersten Start gilt alles Vorhandene als gesehen.
+- Der Tab der Spielleitung heißt jetzt **„Pult“**; Spieltisch und Testmodus stehen unten im Pult.
+
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
@@ -117,3 +139,4 @@ app/
 - **0.1.0 (16.12.2026)** Phase 1.
 - **0.2.0 (16.12.2026)** Phase 2: Charaktere.
 - **0.3.0 (16.12.2026)** Phase 3: Würfel.
+- **0.4.0 (16.12.2026)** Phase 4: Erkundung und freie Belohnungen.

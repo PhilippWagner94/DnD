@@ -1,0 +1,304 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button, Card, Chip, Empty, Page, Section, SelectField, TextArea, useToast } from '../../components/ui';
+import { STATS } from '../../data/balance';
+import { GEGNER } from '../../data/bilder';
+import { szeneNachId, szenenReihenfolge } from '../../data/missionen';
+import { SZENEN_TYPEN, type Mission, type Szene } from '../../data/missionen/typen';
+import {
+  AKTIONEN,
+  anfrageErgebnisse,
+  anfrageSchliessen,
+  erzaehlen,
+  neuerSpielstand,
+  offeneWuensche,
+  szeneFreigeben,
+  wunschErledigen,
+} from '../../lib/spielstand';
+import type { Aktionswunsch, Spielstand } from '../../lib/typen';
+import { spielAendern, useSpiel } from '../../store/spiel';
+import { holeStand, neueId, useStand } from '../../store/store';
+import { useWuerfe } from '../../store/wuerfe';
+import { BelohnenSheet, type BelohnenVorgabe } from '../spiel/BelohnenSheet';
+import { Empfaenger, uhrzeit, useAktuelleMission, useMitspieler } from '../spiel/gemeinsam';
+import { ProbeSheet, type ProbeVorgabe } from '../spiel/ProbeSheet';
+import { WurfZeile } from '../wuerfel/WurfZeile';
+import { TischUndTest } from './LeitungPage';
+
+/** Story-Pult der Spielleitung (KONZEPT Abschnitte 5, 8, 11, 25): Szenen freigeben, erzählen, Wünsche beantworten, Proben anfordern, belohnen. */
+export default function PultPage() {
+  const m = useAktuelleMission();
+  const { spielstand } = useSpiel();
+  const { geraet } = useStand();
+  const [toast, zeige] = useToast();
+
+  const laeuft = m && spielstand?.missionId === m.id ? spielstand : null;
+
+  return (
+    <Page title="Pult">
+      {!m ? (
+        <Card>
+          <p>Noch keine Mission gewählt.</p>
+          <Link className="btn block" to="/">
+            Mission wählen
+          </Link>
+        </Card>
+      ) : !laeuft ? (
+        <Card>
+          <div className="eyebrow">Mission {m.nummer}</div>
+          <h2 className="missionstitel">{m.titel}</h2>
+          <p className="muted">Beim Start sehen alle die erste Szene und können Aktionen vorschlagen.</p>
+          <Button block onClick={() => spielAendern(() => neuerSpielstand(m, geraet.id, neueId, new Date(), geraet.testmodus))}>
+            <span data-test="mission-starten">▶ Mission starten</span>
+          </Button>
+        </Card>
+      ) : (
+        <Laufend m={m} s={laeuft} zeige={zeige} />
+      )}
+      <TischUndTest />
+      {toast}
+    </Page>
+  );
+}
+
+function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string) => void }) {
+  const { wuensche } = useSpiel();
+  const { log } = useWuerfe();
+  const liste = useMitspieler();
+  const [text, setText] = useState('');
+  const [an, setAn] = useState<string[]>([]);
+  const [belohnen, setBelohnen] = useState<BelohnenVorgabe | null>(null);
+  const [probe, setProbe] = useState<ProbeVorgabe | null>(null);
+  const szene = szeneNachId(m, s.szeneId)!;
+  const offen = offeneWuensche(wuensche, s);
+  const anfragen = s.anfragen.filter((a) => !a.geschlossen);
+  const von = () => holeStand().geraet.id;
+  const name = (id: string) => liste.find((c) => c.id === id)?.name ?? '?';
+
+  function freigeben(ziel: string) {
+    spielAendern((x) => (x ? szeneFreigeben(x, m, ziel, von(), neueId()) : x));
+    zeige(`Szene „${szeneNachId(m, ziel)?.titel}“ freigegeben.`);
+  }
+
+  function senden() {
+    if (!text.trim()) return;
+    spielAendern((x) => (x ? erzaehlen(x, text, an, von(), neueId()) : x));
+    setText('');
+    zeige(an.length ? `Geflüstert an ${an.map(name).join(', ')}.` : 'An alle gesendet.');
+  }
+
+  return (
+    <>
+      <Section title="Aktuelle Szene" />
+      <SzenenKarte szene={szene} m={m} onProbe={(p) => setProbe(p)} onBelohnen={(v) => setBelohnen(v)} />
+      {szene.folgeszenen.length ? (
+        <div className="weiter-knoepfe">
+          {szene.folgeszenen.map((id) => {
+            const ziel = szeneNachId(m, id);
+            const wahl = szene.wahl?.find((w) => w.ziel === id);
+            return (
+              <Button key={id} kind="secondary" block onClick={() => freigeben(id)}>
+                <span data-test={`weiter-${id}`}>
+                  ➡ {ziel?.titel ?? id}
+                  {wahl ? <small className="muted"> ({wahl.text})</small> : null}
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+      ) : (
+        <Card kind="soft">
+          <p>Letzte Szene der Mission.</p>
+        </Card>
+      )}
+      <details className="klein-details">
+        <summary>Andere Szene freigeben</summary>
+        <SelectField<string>
+          label="Szene"
+          value={s.szeneId}
+          onChange={(id) => freigeben(id)}
+          options={szenenReihenfolge(m).map((x) => ({ value: x.id, label: `${SZENEN_TYPEN[x.typ].symbol} ${x.titel}` }))}
+        />
+      </details>
+
+      <div className="knopfreihe gross">
+        <Button onClick={() => setBelohnen({})}>
+          <span data-test="belohnen">🎁 Belohnen</span>
+        </Button>
+        <Button kind="secondary" onClick={() => setProbe({})}>
+          <span data-test="probe-anfordern">🎲 Probe anfordern</span>
+        </Button>
+      </div>
+
+      <Section title={`Aktionswünsche${offen.length ? ` (${offen.length})` : ''}`} />
+      {offen.length ? (
+        offen.map((w) => <WunschKarte key={w.id} w={w} s={s} onProbe={setProbe} onBelohnen={setBelohnen} />)
+      ) : (
+        <Empty>Keine offenen Wünsche. Spieler schlagen hier vor, was sie tun möchten.</Empty>
+      )}
+
+      {anfragen.length ? (
+        <>
+          <Section title="Offene Proben" />
+          {anfragen.map((a) => {
+            const ergebnisse = anfrageErgebnisse(a, log);
+            return (
+              <Card key={a.id}>
+                <div className="zeile-kopf">
+                  <b>
+                    {a.anlass}: {STATS.find((x) => x.id === a.stat)?.name} gegen {a.schwierigkeit}
+                  </b>
+                  <small className="muted">{a.an.length ? a.an.map(name).join(', ') : 'alle'}</small>
+                </div>
+                {ergebnisse.length ? (
+                  <div className="list" data-test="probe-ergebnisse">
+                    {ergebnisse.map((w) => (
+                      <WurfZeile key={w.id} w={w} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted">Noch niemand hat gewürfelt.</p>
+                )}
+                <Button small kind="secondary" onClick={() => spielAendern((x) => (x ? anfrageSchliessen(x, a.id, von()) : x))}>
+                  Probe schließen
+                </Button>
+              </Card>
+            );
+          })}
+        </>
+      ) : null}
+
+      <Section title="Erzählen" />
+      <Card>
+        <div data-test="erzaehlen">
+          <TextArea label="Text" value={text} onChange={setText} rows={3} placeholder="Was passiert? Was sehen die Figuren?" />
+        </div>
+        <span className="feldname">An</span>
+        <Empfaenger liste={liste} wert={an} onChange={setAn} />
+        <p className="muted klein">Einzelne Namen = flüstern, nur sie sehen den Text.</p>
+        <Button block disabled={!text.trim()} onClick={senden}>
+          <span data-test="erzaehlen-senden">Senden</span>
+        </Button>
+      </Card>
+
+      <Section title="Verlauf" />
+      <div className="erzaehlung" data-test="verlauf">
+        {[...s.erzaehlung]
+          .reverse()
+          .slice(0, 20)
+          .map((e) => (
+            <div key={e.id} className={`eintrag ${e.art}`}>
+              <small className="muted">
+                {uhrzeit(e.zeit)}
+                {e.an?.length ? ` · 🤫 an ${e.an.map(name).join(', ')}` : ''}
+              </small>
+              <p>{e.art === 'szene' ? <b>{szeneNachId(m, e.szeneId ?? '')?.titel}: </b> : null}{e.text}</p>
+            </div>
+          ))}
+      </div>
+
+      <BelohnenSheet offen={!!belohnen} vorgabe={belohnen ?? undefined} onClose={() => setBelohnen(null)} fertig={zeige} />
+      <ProbeSheet offen={!!probe} vorgabe={probe ?? undefined} onClose={() => setProbe(null)} fertig={zeige} />
+    </>
+  );
+}
+
+function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Mission; onProbe: (p: ProbeVorgabe) => void; onBelohnen: (v: BelohnenVorgabe) => void }) {
+  const typ = SZENEN_TYPEN[szene.typ];
+  return (
+    <Card>
+      <div data-test="pult-szene">
+        <div className="eyebrow">
+          {m.titel} · {typ.symbol} {typ.name}
+        </div>
+        <h2>{szene.titel}</h2>
+        <p className="vorlesen">{szene.vorlesetext}</p>
+        {szene.geheim ? <p className="geheim">🔒 {szene.geheim}</p> : null}
+        {szene.regeln?.length ? (
+          <ul className="regeln">
+            {szene.regeln.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        ) : null}
+        {szene.proben?.map((p) => (
+          <div key={p.wofuer} className="probe-vorschlag">
+            <div>
+              <b>{p.wofuer}</b> · {STATS.find((x) => x.id === p.stat)?.name} {p.schwierigkeit}
+              <small className="muted">
+                <br />✔ {p.erfolg}
+                <br />✘ {p.misserfolg}
+              </small>
+            </div>
+            <Button small kind="secondary" onClick={() => onProbe({ stat: p.stat, schwierigkeit: p.schwierigkeit, anlass: p.wofuer })}>
+              Anfordern
+            </Button>
+          </div>
+        ))}
+        {szene.gegner?.length ? <p className="muted">⚔️ Kampf folgt in Phase 5 ({szene.gegner.map((g) => `${g.anzahl}× ${GEGNER[g.gegner].name}`).join(', ')}).</p> : null}
+        {szene.belohnung ? (
+          <div className="probe-vorschlag">
+            <span>
+              🏆 {[szene.belohnung.ep ? `${szene.belohnung.ep} EP` : '', ...(szene.belohnung.gegenstaende ?? []), szene.belohnung.text ?? ''].filter(Boolean).join(' · ')}
+            </span>
+            <Button
+              small
+              kind="secondary"
+              onClick={() => onBelohnen(szene.belohnung?.ep ? { ep: szene.belohnung.ep, grund: szene.titel } : { gegenstand: szene.belohnung?.gegenstaende?.[0], grund: szene.titel })}
+            >
+              Vergeben
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+function WunschKarte({ w, s, onProbe, onBelohnen }: { w: Aktionswunsch; s: Spielstand; onProbe: (p: ProbeVorgabe) => void; onBelohnen: (v: BelohnenVorgabe) => void }) {
+  const [antwort, setAntwort] = useState('');
+  const [nurIhm, setNurIhm] = useState(false);
+  const aktion = AKTIONEN.find((a) => a.art === w.art);
+  const von = () => holeStand().geraet.id;
+  return (
+    <Card>
+      <div className="wunsch" data-test="wunsch">
+        <div className="zeile-kopf">
+          <b>
+            {aktion?.symbol} {w.name}
+            {w.istTest ? <Chip kind="gray">Test</Chip> : null}
+          </b>
+          <small className="muted">{uhrzeit(w.zeit)}</small>
+        </div>
+        <p>{w.text}</p>
+        <label className="field">
+          <span>Antwort</span>
+          <textarea data-test="wunsch-antwort" rows={2} value={antwort} onChange={(e) => setAntwort(e.target.value)} placeholder="Was passiert?" />
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={nurIhm} onChange={(e) => setNurIhm(e.target.checked)} />
+          <span>nur {w.name} sieht die Antwort</span>
+        </label>
+        <div className="knopfreihe">
+          <Button
+            small
+            disabled={!antwort.trim()}
+            onClick={() => spielAendern((x) => (x ? erzaehlen(x, antwort, nurIhm ? [w.wer] : [], von(), neueId(), new Date(), 'antwort', w.id) : x))}
+          >
+            <span data-test="wunsch-antworten">Antworten</span>
+          </Button>
+          <Button small kind="secondary" onClick={() => onProbe({ an: [w.wer], anlass: w.text.slice(0, 60) })}>
+            Probe
+          </Button>
+          <Button small kind="secondary" onClick={() => onBelohnen({ an: [w.wer], ep: 10, grund: w.text.slice(0, 60) })}>
+            Belohnen
+          </Button>
+          <Button small kind="secondary" onClick={() => spielAendern((x) => (x ? wunschErledigen(x, w.id, von()) : x))}>
+            Erledigt
+          </Button>
+        </div>
+        {s.szeneId !== w.szeneId && w.szeneId ? <small className="muted">aus einer früheren Szene</small> : null}
+      </div>
+    </Card>
+  );
+}

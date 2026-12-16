@@ -1,9 +1,11 @@
 import { Portraet } from '../../components/Portraet';
-import { Balken, Chip, Empty, Page } from '../../components/ui';
+import { useState } from 'react';
+import { Balken, Button, Chip, Empty, Page, useToast } from '../../components/ui';
+import { BelohnenSheet, type BelohnenVorgabe } from '../spiel/BelohnenSheet';
 import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
 import { sichtbareCharaktere } from '../../lib/rolle';
-import { abgeleitet, gesamtWerte, istFertig } from '../../lib/werte';
+import { abgeleitet, gesamtWerte, istFertig, stufe } from '../../lib/werte';
 import { useStand } from '../../store/store';
 
 /** Gruppen-Tab: grobe Infos zu allen (Name, Bild, Volk, Klasse, Level, Leben), keine Werte (KONZEPT Abschnitt 4). */
@@ -13,6 +15,9 @@ export default function GruppePage() {
     .filter(istFertig)
     .sort((a, b) => Number(a.istTest) - Number(b.istTest) || a.name.localeCompare(b.name, 'de'));
   const meinId = geraet.aktiveRolle.art === 'spieler' ? geraet.aktiveRolle.id : undefined;
+  const istSL = geraet.aktiveRolle.art === 'spielleitung';
+  const [belohnen, setBelohnen] = useState<BelohnenVorgabe | null>(null);
+  const [toast, zeige] = useToast();
   return (
     <Page title="Gruppe">
       {liste.length ? (
@@ -28,7 +33,7 @@ export default function GruppePage() {
                     {c.name} {c.id === meinId ? <Chip>du</Chip> : null} {c.istTest ? <Chip kind="gray">Test</Chip> : null}
                   </b>
                   <small>
-                    {volkNachId(c.volk)?.name} · {klasseNachId(c.klasse)?.name} · Level {c.level}
+                    {volkNachId(c.volk)?.name} · {klasseNachId(c.klasse)?.name} · Level {stufe(c)}
                   </small>
                   <div className="leiste leben">
                     <Balken wert={leben} max={max} />
@@ -37,6 +42,11 @@ export default function GruppePage() {
                     </small>
                   </div>
                 </div>
+                {istSL ? (
+                  <button className="icon-btn" data-test={`belohnen-${c.id}`} aria-label={`${c.name} belohnen`} onClick={() => setBelohnen({ an: [c.id] })}>
+                    🎁
+                  </button>
+                ) : null}
               </div>
             );
           })}
@@ -44,6 +54,13 @@ export default function GruppePage() {
       ) : (
         <Empty>Noch keine fertigen Charaktere. Sobald Mitspieler ihren Charakter anlegen, erscheinen sie hier.</Empty>
       )}
+      {istSL && liste.length ? (
+        <Button block kind="secondary" onClick={() => setBelohnen({})}>
+          🎁 Gruppe belohnen
+        </Button>
+      ) : null}
+      <BelohnenSheet offen={!!belohnen} vorgabe={belohnen ?? undefined} onClose={() => setBelohnen(null)} fertig={zeige} />
+      {toast}
     </Page>
   );
 }

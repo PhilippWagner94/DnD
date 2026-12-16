@@ -124,6 +124,8 @@ export interface Wurf {
   festgelegt?: boolean;
   /** Geräte-ID */
   geraet?: string;
+  /** Antwort auf eine Probe-Anfrage der Spielleitung */
+  anfrageId?: string;
 }
 
 export interface WuerfelLog {
@@ -132,13 +134,66 @@ export interface WuerfelLog {
   wuerfe: Wurf[];
 }
 
+/** Eintrag in der Erzählung einer Mission (für alle oder geflüstert). */
+export interface ErzaehlEintrag {
+  id: string;
+  zeit: string;
+  art: 'szene' | 'text' | 'antwort' | 'belohnung' | 'probe';
+  text: string;
+  /** Empfänger (Charakter-IDs); leer oder fehlt = alle */
+  an?: string[];
+  /** bei art 'antwort': auf welchen Aktionswunsch */
+  wunschId?: string;
+  szeneId?: string;
+}
+
+/** Von der Spielleitung angeforderte Probe. */
+export interface ProbeAnfrage {
+  id: string;
+  zeit: string;
+  stat: StatId;
+  schwierigkeit: number;
+  anlass: string;
+  /** Charakter-IDs; leer = alle */
+  an: string[];
+  /** von der Spielleitung geschlossen */
+  geschlossen?: true;
+}
+
 /** Spielstand einer Mission (dnd/missionen/<id>/spiel.json), schreibt nur die Spielleitung. */
 export interface Spielstand extends Basis {
+  format: 'dnd-spiel';
+  version: 1;
   missionId: string;
   szeneId: string;
   /** freigegebene Szenen in Reihenfolge */
   verlauf: string[];
+  erzaehlung: ErzaehlEintrag[];
+  anfragen: ProbeAnfrage[];
+  /** erledigte Aktionswünsche */
+  erledigt: string[];
   istTest?: boolean;
+}
+
+/** Aktionswunsch eines Spielers in der Erkundung (dnd/missionen/<id>/wuensche.json, nur anhängen). */
+export interface Aktionswunsch {
+  id: string;
+  zeit: string;
+  missionId: string;
+  szeneId?: string;
+  wer: string;
+  name: string;
+  geraet: string;
+  art: 'untersuchen' | 'sprechen' | 'benutzen' | 'gehen' | 'frei';
+  text: string;
+  istTest?: boolean;
+  gesteuertVon?: 'spielleitung';
+}
+
+export interface WunschLog {
+  format: 'dnd-wuensche';
+  version: 1;
+  wuensche: Aktionswunsch[];
 }
 
 /** Was auf diesem Gerät gespielt wird. */

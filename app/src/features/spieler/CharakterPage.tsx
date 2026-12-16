@@ -7,17 +7,10 @@ import { ELEMENTE, STATS } from '../../data/balance';
 import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
 import { darfSteuern, steuertFremd } from '../../lib/rolle';
-import type { Charakter, EffektDauer } from '../../lib/typen';
-import { abgeleitet, gesamtWerte, istFertig, levelAusEp, punkteUebrig, schnellanlage } from '../../lib/werte';
+import { belohnungText, DAUER_TEXT } from '../../lib/belohnung';
+import { abgeleitet, aktiveEffekte, gesamtEp, gesamtWerte, inventarListe, istFertig, levelAusEp, punkteUebrig, schnellanlage, stufe } from '../../lib/werte';
 import { charakterSpeichern, setzeGeraet, useStand } from '../../store/store';
 import { Charakterwahl } from '../charakter/Charakterwahl';
-
-const DAUER: Record<EffektDauer | 'dauerhaft', string> = {
-  naechsterKampf: 'bis nach dem nächsten Kampf',
-  rast: 'bis zur nächsten Rast',
-  mission: 'bis Missionsende',
-  dauerhaft: 'dauerhaft',
-};
 
 /** Charakter-Tab: Charakterblatt der aktiven Figur, sonst Auswahl alter/neuer Charakter. */
 export default function CharakterPage() {
@@ -57,11 +50,12 @@ export default function CharakterPage() {
   const klasse = klasseNachId(c.klasse)!;
   const werte = gesamtWerte(c);
   const abg = abgeleitet(c, werte);
-  const lv = levelAusEp(c.ep);
+  const lv = levelAusEp(gesamtEp(c));
+  const inventar = inventarListe(c);
   const leben = Math.min(c.leben ?? abg.leben, abg.leben);
   const uebrig = punkteUebrig(c);
   const steuerbar = darfSteuern(geraet, c);
-  const effekte = (c.effekte ?? []).filter((e) => !e.abgelaufen);
+  const effekte = aktiveEffekte(c);
 
   return (
     <Page title={c.name}>
@@ -74,7 +68,7 @@ export default function CharakterPage() {
               {volk.name} · {klasse.name} <span className="farbpunkt klein" style={{ background: klasse.farbe }} />
             </p>
             <p>
-              <Chip>Level {c.level}</Chip> {c.istTest ? <Chip kind="gray">Test</Chip> : null}
+              <Chip>Level {stufe(c)}</Chip> {c.istTest ? <Chip kind="gray">Test</Chip> : null}
             </p>
             {steuertFremd(geraet) ? <p className="muted">gesteuert von Spielleitung</p> : null}
           </div>
@@ -120,7 +114,7 @@ export default function CharakterPage() {
             {effekte.map((e) => (
               <p key={e.id}>
                 {e.wert > 0 ? '+' : ''}
-                {e.wert} {STATS.find((s) => s.id === e.stat)?.name} – {DAUER[e.dauer]}
+                {e.wert} {STATS.find((s) => s.id === e.stat)?.name} – {DAUER_TEXT[e.dauer]}
                 {e.grund ? <span className="muted"> ({e.grund})</span> : null}
               </p>
             ))}
@@ -143,7 +137,11 @@ export default function CharakterPage() {
 
       <Section title="Inventar" />
       <Card kind="soft">
-        {c.inventar?.length ? c.inventar.map((i) => <p key={i}>{i}</p>) : <p className="muted">Noch leer. Waffen und Gegenstände kommen in Phase 6.</p>}
+        {inventar.length ? (
+          inventar.map((i, n) => <p key={`${n}-${i}`}>{i}</p>)
+        ) : (
+          <p className="muted">Noch leer. Waffen und Rüstung kommen in Phase 6.</p>
+        )}
       </Card>
 
       {c.belohnungen?.length ? (
@@ -154,7 +152,7 @@ export default function CharakterPage() {
               .sort((a, b) => b.zeit.localeCompare(a.zeit))
               .map((b) => (
                 <p key={b.id}>
-                  {beschreibeBelohnung(b)}
+                  {belohnungText(b, c)}
                   {b.grund ? <span className="muted"> – {b.grund}</span> : null}
                 </p>
               ))}
@@ -171,8 +169,3 @@ export default function CharakterPage() {
   );
 }
 
-function beschreibeBelohnung(b: NonNullable<Charakter['belohnungen']>[number]): string {
-  if (b.art === 'ep') return `+${b.wert ?? 0} EP`;
-  if (b.art === 'stat') return `${(b.wert ?? 0) > 0 ? '+' : ''}${b.wert ?? 0} ${STATS.find((s) => s.id === b.stat)?.name ?? ''} (${DAUER[b.dauer ?? 'dauerhaft']})`;
-  return `🎁 ${b.gegenstand ?? 'Gegenstand'}`;
-}
