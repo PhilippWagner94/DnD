@@ -278,6 +278,7 @@ try {
     const kampfLog = { format: 'dnd-kampf', version: 1, ereignisse: [] };
     const { ctx, page } = await neuerKontext(() => localStorage.setItem('dnd:token:v1', 'github_pat_test'));
     let abfragen = 0;
+    let wurzelAbrufe = 0;
     const puts = [];
     const wurfLog = { format: 'dnd-wuerfe', version: 1, wuerfe: [{ id: 'alt1', zeit: '2026-12-15T19:00:00.000Z', missionId: 'sudeki', wer: 'c-luise', name: 'Luise', geraet: 'fremd', wuerfel: 'W20', ergebnis: 3 }] };
     const luise = { format: 'dnd-charakter', version: 1, charakter: { id: 'c-luise', geaendert: '2026-12-15T19:00:00.000Z', geaendertVon: 'fremd', name: 'Luise', istTest: false, besitzer: 'fremd', level: 2, ep: 120, missionen: [], volk: 'zwerg', geschlecht: 'w', klasse: 'heiler', punkte: { glauben: 2 } } };
@@ -294,6 +295,19 @@ try {
       }
       if (u.endsWith('/contents/dnd/missionen/sudeki/spiel.json')) {
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 's1', encoding: 'base64', content: b64(spiel) }) });
+      }
+      if (u.endsWith('/contents/dnd')) {
+        // Ordner dnd/: ein bedingter Abruf pro Takt; der sha von missionen/ ändert sich mit jedem neuen Wurf oder Kampfzug
+        const liste = [
+          { type: 'file', name: 'tisch.json', path: 'dnd/tisch.json', sha: 't1' },
+          { type: 'dir', name: 'missionen', path: 'dnd/missionen', sha: `m${wurfLog.wuerfe.length}-${kampfLog.ereignisse.length}` },
+          { type: 'dir', name: 'charaktere', path: 'dnd/charaktere', sha: 'c1' },
+        ];
+        const tag = `"${liste.map((e) => e.sha).join('-')}"`;
+        wurzelAbrufe++;
+        const kopfW = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'etag', etag: tag };
+        if (route.request().headers()['if-none-match'] === tag) return route.fulfill({ status: 304, headers: kopfW });
+        return route.fulfill({ status: 200, headers: kopfW, contentType: 'application/json', body: JSON.stringify(liste) });
       }
       if (u.endsWith('/contents/dnd/missionen/sudeki/kampf.json')) {
         if (!kampfLog.ereignisse.length) return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
@@ -330,6 +344,15 @@ try {
     await page.click('.nav >> text=Gruppe');
     await sichtbar(page, '[data-test=gruppe] >> text=Luise');
     ok('Gruppe zeigt den Charakter aus dem Repo');
+    {
+      const a0 = abfragen;
+      const w0 = wurzelAbrufe;
+      await page.waitForTimeout(9000);
+      const alle = abfragen - a0;
+      const wurzel = wurzelAbrufe - w0;
+      if (!wurzel || alle !== wurzel) throw new Error(`Im Leerlauf ${alle} Abrufe, davon nur ${wurzel} auf dnd/`);
+      ok(`Leerlauf: pro Takt nur ein bedingter Abruf (${wurzel} in 9 s)`);
+    }
     await page.click('.nav >> text=Charakter');
     await sichtbar(page, 'text=Handy gewechselt? Charakter übernehmen');
     await page.click('[data-test=neuer-charakter]');
