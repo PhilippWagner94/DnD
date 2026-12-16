@@ -1,5 +1,5 @@
 import { BALANCE, STATS } from '../data/balance';
-import { bewegungsMod, gelernteSkills } from './ausruestung';
+import { ausruestungBoni, bewegungsMod, gelernteSkills } from './ausruestung';
 import { klasseNachId, KLASSEN } from '../data/klassen';
 import { volkNachId, VOELKER } from '../data/voelker';
 import type { Charakter, Effekt, EffektDauer, Geschlecht, KlasseId, StatId, VolkId } from './typen';
@@ -66,7 +66,7 @@ export function skillBoni(c: Pick<Charakter, 'skills' | 'klasse'>): Partial<Wert
 }
 
 export function gesamtWerte(c: Charakter): Werte {
-  const g = addiere(addiere(grundWerte(c), effektSumme(c)), skillBoni(c));
+  const g = addiere(addiere(addiere(grundWerte(c), effektSumme(c)), skillBoni(c)), ausruestungBoni(c));
   for (const s of STAT_IDS) g[s] = Math.max(BALANCE.minWert, g[s]);
   return g;
 }

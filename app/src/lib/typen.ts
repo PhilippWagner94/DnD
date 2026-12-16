@@ -46,9 +46,20 @@ export interface Belohnung {
   /** bei Stat: dauerhaft oder temporär */
   dauer?: EffektDauer | 'dauerhaft';
   gegenstand?: string;
+  /** selbst erstellter Gegenstand (Platz und Wirkung von der Spielleitung) */
+  item?: import('../data/items').Item;
   grund?: string;
   /** Name der Spielleitung */
   von?: string;
+}
+
+/** Gegenstand, den ein Charakter einem anderen schenkt (Handel). */
+export interface Geschenk {
+  id: string;
+  zeit: string;
+  an: string;
+  gegenstand: string;
+  item?: import('../data/items').Item;
 }
 
 /** Charakter, unabhängig von der Mission (eigene Datei dnd/charaktere/<id>.json). */
@@ -81,6 +92,12 @@ export interface Charakter extends Basis {
   inventar?: string[];
   /** angelegte Ausrüstung je Platz (Item-ID; '' = bewusst leer); fehlt = Grundausstattung */
   ausruestung?: Partial<Record<'waffe' | 'schild' | 'kopf' | 'brust' | 'beine', string>>;
+  /** verschenkte oder benutzte Gegenstände (Instanz-Schlüssel aus dem Inventar) */
+  abgegeben?: string[];
+  /** Geschenke an Mitspieler; das Handy des Empfängers übernimmt sie als Belohnung (keine fremden Dateien schreiben) */
+  geschenke?: Geschenk[];
+  /** Würfeln im Kampf: schnell = automatisch (Standard), manuell = selbst auf den Würfel tippen */
+  wuerfeln?: 'schnell' | 'manuell';
   /** gewählte Klassen-Skills (IDs aus data/skills.ts), einer pro Levelaufstieg */
   skills?: string[];
   /** IDs der gespielten Missionen (Missionshistorie) */

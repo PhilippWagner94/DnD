@@ -3,7 +3,10 @@ import { Button, Card, Chip, Section, Sheet } from '../../components/ui';
 import { ELEMENTE } from '../../data/balance';
 import { itemBeschreibung, SLOT_NAME, type Slot } from '../../data/items';
 import { klassenSkills, type Skill } from '../../data/skills';
-import { angelegt, anlegen, gelernteSkills, inventarEintraege, passendFuer, resistenzen, ruestungsWert, skillsOffen, SLOTS } from '../../lib/ausruestung';
+import { angelegt, anlegen, gelernteSkills, inventarEintraege, passendFuer, resistenzen, ruestungsWert, skillsOffen, SLOTS, type InventarEintrag } from '../../lib/ausruestung';
+import { gegenstandBenutzen, verschenken } from '../../lib/inventar';
+import { holeStand, neueId } from '../../store/store';
+import { useMitspieler } from '../spiel/gemeinsam';
 import type { Charakter } from '../../lib/typen';
 import { stufe } from '../../lib/werte';
 import { charakterSpeichern } from '../../store/store';
@@ -19,6 +22,9 @@ function skillText(s: Skill): string {
 export function AusruestungBereich({ c, steuerbar }: { c: Charakter; steuerbar: boolean }) {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [skillWahl, setSkillWahl] = useState(false);
+  const [geben, setGeben] = useState<InventarEintrag | null>(null);
+  const [meldung, setMeldung] = useState('');
+  const andere = useMitspieler().filter((x) => x.id !== c.id);
   const an = angelegt(c);
   const lv = stufe(c);
   const offen = skillsOffen(c, lv);
@@ -53,14 +59,74 @@ export function AusruestungBereich({ c, steuerbar }: { c: Charakter; steuerbar: 
       <Section title="Inventar" />
       <Card kind="soft">
         <div data-test="inventar">
-          {inventarEintraege(c).map((e, n) => (
-            <p key={`${n}-${e.schluessel}`}>
-              {e.text} {e.herkunft === 'belohnung' ? <Chip>🎁</Chip> : null}
-              {e.item ? <small className="muted"> · {itemBeschreibung(e.item)}</small> : null}
-            </p>
-          ))}
+          {inventarEintraege(c).map((e) => {
+            const verbrauch = e.item?.typ === 'sonstiges' && !!e.item.verbrauch;
+            return (
+              <div key={e.instanz} className="inventar-zeile" data-test={`inv-${e.schluessel}`}>
+                <p>
+                  {e.text} {e.herkunft === 'belohnung' ? <Chip>🎁</Chip> : null}
+                  {e.item ? <small className="muted"> · {itemBeschreibung(e.item)}</small> : null}
+                </p>
+                {steuerbar ? (
+                  <span className="inventar-knoepfe">
+                    {verbrauch ? (
+                      <button
+                        className="chip-btn"
+                        data-test="benutzen"
+                        onClick={() => {
+                          const r = gegenstandBenutzen(c, e.instanz, neueId());
+                          if (r) {
+                            charakterSpeichern(r.c);
+                            setMeldung(r.text);
+                          }
+                        }}
+                      >
+                        Benutzen
+                      </button>
+                    ) : null}
+                    {andere.length ? (
+                      <button className="chip-btn" data-test="geben" onClick={() => setGeben(e)}>
+                        Geben
+                      </button>
+                    ) : null}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
+        {meldung ? (
+          <p className="muted" data-test="inventar-meldung">
+            ✔ {meldung}
+          </p>
+        ) : null}
       </Card>
+
+      <Sheet offen={!!geben} onClose={() => setGeben(null)} titel={geben ? `${geben.text} geben an …` : ''}>
+        {geben ? (
+          <div className="list" data-test="geben-an">
+            {andere.map((x) => (
+              <button
+                key={x.id}
+                className="row"
+                onClick={() => {
+                  const aktuell = holeStand().daten.charaktere.find((y) => y.id === c.id) ?? c;
+                  charakterSpeichern(verschenken(aktuell, geben, x.id, neueId()));
+                  setMeldung(`${geben.text} an ${x.name} gegeben.`);
+                  setGeben(null);
+                }}
+              >
+                <div className="main">
+                  <div className="title">
+                    {x.istTest ? '🧪 ' : ''}
+                    {x.name}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </Sheet>
 
       <Section title="Skills" />
       <Card>

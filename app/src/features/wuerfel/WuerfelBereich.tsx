@@ -12,7 +12,8 @@ import { WurfZeile } from './WurfZeile';
 type Modus = 'normal' | 'vorteil' | 'nachteil';
 
 /** Würfel auf dem eigenen Handy; das Ergebnis erscheint bei allen (KONZEPT Abschnitte 9 und 20). */
-export function WuerfelBereich({ anfragen = [] }: { anfragen?: ProbeAnfrage[] }) {
+/** Würfel mit Proben-Optionen; `logMax` begrenzt die Liste der Würfe (ganzer Verlauf im Tab „Verlauf“). */
+export function WuerfelBereich({ anfragen = [], logMax, nurLog }: { anfragen?: ProbeAnfrage[]; logMax?: number; nurLog?: boolean }) {
   const { geraet, daten } = useStand();
   const sync = useSync();
   const { log, verdeckt } = useWuerfe();
@@ -75,6 +76,22 @@ export function WuerfelBereich({ anfragen = [] }: { anfragen?: ProbeAnfrage[] })
 
   const anzeigeLog = sichtbareWuerfe(istSL ? [...log, ...verdeckt] : log, { istSpielleitung: geraet.rolle === 'spielleitung' });
 
+  const logListe = (
+    <>
+      <Section title={`Würfe ${missionId ? '' : '(ohne Mission)'}`} />
+      {anzeigeLog.length ? (
+        <div className="list" data-test="log">
+          {(logMax ? anzeigeLog.slice(0, logMax) : anzeigeLog).map((w) => (
+            <WurfZeile key={w.id} w={w} />
+          ))}
+        </div>
+      ) : (
+        <Empty>Noch keine Würfe.</Empty>
+      )}
+    </>
+  );
+  if (nurLog) return logListe;
+
   return (
     <>
       {anfragen.map((a) => (
@@ -115,7 +132,8 @@ export function WuerfelBereich({ anfragen = [] }: { anfragen?: ProbeAnfrage[] })
         </div>
       </Card>
 
-      <Section title="Probe und Optionen" />
+      <details className="optionen" data-test="optionen">
+        <summary>Probe und Optionen{stat ? ` · ${statName(stat)}` : ''}{modus !== 'normal' ? ` · ${modus === 'vorteil' ? 'Vorteil' : 'Nachteil'}` : ''}</summary>
       <Card>
         {werte ? (
           <>
@@ -154,17 +172,9 @@ export function WuerfelBereich({ anfragen = [] }: { anfragen?: ProbeAnfrage[] })
           </label>
         ) : null}
       </Card>
+      </details>
 
-      <Section title={`Würfe ${missionId ? '' : '(ohne Mission)'}`} />
-      {anzeigeLog.length ? (
-        <div className="list" data-test="log">
-          {anzeigeLog.map((w) => (
-            <WurfZeile key={w.id} w={w} />
-          ))}
-        </div>
-      ) : (
-        <Empty>Noch keine Würfe.</Empty>
-      )}
+      {logListe}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { SpezialEingabeArt } from './spezial';
 import { BALANCE, ELEMENTE } from '../data/balance';
 import { skillNachId, type Skill } from '../data/skills';
-import { gelernteSkills, resistenzen, ruestungsWert, schwaechen, waffe } from './ausruestung';
+import { gelernteSkills, itemSkills, resistenzen, ruestungsWert, schwaechen, waffe } from './ausruestung';
 import type { GegnerId } from '../data/bilder';
 import { GEGNER_WERTE } from '../data/gegner';
 import { klasseNachId } from '../data/klassen';
@@ -209,7 +209,7 @@ export function spielerTeilnehmer(c: Charakter, pos: { x: number; y: number }): 
   const angriff: AngriffWerte = wf
     ? { name: wf.name, wuerfel: wf.wuerfel, reichweite: wf.reichweite, stat, statWert: w[stat], bonus: Math.floor(w[stat] / 2), schadenBonus: Math.floor(w[stat] / BALANCE.schadenStatTeiler) + wf.bonus, schadensart: wf.schadensart, element: wf.element, nachladen: wf.nachladen }
     : { name: kl.angriff.name, wuerfel: kl.angriff.wuerfel, reichweite: kl.angriff.reichweite, stat, statWert: w[stat], bonus: Math.floor(w[stat] / 2), schadenBonus: Math.floor(w[stat] / BALANCE.schadenStatTeiler) };
-  const aktive = gelernteSkills(c).filter((x) => x.wirkung.typ !== 'passiv').map((x) => x.id);
+  const aktive = [...new Set([...gelernteSkills(c), ...itemSkills(c)].filter((x) => x.wirkung.typ !== 'passiv').map((x) => x.id))];
   return {
     id: c.id,
     art: 'spieler',

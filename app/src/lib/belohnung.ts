@@ -1,3 +1,4 @@
+import type { Item } from '../data/items';
 import { STATS } from '../data/balance';
 import type { Belohnung, Charakter, EffektDauer, StatId } from './typen';
 import { epGutschrift } from './werte';
@@ -16,7 +17,7 @@ export const DAUER_TEXT: Record<EffektDauer | 'dauerhaft', string> = {
 export type BelohnungEingabe =
   | { art: 'ep'; wert: number; grund?: string }
   | { art: 'stat'; stat: StatId; wert: number; dauer: EffektDauer | 'dauerhaft'; grund?: string }
-  | { art: 'gegenstand'; gegenstand: string; grund?: string };
+  | { art: 'gegenstand'; gegenstand: string; item?: Item; grund?: string };
 
 export class BelohnungFehler extends Error {}
 
@@ -31,7 +32,7 @@ export function belohnungErstellen(e: BelohnungEingabe, id: string, von: string,
     return { ...basis, art: 'stat', stat: e.stat, wert: Math.round(e.wert), dauer: e.dauer };
   }
   if (!e.gegenstand.trim()) throw new BelohnungFehler('Bitte den Gegenstand benennen.');
-  return { ...basis, art: 'gegenstand', gegenstand: e.gegenstand.trim() };
+  return { ...basis, art: 'gegenstand', gegenstand: e.gegenstand.trim(), ...(e.item ? { item: e.item } : {}) };
 }
 
 /** Hängt die Belohnung an (gleiche ID wird nicht doppelt angehängt). */

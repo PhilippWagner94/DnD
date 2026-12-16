@@ -24,10 +24,12 @@ function ok(text) {
   schritte++;
   console.log(`✓ ${text}`);
 }
+const letzteSeiten = [];
 async function neuerKontext(vorher) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   if (vorher) await ctx.addInitScript(vorher);
   const page = await ctx.newPage();
+  letzteSeiten.push(page);
   page.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
   page.on('pageerror', (e) => fehler.push(String(e)));
   return { ctx, page };
@@ -83,6 +85,16 @@ function fakeRepo() {
 }
 
 const sichtbar = (page, sel) => page.locator(sel).first().waitFor({ state: 'visible', timeout: 5000 });
+// Würfel-Fenster öffnen (Spielfeld zeigt nur noch den Knopf), Optionen aufklappen, Fenster schließen
+async function wuerfelAuf(page, optionen = false) {
+  await page.click('[data-test=wuerfel-oeffnen]');
+  await sichtbar(page, '.sheet [data-test=buehne]');
+  if (optionen) await page.click('.sheet [data-test=optionen] summary');
+}
+async function zu(page) {
+  await page.mouse.click(195, 20);
+  await page.locator('.sheet').waitFor({ state: 'detached', timeout: 3000 });
+}
 
 try {
   // 1) Spielleitung: Rückfrage, PIN, Missionsauswahl
@@ -130,7 +142,8 @@ try {
     await page.screenshot({ path: SCREENS + '5-testmodus.png' });
     ok('Testmodus: Umschalter wechselt auf Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
-    await page.click('.nav >> text=Spielfeld');
+    await page.click('.nav >> text=Karte');
+    await wuerfelAuf(page, true);
     await page.fill('[data-test=festlegen]', '20');
     await page.click('[data-test=wuerfel-W20]');
     await sichtbar(page, '[data-test=ergebnis] >> text=Kritisch!');
@@ -141,11 +154,12 @@ try {
     await sichtbar(page, '[data-test=log] >> text=verdeckt');
     await page.screenshot({ path: SCREENS + '13-wuerfel-sl.png' });
     ok('Spielleitung würfelt verdeckt, Log zeigt beide Würfe');
+    await zu(page);
     await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
     await page.click('.nav >> text=Pult');
     await page.click('text=Testspieler zufällig erstellen');
-    await page.click('.nav >> text=Gruppe');
+    await page.click('.nav >> text=Team');
     if ((await page.locator('[data-test=gruppe] .mitglied').count()) !== 3) throw new Error('3 Testspieler erwartet');
     await page.screenshot({ path: SCREENS + '12-gruppe-test.png' });
     ok('Schnellanlage: 3 Testspieler in der Gruppe');
@@ -160,11 +174,13 @@ try {
     await sichtbar(page, '[data-test=verlauf] >> text=Ein kalter Wind');
     ok('Spielleitung erzählt, Text steht im Verlauf');
     await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
-    await page.click('.nav >> text=Spielfeld');
+    await page.click('.nav >> text=Karte');
     await sichtbar(page, '[data-test=szene]');
     await sichtbar(page, '[data-test=erzaehlung] >> text=Ein kalter Wind');
+    await page.click('[data-test=aktion-oeffnen]');
     await page.fill('[data-test=wunsch-text]', 'Ich schaue mir die Takelage an.');
     await page.click('[data-test=wunsch-senden]');
+    await zu(page);
     await sichtbar(page, '[data-test=eigene-wuensche] >> text=wartet');
     await page.screenshot({ path: SCREENS + '16-spielfeld-erkundung.png', fullPage: true });
     ok('Spieler sieht Szene und Erzählung und schickt einen Aktionswunsch');
@@ -193,15 +209,45 @@ try {
     await page.screenshot({ path: SCREENS + '18-belohnung-einblendung.png' });
     await page.click('[data-test=belohnung-einblendung]');
     ok('Testspieler 1 sieht die Belohnung groß');
-    await page.click('.nav >> text=Spielfeld');
+    await page.click('.nav >> text=Karte');
     await sichtbar(page, '[data-test=eigene-wuensche] >> text=Seil ist angeschnitten');
+    await page.click('[data-test=anfrage-oeffnen]');
     await page.click('[data-test=anfrage-wuerfeln]');
     await sichtbar(page, '[data-test=ergebnis] >> text=(Wahrnehmung)');
     await page.locator('[data-test=anfrage]').waitFor({ state: 'detached', timeout: 5000 });
+    await zu(page);
+    await page.locator('[data-test=anfrage-hinweis]').waitFor({ state: 'detached', timeout: 5000 });
     ok('Spieler sieht die Antwort und würfelt die angeforderte Probe');
     await page.click('.nav >> text=Charakter');
     await sichtbar(page, 'text=Belohnungen');
     ok('Charakterblatt listet die Belohnung');
+    // Eigener Gegenstand mit Platz und Wirkung, anlegen, verschenken
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Pult');
+    await page.click('[data-test=belohnen]');
+    await page.click('[data-test=belohnen-sheet] >> text=Gegenstand');
+    await page.fill('[data-test=belohnen-sheet] input[placeholder^="z. B. Seil"]', 'Eiskrone');
+    await page.click('[data-test=eigen-item] >> text=Kopf');
+    await page.click('[data-test=eigen-item] .chips >> text=Intelligenz');
+    await sichtbar(page, '[data-test=eigen-vorschau] >> text=+1 Intelligenz');
+    await page.click('[data-test=belohnen-sheet] [data-test=empfaenger] >> text=Testspieler 1');
+    await page.click('[data-test=belohnung-vergeben]');
+    ok('Eigener Gegenstand: Platz Kopf mit +1 Intelligenz vergeben');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
+    await page.click('[data-test=belohnung-einblendung]');
+    await page.click('.nav >> text=Charakter');
+    await page.click('[data-test=slot-kopf]');
+    await page.click('[data-test=slot-wahl] >> text=Eiskrone');
+    await sichtbar(page, '[data-test=slot-kopf] >> text=Eiskrone');
+    await page.click('[data-test=inventar] .inventar-zeile:has-text("Eiskrone") [data-test=geben]');
+    await page.click('[data-test=geben-an] >> text=Testspieler 2');
+    await sichtbar(page, '[data-test=inventar-meldung] >> text=an Testspieler 2 gegeben');
+    if (await page.locator('[data-test=inventar] >> text=Eiskrone').count()) throw new Error('Eiskrone sollte weg sein');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
+    await page.click('[data-test=belohnung-einblendung]');
+    await page.click('.nav >> text=Charakter');
+    await sichtbar(page, '[data-test=inventar] >> text=Eiskrone');
+    ok('Gegenstand angelegt und an Testspieler 2 verschenkt (Handel)');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
     await page.click('.nav >> text=Pult');
     await sichtbar(page, '[data-test=probe-ergebnisse] >> text=Testspieler 1');
@@ -350,15 +396,16 @@ try {
     await sichtbar(page, '[data-test=skills]');
     await page.screenshot({ path: SCREENS + '12-ausruestung.png', fullPage: true });
     ok('Startausrüstung angelegt, Waffe gewechselt (Bogen → Dolch)');
-    await page.click('.nav >> text=Gruppe');
+    await page.click('.nav >> text=Team');
     await sichtbar(page, '[data-test=gruppe] >> text=Lyra');
     ok('Gruppe zeigt den neuen Charakter');
-    await page.click('.nav >> text=Missionen');
-    await sichtbar(page, 'text=Dein Charakter');
-    await sichtbar(page, '.list >> text=Lyra');
-    ok('Missionsseite zeigt den eigenen Charakter');
-    await page.click('.nav >> text=Spielfeld');
-    await page.click('.chips >> text=Geschick 7');
+    if (await page.locator('.nav >> text=Missionen').count()) throw new Error('Spieler sollen keinen Missionen-Tab haben');
+    await page.click('.nav >> text=Verlauf');
+    await sichtbar(page, 'h1 >> text=Verlauf');
+    ok('Spieler-Leiste: Charakter, Team, Karte, Verlauf, Mehr');
+    await page.click('.nav >> text=Karte');
+    await wuerfelAuf(page, true);
+    await page.click('.sheet .chips >> text=Geschick 7');
     await page.click('[data-test=wuerfel-W20]');
     await sichtbar(page, '[data-test=ergebnis] >> text=(Geschick)');
     if ((await page.locator('[data-test=log] [data-test=wurf]').count()) !== 1) throw new Error('Log sollte 1 Wurf haben');
@@ -440,15 +487,14 @@ try {
     ok('Rückfrage nennt die vorhandene Spielleitung');
     await page.click('text=Abbrechen');
     await page.click('[data-test=rolle-spieler]');
-    await sichtbar(page, 'text=Die Spielleitung hat gewählt');
-    await sichtbar(page, '[data-test=spieler-mission] >> text=Sudeki');
+    await page.locator(':is([data-test=spieler-mission], [data-test=szene]) >> text=Sudeki').first().waitFor({ state: 'visible', timeout: 8000 });
     await page.screenshot({ path: SCREENS + '7-spieler-mission.png' });
     ok('Spieler sieht die gewählte Mission');
     await page.click('.nav >> text=Mehr');
     await sichtbar(page, '[data-test=sync-status]:has-text("verbunden")');
     await page.screenshot({ path: SCREENS + '8-einstellungen.png', fullPage: true });
     ok(`Einstellungen zeigen „verbunden“ (${abfragen} API-Abfragen)`);
-    await page.click('.nav >> text=Gruppe');
+    await page.click('.nav >> text=Team');
     await sichtbar(page, '[data-test=gruppe] >> text=Luise');
     ok('Gruppe zeigt den Charakter aus dem Repo');
     {
@@ -479,20 +525,29 @@ try {
     await page.screenshot({ path: SCREENS + '15-einblendung.png' });
     ok('Neuer Wurf eines anderen Handys wird groß eingeblendet');
     await page.click('[data-test=einblendung]');
-    await page.click('.nav >> text=Spielfeld');
+    await page.click('.nav >> text=Karte');
+    await wuerfelAuf(page);
     await page.click('[data-test=wuerfel-W6]');
+    await zu(page);
     await page.waitForTimeout(1500);
     if (!puts.some((u) => u.includes('/missionen/sudeki/wuerfe.json'))) throw new Error('Wurf wurde nicht hochgeladen');
     ok('Eigener Wurf wird ins Mission-Log hochgeladen');
     await sichtbar(page, '[data-test=szene] >> text=An Bord der Morgenwind');
     await sichtbar(page, '[data-test=erzaehlung] >> text=Möwen kreisen');
-    await sichtbar(page, '[data-test=anfrage] >> text=Horizont absuchen');
+    await sichtbar(page, '[data-test=anfrage-hinweis] >> text=Horizont absuchen');
     ok('Spieler sieht Szene, Erzählung und Probe-Anfrage aus dem Repo');
+    await page.click('[data-test=aktion-oeffnen]');
     await page.fill('[data-test=wunsch-text]', 'Ich frage den Kapitän nach dem Kurs.');
     await page.click('[data-test=wunsch-senden]');
+    await zu(page);
     await page.waitForTimeout(1500);
     if (!puts.some((u) => u.includes('/missionen/sudeki/wuensche.json'))) throw new Error('Aktionswunsch wurde nicht hochgeladen');
     ok('Aktionswunsch wird nach wuensche.json hochgeladen');
+    // Würfeln im Kampf auf „selbst würfeln“ stellen
+    await page.click('.nav >> text=Charakter');
+    await page.click('[data-test=wuerfeln-manuell]');
+    await sichtbar(page, '[data-test=wuerfeln-manuell].on');
+    await page.click('.nav >> text=Karte');
     // Kampf von der Spielleitung (anderes Handy): eigener Zug mit Angriff
     const meinId = await page.evaluate(() => JSON.parse(localStorage.getItem('dnd:geraet:v1')).aktiveRolle.id);
     const angriff = { name: 'Schwerthieb', wuerfel: 'W6', reichweite: 1, stat: 'staerke', statWert: 6, bonus: 3, schadenBonus: 2 };
@@ -509,7 +564,12 @@ try {
     await page.click('[data-test=kampf-skill-feuerball]');
     await sichtbar(page, '[data-test=modus-hinweis] >> text=Feuerball');
     await page.click('[data-test="ziel-g-raeuber_nahkampf-1"]');
+    await page.click('[data-test=dialog-wuerfeln]');
+    await sichtbar(page, '[data-test=wurf-dialog-text]');
+    if (await page.locator('[data-test=dialog-schaden]').count()) await page.click('[data-test=dialog-schaden]');
+    await page.click('[data-test=dialog-ok]');
     await sichtbar(page, '[data-test=kampf-verlauf] >> text=/Feuerball\\) (trifft|verfehlt)/');
+    ok('Selbst würfeln: W20 und Schaden per Tipp im Würfelfenster');
     await sichtbar(page, '[data-test=mana] >> text=6/10');
     ok('Skill im Kampf: Feuerball gewählt, Ziel angetippt, 4 Mana verbraucht');
     await page.click('[data-test=zug-beenden]');
@@ -560,10 +620,11 @@ try {
     ok('Verbundener Spieler fragt GitHub nicht mehr ab (0 Abfragen in 8 s)');
 
     await sl.page.click('[data-test=mission-starten]');
-    await sp.page.click('.nav >> text=Spielfeld');
+    await sp.page.click('.nav >> text=Karte');
     await sp.page.locator('[data-test=szene] >> text=An Bord der Morgenwind').waitFor({ state: 'visible', timeout: 4000 });
     ok('Mission-Start kommt sofort über WLAN beim Spieler an');
 
+    await wuerfelAuf(sp.page);
     await sp.page.click('[data-test=wuerfel-W6]');
     await sl.page.locator('[data-test=einblendung] >> text=Mira würfelt W6').waitFor({ state: 'visible', timeout: 4000 });
     await sl.page.screenshot({ path: SCREENS + '23-wlan-host-einblendung.png' });
@@ -580,6 +641,8 @@ try {
   }
 } catch (e) {
   console.error('✗ Smoke-Test fehlgeschlagen:', e.message);
+  // Bildschirm beim Fehler sichern (zur Fehlersuche)
+  for (const [i, p] of letzteSeiten.entries()) await p.screenshot({ path: SCREENS + `fehler-${i}.png`, fullPage: true }).catch(() => {});
   process.exitCode = 1;
 }
 

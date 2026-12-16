@@ -1,7 +1,7 @@
 import { darfTragen, itemNachId, itemSuchen, SLOT_NAME, STARTAUSRUESTUNG, type Item, type Ruestung, type Slot, type Waffe } from '../data/items';
 import { skillNachId, type Skill } from '../data/skills';
 import { volkNachId } from '../data/voelker';
-import type { Charakter, Element } from './typen';
+import type { Charakter, Element, StatId } from './typen';
 
 // Inventar und Ausrüstung (KONZEPT Abschnitt 12). Die Grundausstattung der Klasse ist immer im Inventar,
 // geschenkte Gegenstände kommen als Belohnung dazu. Angelegt wird nur, was die Klasse tragen darf.
@@ -12,6 +12,8 @@ export { SLOT_NAME };
 export interface InventarEintrag {
   /** Schlüssel (Item-ID oder Text) */
   schluessel: string;
+  /** eindeutig je Stück (zum Verschenken und Benutzen): start:<id>:<n>, inv:<n>, bel:<Belohnungs-ID> */
+  instanz: string;
   text: string;
   item?: Item;
   herkunft: 'start' | 'inventar' | 'belohnung';
@@ -20,13 +22,15 @@ export interface InventarEintrag {
 /** Alles, was der Charakter besitzt: Grundausstattung, eigenes Inventar, Belohnungen. */
 export function inventarEintraege(c: Charakter): InventarEintrag[] {
   const liste: InventarEintrag[] = [];
-  const add = (text: string, herkunft: InventarEintrag['herkunft']) => {
-    const item = itemNachId(text) ?? itemSuchen(text);
-    liste.push({ schluessel: item?.id ?? text, text: item?.name ?? text, item, herkunft });
+  const weg = new Set(c.abgegeben ?? []);
+  const add = (text: string, herkunft: InventarEintrag['herkunft'], instanz: string, eigenes?: Item) => {
+    if (weg.has(instanz)) return;
+    const item = eigenes ?? itemNachId(text) ?? itemSuchen(text);
+    liste.push({ schluessel: item?.id ?? text, instanz, text: item?.name ?? text, item, herkunft });
   };
-  for (const id of c.klasse ? STARTAUSRUESTUNG[c.klasse] : []) add(id, 'start');
-  for (const t of c.inventar ?? []) add(t, 'inventar');
-  for (const b of c.belohnungen ?? []) if (b.art === 'gegenstand' && b.gegenstand) add(b.gegenstand, 'belohnung');
+  (c.klasse ? STARTAUSRUESTUNG[c.klasse] : []).forEach((id, n) => add(id, 'start', `start:${id}:${n}`));
+  (c.inventar ?? []).forEach((t, n) => add(t, 'inventar', `inv:${n}`));
+  for (const b of c.belohnungen ?? []) if (b.art === 'gegenstand' && b.gegenstand) add(b.gegenstand, 'belohnung', `bel:${b.id}`, b.item);
   return liste;
 }
 
@@ -69,6 +73,20 @@ export function anlegen(c: Charakter, slot: Slot, itemId: string): Charakter {
 
 export function waffe(c: Charakter): Waffe | undefined {
   return angelegt(c).waffe as Waffe | undefined;
+}
+
+/** Stat-Boni der angelegten Gegenstände. */
+export function ausruestungBoni(c: Charakter): Partial<Record<StatId, number>> {
+  const r: Partial<Record<StatId, number>> = {};
+  for (const i of Object.values(angelegt(c))) for (const [s, w] of Object.entries(i?.boni ?? {})) r[s as StatId] = (r[s as StatId] ?? 0) + (w ?? 0);
+  return r;
+}
+
+/** Skills, die angelegte Gegenstände verleihen (auch klassenfremde). */
+export function itemSkills(c: Charakter): Skill[] {
+  return Object.values(angelegt(c))
+    .map((i) => skillNachId(i?.skill))
+    .filter((s): s is Skill => !!s);
 }
 
 export function gelernteSkills(c: Pick<Charakter, 'skills' | 'klasse'>): Skill[] {
