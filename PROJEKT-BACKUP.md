@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.4.0 (Phase 4 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.5.0 (Phase 5 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -23,8 +23,14 @@ Szenen-Belohnung), Weiter-Knöpfen zu den Folgeszenen, Erzählen an alle oder ge
 Belohnen (EP, Stat-Punkte zeitweise/dauerhaft, Gegenstände) auch aus dem Gruppen-Tab. Spieler: Spielfeld mit Szene, Erzählung,
 Aktionswunsch senden (mit Antwort), angeforderte Probe würfeln, große Belohnungs-Einblendung. 139 Unit-Tests, Smoke-Test 38 Schritte.
 
-**Als Nächstes – Phase 5:** Kampf: Kampfkarte, Zugreihenfolge (Initiative), Gegner aus der Szene, Treffer/Schaden, Leben,
-Effekte „bis nach dem nächsten Kampf“ danach beenden (`effekteBeenden`).
+**Phase 5 (fertig):** Kampf. Spielleitung startet den Kampf aus einer Szene mit Gegnern (Pult). Karte 8 × 10 mit Fels, Kisten,
+Wasser und bei Eis-/Schneeszenen Schneefeldern; Spieler unten, Gegner oben; Reihenfolge per Initiative-Wurf (W6 + Initiative).
+Wer dran ist, sieht „Du bist dran“, grüne Felder für die Bewegung, Ziele in Reichweite rot umrandet, Angreifen mit Trefferchance,
+Heiler können heilen. Spielleitung steuert Gegner (und im Testmodus die Testspieler), passt Leben an, überspringt Züge und beendet
+den Kampf (Sieg mit EP, Flucht, Niederlage). 150 Unit-Tests, Smoke-Test 44 Schritte.
+
+**Als Nächstes – Phase 6:** EP/Level-Aufstieg mit Skills, Inventar, Waffen und Rüstung (Excel-Blatt „Waffen“), Schadensarten und
+Resistenzen im Kampf, Initiative von der Spielleitung überschreiben.
 
 ## Aufbau
 ```
@@ -125,6 +131,23 @@ app/
 - **Belohnungs-Einblendung:** pro Gerät gemerkt (`dnd:belohnung-gesehen:v1`); beim ersten Start gilt alles Vorhandene als gesehen.
 - Der Tab der Spielleitung heißt jetzt **„Pult“**; Spieltisch und Testmodus stehen unten im Pult.
 
+## Entscheidungen in Phase 5
+- **Kampf als Ereignis-Log** `dnd/missionen/<id>/kampf.json` (Format `dnd-kampf`): Start, Bewegen, Angriff, Heilen, Leben, Zugende,
+  Ende. Alle Handys hängen nur an, der Stand wird mit `kampfAuswerten` berechnet; ungültige Ereignisse (nicht am Zug, zu weit, zweite
+  Aktion) werden übergangen. Ein neuer Start ersetzt den alten Kampf. Offene Züge ohne Netz: `dnd:kampf-offen:v1`.
+- **Wer steuert wen:** Spielerfigur = das Handy, das sie spielt; Gegner = Spielleitung; Testspieler = Spielleitung (in der Rolle
+  Spielleitung) oder über den Umschalter.
+- **Zug:** Bewegung bis zum Bewegungswert (8 Richtungen, Schnee kostet 2, Fels/Kisten/Wasser/Figuren blockieren, darf aufgeteilt
+  werden) plus eine Aktion (Angriff oder Heilen), dann „Zug beenden“. Wer am Boden liegt, wird übersprungen.
+- **Angriff:** W20 + Stat/2 ≥ Verteidigung (Spieler: 8 + Geschick/2, Gegner: fester Wert), 20 trifft immer und doppelt, 1 nie.
+  Schaden = Waffenwürfel + Stat/3 − Rüstung, mind. 1. Grundangriff je Klasse in `data/klassen.ts` (bis Waffen in Phase 6 kommen),
+  Gegnerwerte in `data/gegner.ts`. Beide Würfe gehen ins Würfel-Log und werden bei allen eingeblendet.
+- **Heilen** (nur Heiler): W6 + Glauben/3 auf sich oder ein Nachbarfeld, hebt auch am Boden Liegende auf.
+- **Sieg-EP:** Jede Spielerfigur bekommt die Summe der EP aller besiegten Gegner (Gruppen-EP) als Belohnung.
+- **Nach dem Kampf** übernimmt jedes Handy für seine eigenen Charaktere (auch Testspieler) das Leben aus dem Kampf (am Boden → 1) und
+  beendet Effekte „bis nach dem nächsten Kampf“. Kämpfe, die schon über 6 Stunden vorbei sind, werden nicht nachträglich angewendet.
+- Der Spielleitungs-Tab „Würfel“ heißt jetzt „Spielfeld“ (Kampfkarte + Würfel). In der Leiste zeigt ⚔️ einen laufenden Kampf, ❗ den eigenen Zug.
+
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
@@ -140,3 +163,4 @@ app/
 - **0.2.0 (16.12.2026)** Phase 2: Charaktere.
 - **0.3.0 (16.12.2026)** Phase 3: Würfel.
 - **0.4.0 (16.12.2026)** Phase 4: Erkundung und freie Belohnungen.
+- **0.5.0 (16.12.2026)** Phase 5: Kampf.
