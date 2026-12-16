@@ -10,6 +10,8 @@ import { neueId, useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
 import { uhrzeit, useAktuelleMission } from '../spiel/gemeinsam';
 import { WuerfelBereich } from '../wuerfel/WuerfelBereich';
+import { KampfAnsicht } from '../kampf/KampfAnsicht';
+import { useKampf } from '../../store/kampf';
 
 /** Spielfeld: Erkundung (Szene, Erzählung, Aktionswünsche, Proben) und Würfel. Kampfkarte folgt in Phase 5. */
 export default function SpielfeldPage() {
@@ -17,15 +19,20 @@ export default function SpielfeldPage() {
   const m = useAktuelleMission();
   const { spielstand } = useSpiel();
   const { log } = useWuerfe();
+  const { stand: kampf } = useKampf();
   const istSL = geraet.aktiveRolle.art === 'spielleitung';
   const figurId = geraet.aktiveRolle.art === 'spieler' ? geraet.aktiveRolle.id : undefined;
   const figur = daten.charaktere.find((c) => c.id === figurId && istFertig(c));
   const s = m && spielstand?.missionId === m.id ? spielstand : null;
   const anfragen = figur ? offeneAnfragen(s, figur.id, log) : [];
 
+  const kampfAktiv = kampf && !kampf.ende ? kampf : null;
+
   if (istSL) {
     return (
-      <Page title="Würfel">
+      <Page title="Spielfeld">
+        {kampfAktiv ? <KampfAnsicht s={kampfAktiv} /> : null}
+        {kampfAktiv ? <Section title="Würfel" /> : null}
         <WuerfelBereich />
       </Page>
     );
@@ -33,6 +40,7 @@ export default function SpielfeldPage() {
 
   return (
     <Page title="Spielfeld">
+      {kampfAktiv ? <KampfAnsicht s={kampfAktiv} /> : null}
       {!m ? (
         <Card kind="soft">
           <p className="muted" data-test="keine-mission">
@@ -45,7 +53,7 @@ export default function SpielfeldPage() {
             {m.titel}: Warte, bis die Spielleitung die Mission startet.
           </p>
         </Card>
-      ) : (
+      ) : kampfAktiv ? null : (
         <Erkundung m={m} s={s} figur={figur} />
       )}
       {s && anfragen.length ? <Section title="Probe würfeln" /> : <Section title="Würfel" />}

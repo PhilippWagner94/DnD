@@ -1248,3 +1248,144 @@ h2 {
   font-size: 22px;
   font-family: var(--serif);
 }
+
+/* ---------- Phase 5: Kampf ---------- */
+.kampf {
+  --zelle: min(42px, calc((100vw - 40px) / 8));
+  margin-bottom: 12px;
+}
+.kampf-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.kampf-kopf.dran {
+  border-color: var(--ok);
+  background: #1f2a17;
+  animation: puls 1.6s ease-in-out infinite;
+}
+@keyframes puls {
+  50% { box-shadow: 0 0 0 4px rgba(143, 194, 122, 0.25); }
+}
+.reihenfolge {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+.reihenfolge .rf {
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.reihenfolge .rf.aktiv {
+  border-color: var(--primary);
+}
+.reihenfolge .rf small {
+  font-size: 11px;
+}
+.karte-rahmen {
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+.karte {
+  display: grid;
+  gap: 2px;
+  background: #0d0a07;
+  padding: 2px;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+.zelle {
+  width: var(--zelle);
+  height: var(--zelle);
+  border: none;
+  border-radius: 5px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: #3b3326;
+}
+.zelle.f1 { background: #c9d6dc; }
+.zelle.f2 { background: #1b1713; }
+.zelle.f3 { background: #1e4f6b; }
+.zelle.f4 { background: #6b4a26; }
+.zelle.f4::after { content: '📦'; font-size: calc(var(--zelle) * 0.5); }
+.zelle.f2::after { content: '🪨'; font-size: calc(var(--zelle) * 0.5); }
+.zelle.gruen {
+  background: #3f7a35;
+  box-shadow: inset 0 0 0 2px #8fc27a;
+}
+.zelle.f1.gruen { background: #9fd18f; }
+.zelle.ziel {
+  box-shadow: inset 0 0 0 3px var(--danger);
+}
+.zelle.aktiv {
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+.zelle.gewaehlt {
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+}
+.token {
+  width: calc(var(--zelle, 40px) - 6px);
+  height: calc(var(--zelle, 40px) - 6px);
+  border-radius: 50%;
+  border: 2px solid var(--primary);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-2);
+}
+.token.klein {
+  width: 34px;
+  height: 34px;
+}
+.token img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transform: scale(2.2);
+  transform-origin: 50% 18%;
+}
+.token.boden {
+  filter: grayscale(1) brightness(0.5);
+  transform: rotate(90deg);
+}
+.auswahl {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  --zelle: 56px;
+}
+.auswahl .info {
+  flex: 1;
+  min-width: 0;
+}
+.kampf-verlauf {
+  font-size: 14px;
+  color: var(--muted);
+}
+.kampf-verlauf p {
+  margin: 4px 0;
+}
+.kampf-verlauf p:first-child {
+  color: var(--text);
+}

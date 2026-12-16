@@ -186,7 +186,7 @@ export function aufstellen(k: Karte, spieler: Charakter[], gruppen: GegnerGruppe
     for (const y of zeilen) for (let x = 0; x < k.breite; x++) if (begehbar(feld(k, x, y))) l.push({ x, y });
     return l;
   };
-  const mitte = (l: { x: number }[]) => [...l].sort((a, b) => Math.abs(a.x - k.breite / 2 + 0.5) - Math.abs(b.x - k.breite / 2 + 0.5));
+  const mitte = (l: { x: number; y: number }[]) => [...l].sort((a, b) => Math.abs(a.x - k.breite / 2 + 0.5) - Math.abs(b.x - k.breite / 2 + 0.5));
   const unten = mitte(frei([k.hoehe - 1, k.hoehe - 2]));
   const oben = mitte(frei([0, 1]));
   const t: Teilnehmer[] = spieler.map((c, i) => spielerTeilnehmer(c, unten[i % unten.length]));
@@ -215,6 +215,9 @@ export type KampfEreignis = EreignisBasis &
     | { art: 'zugEnde'; wer: string }
     | { art: 'ende'; ergebnis: 'sieg' | 'flucht' | 'niederlage'; ep: number }
   );
+
+/** Ereignis ohne die Felder, die beim Anhängen ergänzt werden */
+export type KampfEingabe = KampfEreignis extends infer E ? (E extends KampfEreignis ? Omit<E, 'id' | 'zeit' | 'von'> : never) : never;
 
 export interface KampfLog {
   format: 'dnd-kampf';

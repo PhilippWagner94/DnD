@@ -15,6 +15,8 @@ import SpielfeldPage from './features/spieler/SpielfeldPage';
 import PinSperre from './features/start/PinSperre';
 import Rollenwahl from './features/start/Rollenwahl';
 import { useStand } from './store/store';
+import { useKampf } from './store/kampf';
+import { kampfDran } from './features/kampf/KampfAnsicht';
 import { starteAbfrage, tageBisAblauf, useSync } from './store/sync';
 
 interface Tab {
@@ -27,7 +29,7 @@ interface Tab {
 const TABS_SPIELLEITUNG: Tab[] = [
   { to: '/', ico: '📜', label: 'Missionen', end: true },
   { to: '/leitung', ico: '👑', label: 'Pult' },
-  { to: '/spielfeld', ico: '🎲', label: 'Würfel' },
+  { to: '/spielfeld', ico: '🗺️', label: 'Spielfeld' },
   { to: '/gruppe', ico: '👥', label: 'Gruppe' },
   { to: '/mehr', ico: '⚙️', label: 'Mehr' },
 ];
@@ -43,6 +45,7 @@ const TABS_SPIELER: Tab[] = [
 export default function App() {
   const { geraet, entsperrt, token, syncInfo } = useStand();
   const sync = useSync();
+  const kampf = useKampf();
   // Hooks vor jedem frühen return
   useEffect(() => {
     starteAbfrage();
@@ -53,6 +56,7 @@ export default function App() {
 
   const tabs = geraet.aktiveRolle.art === 'spielleitung' ? TABS_SPIELLEITUNG : TABS_SPIELER;
   const tage = tageBisAblauf(syncInfo.tokenAblauf);
+  const kampfIco = kampf.stand && !kampf.stand.ende ? (kampfDran(geraet, kampf.stand) ? '❗' : '⚔️') : undefined;
   const warnung = sync.status === 'fehler' || (token && tage !== undefined && tage <= 14);
 
   return (
@@ -76,7 +80,7 @@ export default function App() {
           <nav className="nav">
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'active' : '')}>
-                <span className="ico">{t.to === '/mehr' && warnung ? '⚠️' : t.ico}</span>
+                <span className="ico">{t.to === '/mehr' && warnung ? '⚠️' : t.to === '/spielfeld' && kampfIco ? kampfIco : t.ico}</span>
                 {t.label}
               </NavLink>
             ))}

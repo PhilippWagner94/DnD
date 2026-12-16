@@ -4,6 +4,7 @@ import type { Mission } from '../../data/missionen/typen';
 import { sichtbareCharaktere } from '../../lib/rolle';
 import type { Charakter } from '../../lib/typen';
 import { istFertig } from '../../lib/werte';
+import { missionFuerKampf } from '../../store/kampf';
 import { missionFuerSpiel } from '../../store/spiel';
 import { useStand } from '../../store/store';
 import { useSync } from '../../store/sync';
@@ -17,6 +18,7 @@ export function useAktuelleMission(): Mission | undefined {
   useEffect(() => {
     missionFuerSpiel(id);
     missionFuerWuerfe(id);
+    missionFuerKampf(id);
   }, [id]);
   return missionNachId(id);
 }
