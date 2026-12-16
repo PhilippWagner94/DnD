@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.8.0 (Phase 7 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.9.0 (Phase 7 fertig, Wünsche vom 16.12. nachmittags). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -188,6 +188,25 @@ app/
 - **Nachladen:** Armbrust und Pistole schießen nur jede zweite Runde; Skills gehen trotzdem.
 - **Belohnen:** Gegenstände weiter als Freitext (für Erfundenes), dazu Vorschläge aus der Item-Liste; erkannte Namen werden anlegbar.
 
+## Wünsche Philipp 16.12. nachmittags (0.9.0)
+- **Spielfeld aufgeräumt:** oben immer, was läuft (Kampfkarte, Minispiel oder Szene mit den letzten 3 Sätzen der Erzählung und der
+  Antwort auf den eigenen Wunsch), darunter nur „🎲 Würfel“ und „✋ Aktion“ als Fenster. Proben-Optionen eingeklappt.
+  Ganze Erzählung und alle Würfe im neuen Tab **Verlauf**.
+- **Leiste:** Spieler: Charakter, Team, Karte, Verlauf, Mehr (kein Missionen-Tab, „/“ führt zur Karte; die gewählte Mission steht
+  auf der Karte). Spielleitung: Missionen, Pult, Karte, Team, Mehr (Verlauf über den Link auf der Karte).
+- **Würfeln im Kampf** pro Charakter (`wuerfeln`): schnell (Standard, automatisch) oder selbst würfeln im Würfelfenster
+  (erst W20, bei Treffer Schaden). Nach dem ersten Wurf lässt sich das Fenster nicht abbrechen. Gegner würfeln immer schnell.
+  Idee für später: Skills/Gegenstände, die Würfe verbessern (z. B. Vorteil).
+- **Eigene Gegenstände beim Belohnen:** Ist der Name kein bekannter Gegenstand, wählt die Spielleitung Platz (Verbrauch, Waffe,
+  Schild, Kopf, Brust, Beine) und Wirkung: Stat-Bonus solange angelegt, Element bzw. Resistenz („Aura“), Skill solange angelegt;
+  Verbrauch: Leben und/oder Stat bis nach dem nächsten Kampf. Der Gegenstand steht komplett in der Belohnung (`item`),
+  jede Klasse darf ihn tragen. Mana-Skills brauchen Mana (nur Magier/Heiler/Barde/Beschwörer haben welches).
+- **Handel:** Im Inventar „Geben“ an einen Mitspieler. Der Geber vermerkt `abgegeben` (Stück-Schlüssel) und `geschenke` am eigenen
+  Charakter; das Handy des Empfängers übernimmt Geschenke als Belohnung (gleiche ID, nie doppelt). Niemand schreibt fremde Dateien,
+  das klappt über GitHub und WLAN. Tauschen = beide geben. **Benutzen** für Verbrauchsgegenstände (Heiltrank +8 Leben).
+- Smoke-Test sichert bei Fehlern Bildschirmfotos (`scripts/screenshots/fehler-*.png`); zwei seltene Zeitfehler beobachtet
+  (Belohnung im Verlauf, Gegnerzug), drei Läufe danach grün.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -229,3 +248,4 @@ app/
 - **0.7.0 (16.12.2026)** Phase 6: Ausrüstung, Inventar, Skills, Level-Aufstieg.
 - **0.7.1 (16.12.2026)** Farbige Gelände-Kacheln auf der Kampfkarte (Wunsch Philipp).
 - **0.8.0 (16.12.2026)** Phase 7: Spezialfelder (Rennen, Labyrinth, Rätsel).
+- **0.9.0 (16.12.2026)** Spielfeld aufgeräumt, Verlauf-Tab, Würfeln schnell/selbst, eigene Gegenstände, Handel.

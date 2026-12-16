@@ -1608,3 +1608,11 @@ details.optionen > summary {
   color: var(--muted, #b8a993);
   font-weight: 600;
 }
+.inventar-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inventar-zeile p { margin: 6px 0; }
+.inventar-knoepfe { display: flex; gap: 6px; flex-shrink: 0; }

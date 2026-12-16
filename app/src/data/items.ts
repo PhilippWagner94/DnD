@@ -1,4 +1,6 @@
 import type { Element, KlasseId, StatId, WuerfelArt } from '../lib/typen';
+import { STATS } from './balance';
+import { skillNachId } from './skills';
 
 // Gegenstände, Waffen, Rüstung (KONZEPT Abschnitt 12, Excel-Blatt „Waffen“). Alle Zahlen sind Vorschläge und hier änderbar.
 // Schaden = Würfel + Bonus + Stat/3 − Rüstung des Ziels (mind. 1). Schadensarten: Stich, Schnitt (doppelt gegen Rüstung 0),
@@ -13,6 +15,19 @@ interface ItemBasis {
   id: string;
   name: string;
   hinweis?: string;
+  /** Wirkung, solange angelegt: Stat-Boni */
+  boni?: Partial<Record<StatId, number>>;
+  /** Wirkung, solange angelegt: zusätzlicher Skill (ID aus data/skills.ts) */
+  skill?: string;
+  /** von der Spielleitung selbst erstellt: jede Klasse darf ihn tragen */
+  eigen?: true;
+}
+
+/** Verbrauchsgegenstand: einmal benutzen */
+export interface Verbrauch {
+  leben?: number;
+  stat?: StatId;
+  wert?: number;
 }
 
 export interface Waffe extends ItemBasis {
@@ -39,6 +54,7 @@ export interface Ruestung extends ItemBasis {
 
 export interface Sonstiges extends ItemBasis {
   typ: 'sonstiges';
+  verbrauch?: Verbrauch;
 }
 
 export type Item = Waffe | Ruestung | Sonstiges;
@@ -81,7 +97,7 @@ export const ITEMS: Item[] = [
   { id: 'lederhose', name: 'Lederhose', typ: 'ruestung', slot: 'beine', ruestung: 1 },
   { id: 'beinschienen', name: 'Beinschienen', typ: 'ruestung', slot: 'beine', ruestung: 2 },
   // Sonstiges
-  { id: 'heiltrank', name: 'Heiltrank', typ: 'sonstiges', hinweis: 'Heilt 2W6 Leben' },
+  { id: 'heiltrank', name: 'Heiltrank', typ: 'sonstiges', verbrauch: { leben: 8 } },
   { id: 'seil', name: 'Seil', typ: 'sonstiges' },
   { id: 'fackel', name: 'Fackel', typ: 'sonstiges' },
 ];
@@ -130,6 +146,7 @@ export function slotVon(i: Item): Slot | undefined {
 
 export function darfTragen(klasse: KlasseId | undefined, i: Item): boolean {
   if (!klasse) return false;
+  if (i.eigen) return i.typ !== 'sonstiges';
   const k = KLASSEN_AUSRUESTUNG[klasse];
   if (i.typ === 'waffe') return k.waffen.includes(i.art);
   if (i.typ === 'ruestung') {
@@ -140,6 +157,25 @@ export function darfTragen(klasse: KlasseId | undefined, i: Item): boolean {
 }
 
 export function itemBeschreibung(i: Item): string {
+  const extra = [
+    ...Object.entries(i.boni ?? {}).map(([s, w]) => `${w! > 0 ? '+' : ''}${w} ${statName(s)}`),
+    i.skill ? `Skill: ${skillNachId(i.skill)?.name ?? i.skill}` : '',
+  ].filter(Boolean);
+  const basis = grundBeschreibung(i);
+  return [basis, ...extra].filter(Boolean).join(' · ');
+}
+
+function statName(s: string): string {
+  return STATS.find((x) => x.id === s)?.name ?? s;
+}
+
+function grundBeschreibung(i: Item): string {
+  if (i.typ === 'sonstiges' && i.verbrauch) {
+    const v = i.verbrauch;
+    return [v.leben ? `+${v.leben} Leben` : '', v.stat && v.wert ? `+${v.wert} ${statName(v.stat)} bis nach dem nächsten Kampf` : '', 'einmal benutzbar']
+      .filter(Boolean)
+      .join(' · ');
+  }
   if (i.typ === 'waffe') {
     const teile = [`${i.wuerfel}${i.bonus ? `+${i.bonus}` : ''} ${i.schadensart}`];
     if (i.element) teile.push(i.element);

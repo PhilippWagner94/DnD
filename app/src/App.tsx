@@ -15,7 +15,8 @@ import GruppePage from './features/spieler/GruppePage';
 import SpielfeldPage, { VerlaufPage } from './features/spieler/SpielfeldPage';
 import PinSperre from './features/start/PinSperre';
 import Rollenwahl from './features/start/Rollenwahl';
-import { useStand } from './store/store';
+import { charakterSpeichern, holeStand, useStand } from './store/store';
+import { geschenkeUebernehmen } from './lib/inventar';
 import { useKampf } from './store/kampf';
 import { kampfDran } from './features/kampf/KampfAnsicht';
 import { starteAbfrage, tageBisAblauf, useSync } from './store/sync';
@@ -45,13 +46,22 @@ const TABS_SPIELER: Tab[] = [
 ];
 
 export default function App() {
-  const { geraet, entsperrt, token, syncInfo } = useStand();
+  const { geraet, entsperrt, token, syncInfo, daten } = useStand();
   const sync = useSync();
   const kampf = useKampf();
   // Hooks vor jedem frühen return
   useEffect(() => {
     starteAbfrage();
   }, []);
+  // Handel: Geschenke anderer an eigene Figuren übernehmen (nur das Handy des Besitzers schreibt seine Figur)
+  useEffect(() => {
+    const { daten: d, geraet: g } = holeStand();
+    for (const c of d.charaktere) {
+      if (c.besitzer !== g.id) continue;
+      const neu = geschenkeUebernehmen(c, d.charaktere);
+      if (neu !== c) charakterSpeichern(neu);
+    }
+  }, [daten.charaktere]);
 
   if (!geraet.rolle) return <Rollenwahl />;
   if (geraet.rolle === 'spielleitung' && !entsperrt) return geraet.pinHash ? <PinSperre /> : <Rollenwahl />;
