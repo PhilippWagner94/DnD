@@ -110,9 +110,51 @@ Klassenfarben (für die App, nicht fürs Bild): Krieger rot · Magier violett ·
 2D fantasy RPG enemy full-body illustration, stylized hand-painted look, clean bold outline, soft cel shading, full body, standing in a relaxed neutral pose, front-facing, entire figure from head to feet visible, centered, neutral plain light-grey background, consistent proportions and lighting across the whole set, no text, no frame, no watermark, square format. Enemy version: menacing expression, slightly darker palette, same painted style as the hero portraits. Subject: yeti, huge white-furred snow beast. Clothing/skin: icy fur with frost clumps. Main colour: white and ice blue. Features: massive arms, fangs, small glowing eyes, frost breath.
 ```
 
-## C) Optional später: Klassen-Variante (nur wenn Guthaben da ist)
+## A2) Optional später: Klassen-Variante (nur wenn Guthaben da ist)
 Hinten an einen Helden-Prompt anhängen und die Zeile „Clothing“ ersetzen:
 ```
 Class: {KLASSE} with {WAFFE}, class colour accents in {KLASSENFARBE}.
 ```
 Beispiele: warrior with steel shield and hammer, red · mage with staff, violet · archer with longbow, green · healer with holy staff, white and gold · rogue with dagger, dark grey · bard with lute, orange · summoner with spell book, teal.
+
+
+## C) Kampfkarten-Hintergründe (6, Wunsch Philipp 16.12.)
+
+Ablage: `app/public/karten/kampf-<boden>.webp` (z. B. `kampf-planken.webp`). Format **4:5 hochkant** (die Karte hat 8 × 10 Felder), ideal 800 × 1000 px.
+Die App legt ein feines Raster darüber und färbt Fels, Wasser und Kisten leicht ein; das Bild selbst braucht **kein Raster** und **keine Figuren**.
+Sobald eine Datei da ist, nimmt die App sie automatisch, sonst bleiben die gezeichneten Kacheln.
+
+Gemeinsamer Anfang:
+```
+Top-down tabletop RPG battle map, seen straight from above, hand-painted fantasy style, soft lighting, rich but muted colours, no grid, no characters, no text, no UI, no frame, even detail across the whole image, portrait format 4:5. Scene:
+```
+
+| Datei | Ende des Prompts |
+|---|---|
+| kampf-planken.webp | `the cargo hold of a wooden sailing ship, worn deck planks running vertically, a few scattered ropes and straw, warm lantern light` |
+| kampf-stein.webp | `a stone dungeon floor with large cracked flagstones, moss in the joints, cool torch light` |
+| kampf-schnee.webp | `a snowy ice field with wind-blown snow drifts, patches of blue ice, a few frozen rocks at the edges` |
+| kampf-gras.webp | `a grassy forest clearing with small flowers, a dirt patch in the middle, tree shadows at the edges` |
+| kampf-sand.webp | `a sandy beach with ripples in the sand, shells and driftwood at the edges, wet sand at the bottom` |
+| kampf-erde.webp | `a muddy dirt path with puddles, pebbles and sparse grass tufts` |
+
+## D) Gebietskarten für die Erkundung (8, Wunsch Philipp 16.12.)
+
+Ablage: `app/public/karten/gebiet-<art>.webp`, Format **3:2 quer** (z. B. 1200 × 800 px). Für eine einzelne Szene geht auch
+`gebiet-<mission>-<szene>.webp` (z. B. `gebiet-sudeki-kueste.webp`), das hat Vorrang. Ohne Bild zeichnet die App selbst eine Karte.
+
+Gemeinsamer Anfang:
+```
+Hand-drawn fantasy region map on aged parchment, seen from above, illustrated style with small painted mountains, trees and waves, muted colours, no text, no labels, no compass, no frame, landscape format 3:2. Region:
+```
+
+| Datei | Ende des Prompts |
+|---|---|
+| gebiet-meer.webp | `open cold northern sea with waves, a small sailing ship in the middle, a hint of a coastline in one corner` |
+| gebiet-kueste.webp | `a rocky black-and-white striped coastline of a cold island, beach at the bottom, snowy hills inland` |
+| gebiet-berge.webp | `a snowy mountain range with a narrow winding pass` |
+| gebiet-tal.webp | `a snowy valley surrounded by peaks, an ancient stone and ice labyrinth in the middle with a faint blue glow at its centre` |
+| gebiet-eis.webp | `a vast icy plain with frozen lakes and distant snowy peaks` |
+| gebiet-wald.webp | `a dense forest with a small clearing and a winding path` |
+| gebiet-dorf.webp | `a small village with a few houses, fields and a road` |
+| gebiet-hoehle.webp | `the inside of an ice cave, seen from above, with a glowing blue pool in the middle` |

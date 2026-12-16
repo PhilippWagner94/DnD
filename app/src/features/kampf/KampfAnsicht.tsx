@@ -29,6 +29,7 @@ import { belohnungErstellen } from '../../lib/belohnung';
 import { erzaehlen } from '../../lib/spielstand';
 import type { Charakter, Geraet, Wurf } from '../../lib/typen';
 import { kampfAktion } from '../../store/kampf';
+import { kartenBild, useBildDa } from '../spiel/GebietsKarte';
 import { belohnungVergeben, spielAendern } from '../../store/spiel';
 import { charakterSpeichern, holeStand, neueId, useStand } from '../../store/store';
 import { wurfSenden } from '../../store/sync';
@@ -196,6 +197,9 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   }
 
   const lage = kampfLage(s);
+  // Optionales Hintergrundbild je Boden (public/karten/kampf-<boden>.webp), sonst gezeichnete Kacheln
+  const hintergrund = kartenBild(`kampf-${s.karte.boden ?? 'erde'}`);
+  const hintergrundDa = useBildDa(hintergrund);
 
   return (
     <div className="kampf" data-test="kampf">
@@ -294,7 +298,8 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
       ) : null}
 
       <div className="karte-rahmen">
-        <div className={`karte boden-${s.karte.boden ?? 'erde'}`} style={{ gridTemplateColumns: `repeat(${s.karte.breite}, var(--zelle))` }} data-test="karte">
+        <div className={`karte boden-${s.karte.boden ?? 'erde'} ${hintergrundDa ? 'mit-bild' : ''}`}
+          style={{ gridTemplateColumns: `repeat(${s.karte.breite}, var(--zelle))`, ...(hintergrundDa ? { backgroundImage: `url(${hintergrund})` } : {}) }} data-test="karte">
           {Array.from({ length: s.karte.hoehe }, (_, y) =>
             Array.from({ length: s.karte.breite }, (_, x) => {
               const f = feld(s.karte, x, y)!;

@@ -14,6 +14,7 @@ import { WuerfelBereich } from '../wuerfel/WuerfelBereich';
 import { KampfAnsicht } from '../kampf/KampfAnsicht';
 import { SpezialAnsicht } from '../spezial/SpezialAnsicht';
 import { useKampf } from '../../store/kampf';
+import { GebietsKarte } from '../spiel/GebietsKarte';
 
 /**
  * Spielfeld: oben immer das, was gerade läuft (Kampfkarte, Minispiel oder Szene), darunter nur die Knöpfe
@@ -43,9 +44,12 @@ export default function SpielfeldPage() {
       {spezialAktiv ? <SpezialAnsicht s={spezialAktiv} /> : null}
       {istSL ? (
         laeuft ? null : (
-          <Card kind="soft">
-            <p className="muted">Gerade läuft kein Kampf und kein Minispiel. Szenen, Kämpfe und Minispiele startest du im Pult.</p>
-          </Card>
+          <>
+            {m && s ? <SlSzenenKarte m={m} s={s} /> : null}
+            <Card kind="soft">
+              <p className="muted">Gerade läuft kein Kampf und kein Minispiel. Szenen, Kämpfe und Minispiele startest du im Pult.</p>
+            </Card>
+          </>
         )
       ) : !m ? (
         <Card kind="soft">
@@ -124,6 +128,7 @@ function Szene({ m, s, figur }: { m: Mission; s: Spielstand; figur?: Charakter }
   const eigene = figur ? eigeneWuensche(wuensche, s, figur.id).slice(0, 2) : [];
   return (
     <>
+      {szene ? <GebietsKarte missionId={m.id} szeneId={szene.id} titel={szene.titel} text={szene.vorlesetext} art={szene.gebiet} /> : null}
       {szene ? (
         <Card>
           <div data-test="szene">
@@ -261,4 +266,18 @@ export function VerlaufPage() {
 
 function VerlaufWuerfe() {
   return <WuerfelBereich nurLog />;
+}
+
+/** Spielleitung sieht auf der Karte dieselbe Gebietskarte wie die Spieler. */
+function SlSzenenKarte({ m, s }: { m: Mission; s: Spielstand }) {
+  const szene = szeneNachId(m, s.szeneId);
+  if (!szene) return null;
+  return (
+    <>
+      <GebietsKarte missionId={m.id} szeneId={szene.id} titel={szene.titel} text={szene.vorlesetext} art={szene.gebiet} />
+      <p className="muted klein mitte">
+        {m.titel} · {szene.titel}
+      </p>
+    </>
+  );
 }

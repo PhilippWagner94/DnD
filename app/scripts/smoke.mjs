@@ -176,6 +176,7 @@ try {
     await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
     await page.click('.nav >> text=Karte');
     await sichtbar(page, '[data-test=szene]');
+    await sichtbar(page, '[data-test=gebietskarte]');
     await sichtbar(page, '[data-test=erzaehlung] >> text=Ein kalter Wind');
     await page.click('[data-test=aktion-oeffnen]');
     await page.fill('[data-test=wunsch-text]', 'Ich schaue mir die Takelage an.');
@@ -183,7 +184,7 @@ try {
     await zu(page);
     await sichtbar(page, '[data-test=eigene-wuensche] >> text=wartet');
     await page.screenshot({ path: SCREENS + '16-spielfeld-erkundung.png', fullPage: true });
-    ok('Spieler sieht Szene und Erzählung und schickt einen Aktionswunsch');
+    ok('Spieler sieht Gebietskarte, Szene und Erzählung und schickt einen Aktionswunsch');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
     await sichtbar(page, '[data-test=hinweis] >> text=Takelage');
     await sichtbar(page, '[data-test=pult-zahl] >> text=1');
