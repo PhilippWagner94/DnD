@@ -79,6 +79,19 @@ try {
     await page.screenshot({ path: SCREENS + '5-testmodus.png' });
     ok('Testmodus: Umschalter wechselt auf Testspieler 2');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Würfel');
+    await page.fill('[data-test=festlegen]', '20');
+    await page.click('[data-test=wuerfel-W20]');
+    await sichtbar(page, '[data-test=ergebnis] >> text=Kritisch!');
+    ok('Testmodus: Würfel festlegen (20 → Kritisch)');
+    await page.fill('[data-test=festlegen]', '');
+    await page.click('text=Verdeckt würfeln');
+    await page.click('[data-test=wuerfel-W6]');
+    await sichtbar(page, '[data-test=log] >> text=verdeckt');
+    await page.screenshot({ path: SCREENS + '13-wuerfel-sl.png' });
+    ok('Spielleitung würfelt verdeckt, Log zeigt beide Würfe');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 2');
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
     await page.click('.nav >> text=Leitung');
     await page.click('text=Testspieler zufällig erstellen');
     await page.click('.nav >> text=Gruppe');
@@ -141,6 +154,13 @@ try {
     await sichtbar(page, 'text=Dein Charakter');
     await sichtbar(page, '.list >> text=Lyra');
     ok('Missionsseite zeigt den eigenen Charakter');
+    await page.click('.nav >> text=Spielfeld');
+    await page.click('.chips >> text=Geschick 7');
+    await page.click('[data-test=wuerfel-W20]');
+    await sichtbar(page, '[data-test=ergebnis] >> text=(Geschick)');
+    if ((await page.locator('[data-test=log] [data-test=wurf]').count()) !== 1) throw new Error('Log sollte 1 Wurf haben');
+    await page.screenshot({ path: SCREENS + '14-wuerfel-spieler.png' });
+    ok('Spieler würfelt eine Geschick-Probe, Wurf steht im Log');
     await ctx.close();
   }
 
@@ -156,6 +176,7 @@ try {
     const { ctx, page } = await neuerKontext(() => localStorage.setItem('dnd:token:v1', 'github_pat_test'));
     let abfragen = 0;
     const puts = [];
+    const wurfLog = { format: 'dnd-wuerfe', version: 1, wuerfe: [{ id: 'alt1', zeit: '2026-12-15T19:00:00.000Z', missionId: 'sudeki', wer: 'c-luise', name: 'Luise', geraet: 'fremd', wuerfel: 'W20', ergebnis: 3 }] };
     const luise = { format: 'dnd-charakter', version: 1, charakter: { id: 'c-luise', geaendert: '2026-12-15T19:00:00.000Z', geaendertVon: 'fremd', name: 'Luise', istTest: false, besitzer: 'fremd', level: 2, ep: 120, missionen: [], volk: 'zwerg', geschlecht: 'w', klasse: 'heiler', punkte: { glauben: 2 } } };
     await ctx.route('https://api.github.com/**', (route) => {
       abfragen++;
@@ -164,6 +185,9 @@ try {
       if (route.request().method() === 'PUT') {
         puts.push(u);
         return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: { sha: 'neu' } }) });
+      }
+      if (u.endsWith('/contents/dnd/missionen/sudeki/wuerfe.json')) {
+        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ sha: 'w' + wurfLog.wuerfe.length, encoding: 'base64', content: b64(wurfLog) }) });
       }
       if (u.endsWith('/contents/dnd/charaktere')) {
         return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify([{ type: 'file', name: 'c-luise.json', path: 'dnd/charaktere/c-luise.json', sha: 'l1' }]) });
@@ -209,6 +233,17 @@ try {
     await page.waitForTimeout(3500);
     if (!puts.some((u) => u.includes('/contents/dnd/charaktere/'))) throw new Error('Charakter wurde nicht hochgeladen');
     ok('Neuer Charakter wird nach dnd/charaktere/<id>.json hochgeladen');
+    if (await page.locator('[data-test=einblendung]').count()) throw new Error('Alte Würfe dürfen nicht eingeblendet werden');
+    wurfLog.wuerfe.push({ id: 'neu1', zeit: new Date().toISOString(), missionId: 'sudeki', wer: 'c-luise', name: 'Luise', geraet: 'fremd', wuerfel: 'W20', ergebnis: 17, anlass: 'Treibholz finden' });
+    await page.locator('[data-test=einblendung] >> text=Luise würfelt W20').waitFor({ state: 'visible', timeout: 10000 });
+    await page.screenshot({ path: SCREENS + '15-einblendung.png' });
+    ok('Neuer Wurf eines anderen Handys wird groß eingeblendet');
+    await page.click('[data-test=einblendung]');
+    await page.click('.nav >> text=Spielfeld');
+    await page.click('[data-test=wuerfel-W6]');
+    await page.waitForTimeout(1500);
+    if (!puts.some((u) => u.includes('/missionen/sudeki/wuerfe.json'))) throw new Error('Wurf wurde nicht hochgeladen');
+    ok('Eigener Wurf wird ins Mission-Log hochgeladen');
     await ctx.close();
   }
 } catch (e) {
