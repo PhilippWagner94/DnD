@@ -219,7 +219,7 @@ app/
   oder `gebiet-<art>.webp` vor, wird es stattdessen gezeigt.
 - **Kampfkarten-Hintergrund:** Liegt `public/karten/kampf-<boden>.webp` vor (boden wie in der Karte, planken, stein, schnee, gras, sand,
   erde), liegt das Bild unter dem Raster und die Kacheln werden durchsichtig. Ohne Bild bleiben die farbigen Kacheln.
-  Prompts für Meshy (Bild-Generator): `docs/MESHY-PROMPTS.md` Abschnitte C und D. Bilder erzeugt Philipp; ich committe sie.
+  Prompts für Meshy (Bild-Generator): `docs/MESHY-PROMPTS.md` Abschnitte C und D. Bilder erzeugt Philipp; ich committe sie. Seit 16.12. abends liegen alle 6 Kampf- und 8 Gebietskarten vor (Higgsfield, quadratisch geliefert, auf 800 × 1000 bzw. 1200 × 800 zugeschnitten, WebP, zusammen ca. 3 MB, offline im Cache).
 
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
