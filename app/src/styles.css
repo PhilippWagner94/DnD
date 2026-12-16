@@ -1321,17 +1321,74 @@ h2 {
   position: relative;
   background: #3b3326;
 }
-.zelle.f1 { background: #c9d6dc; }
-.zelle.f2 { background: #1b1713; }
-.zelle.f3 { background: #1e4f6b; }
-.zelle.f4 { background: #6b4a26; }
-.zelle.f4::after { content: '📦'; font-size: calc(var(--zelle) * 0.5); }
-.zelle.f2::after { content: '🪨'; font-size: calc(var(--zelle) * 0.5); }
-.zelle.gruen {
-  background: #3f7a35;
-  box-shadow: inset 0 0 0 2px #8fc27a;
+/* Gelände-Kacheln: Grundfarbe je Boden (--b) mit leichter Abwandlung je Feld (v0–v3) und Struktur per Verlauf */
+.karte { --b: #5a4630; --b2: #4d3b28; }
+.karte.boden-planken { --b: #7a5534; --b2: #5e4027; }
+.karte.boden-stein { --b: #5d5a55; --b2: #4a4743; }
+.karte.boden-schnee { --b: #dfe8ee; --b2: #c6d3dc; }
+.karte.boden-gras { --b: #4f7a36; --b2: #3f652b; }
+.karte.boden-sand { --b: #c9a86a; --b2: #b69355; }
+.karte.boden-erde { --b: #6a5238; --b2: #57432e; }
+.zelle.f0 { background: var(--b); }
+.zelle.f0.v1 { background: linear-gradient(135deg, var(--b) 60%, var(--b2)); }
+.zelle.f0.v2 { background: radial-gradient(circle at 30% 70%, var(--b2) 0 12%, var(--b) 14%); }
+.zelle.f0.v3 { background: linear-gradient(var(--b), var(--b2)); }
+.boden-planken .zelle.f0 {
+  background:
+    linear-gradient(90deg, transparent 0 calc(50% - 1px), rgba(0, 0, 0, 0.35) calc(50% - 1px) calc(50% + 1px), transparent 0),
+    linear-gradient(var(--b), var(--b2));
 }
-.zelle.f1.gruen { background: #9fd18f; }
+.boden-planken .zelle.f0.v1,
+.boden-planken .zelle.f0.v3 {
+  background:
+    linear-gradient(90deg, transparent 0 calc(33% - 1px), rgba(0, 0, 0, 0.35) 0 calc(33% + 1px), transparent 0 calc(66% - 1px), rgba(0, 0, 0, 0.35) 0 calc(66% + 1px), transparent 0),
+    linear-gradient(var(--b2), var(--b));
+}
+.boden-stein .zelle.f0.v2 {
+  background: linear-gradient(45deg, var(--b) 48%, rgba(0, 0, 0, 0.3) 49% 51%, var(--b) 52%);
+}
+.boden-gras .zelle.f0.v2::before,
+.boden-sand .zelle.f0.v2::before {
+  content: '';
+  position: absolute;
+  inset: 25% 35%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+/* Tiefschnee: weiß mit Flocken, kostet 2 Bewegung */
+.zelle.f1 { background: radial-gradient(circle at 30% 30%, #fff 0 8%, transparent 9%), radial-gradient(circle at 70% 65%, #fff 0 7%, transparent 8%), #c9d6dc; }
+.boden-schnee .zelle.f1 { background: radial-gradient(circle at 30% 30%, #fff 0 8%, transparent 9%), radial-gradient(circle at 70% 65%, #fff 0 7%, transparent 8%), #a9bccb; }
+/* Fels */
+.zelle.f2 { background: radial-gradient(circle at 35% 30%, #8a8580, #4a4642 55%, #2a2724); }
+.boden-schnee .zelle.f2 { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #8a8f95 30%, #4c5258 70%); }
+/* Wasser mit Wellen */
+.zelle.f3 {
+  background:
+    repeating-linear-gradient(170deg, transparent 0 6px, rgba(255, 255, 255, 0.18) 6px 8px),
+    linear-gradient(#2c6f93, #1a4a66);
+}
+.boden-schnee .zelle.f3 { background: repeating-linear-gradient(170deg, transparent 0 6px, rgba(255, 255, 255, 0.35) 6px 8px), linear-gradient(#9fd0e6, #6aa7c4); }
+/* Kisten */
+.zelle.f4 {
+  background:
+    linear-gradient(45deg, transparent 46%, rgba(0, 0, 0, 0.3) 47% 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgba(0, 0, 0, 0.3) 47% 53%, transparent 54%),
+    #8a6232;
+  box-shadow: inset 0 0 0 3px #5b3f1e;
+}
+.zelle.f4::after { content: '📦'; font-size: calc(var(--zelle) * 0.5); }
+.zelle.f2::after { content: '🪨'; font-size: calc(var(--zelle) * 0.45); opacity: 0.85; }
+/* Erreichbar: grüner Schleier über dem Boden, damit die Kachel sichtbar bleibt */
+.zelle.gruen { box-shadow: inset 0 0 0 2px #8fe07a; }
+.zelle.gruen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(80, 200, 70, 0.38);
+  pointer-events: none;
+}
+.zelle .token { position: relative; z-index: 1; }
 .zelle.ziel {
   box-shadow: inset 0 0 0 3px var(--danger);
 }

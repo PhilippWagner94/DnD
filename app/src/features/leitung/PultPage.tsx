@@ -16,7 +16,7 @@ import {
   wunschErledigen,
 } from '../../lib/spielstand';
 import type { Aktionswunsch, Spielstand } from '../../lib/typen';
-import { aufstellen, karteErzeugen, reihenfolgeBestimmen } from '../../lib/kampf';
+import { aufstellen, bodenRaten, karteErzeugen, reihenfolgeBestimmen } from '../../lib/kampf';
 import { cryptoZufall } from '../../lib/wuerfel';
 import { kampfAktion, useKampf } from '../../store/kampf';
 import { spielAendern, useSpiel } from '../../store/spiel';
@@ -230,7 +230,8 @@ function KampfStarten({ szene }: { szene: Szene }) {
   const laeuft = stand && !stand.ende;
   function starten() {
     const gelaende = /schnee|eis|frost|kälte/i.test(szene.vorlesetext + (szene.regeln ?? []).join(' ')) ? 'schnee' : 'normal';
-    const karte = karteErzeugen(Math.floor(cryptoZufall() * 1e9), gelaende);
+    const boden = szene.boden ?? (gelaende === 'schnee' ? 'schnee' : bodenRaten(`${szene.titel} ${szene.vorlesetext}`));
+    const karte = karteErzeugen(Math.floor(cryptoZufall() * 1e9), gelaende, 8, 10, boden);
     const teilnehmer = aufstellen(karte, mitspieler, szene.gegner ?? []);
     const { reihenfolge, wuerfe } = reihenfolgeBestimmen(teilnehmer, () => 1 + Math.floor(cryptoZufall() * 6));
     kampfAktion({ art: 'start', kampfId: neueId(), titel: szene.titel, karte, teilnehmer, reihenfolge, initiative: wuerfe, istTest: geraet.testmodus || undefined });

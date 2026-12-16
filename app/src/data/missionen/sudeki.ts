@@ -129,6 +129,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'kampf-raeuber',
+      boden: 'planken',
       titel: 'Kampf im Laderaum',
       typ: 'kampf',
       vorlesetext:
@@ -317,6 +318,7 @@ export const SUDEKI: Mission = {
     },
     {
       id: 'yeti',
+      boden: 'schnee',
       titel: 'Der Wächter',
       typ: 'kampf',
       vorlesetext:

@@ -57,6 +57,8 @@ export interface Szene {
   belohnung?: Belohnung;
   /** nur für die Spielleitung */
   geheim?: string;
+  /** Aussehen der Karte; ohne Angabe aus dem Text geraten */
+  boden?: 'planken' | 'stein' | 'schnee' | 'gras' | 'sand' | 'erde';
 }
 
 export interface Mission {

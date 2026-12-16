@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.7.0 (Phase 6 fertig). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.7.1 (Phase 6 fertig, Gelände-Kacheln). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -184,6 +184,12 @@ app/
 - **Nachladen:** Armbrust und Pistole schießen nur jede zweite Runde; Skills gehen trotzdem.
 - **Belohnen:** Gegenstände weiter als Freitext (für Erfundenes), dazu Vorschläge aus der Item-Liste; erkannte Namen werden anlegbar.
 
+## Gelände-Kacheln (0.7.1, Wunsch Philipp)
+- Karte hat `boden` (planken, stein, schnee, gras, sand, erde), nur fürs Aussehen. Szene kann `boden` fest vorgeben, sonst wird er
+  aus Titel und Vorlesetext geraten (`bodenRaten`). Alte Kämpfe ohne `boden` zeigen Erde.
+- Reine CSS-Kacheln (Verläufe, keine Bilddateien): je Feld eine feste Abwandlung (`feldVariante`), Wasser mit Wellen, Fels, Kisten,
+  Tiefschnee mit Flocken. Erreichbare Felder als grüner Schleier, damit der Boden sichtbar bleibt. Bild-Kacheln (Meshy) später möglich.
+
 ## Konventionen
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
@@ -203,3 +209,4 @@ app/
 - **0.5.1 (16.12.2026)** Sparsamer Abgleich: ein bedingter Abruf pro Takt.
 - **0.6.0 (16.12.2026)** WLAN-Modus (Spielleitung als Host) und Kampf-Aktionsleiste.
 - **0.7.0 (16.12.2026)** Phase 6: Ausrüstung, Inventar, Skills, Level-Aufstieg.
+- **0.7.1 (16.12.2026)** Farbige Gelände-Kacheln auf der Kampfkarte (Wunsch Philipp).
