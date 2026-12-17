@@ -35,7 +35,7 @@ export function setzeTestmodus(g: Geraet, an: boolean): Geraet {
 
 /** Darf dieses Gerät die Figur steuern (Würfe, Züge, Charakterblatt ändern)? */
 export function darfSteuern(g: Geraet, c: Charakter): boolean {
-  if (c.geloescht) return false;
+  if (c.geloescht || c.belohnungen?.some((b) => b.art === 'loeschung')) return false;
   if (g.rolle === 'spieler') return !c.istTest && c.id === g.spielerId;
   if (g.rolle === 'spielleitung') return g.testmodus;
   return false;
@@ -127,5 +127,5 @@ export function testdatenLoeschen(charaktere: Charakter[], g: Geraet): { charakt
 
 /** Was in Gruppen-Listen angezeigt wird: Testcharaktere nur bei aktivem Testmodus. */
 export function sichtbareCharaktere(charaktere: Charakter[], testmodus: boolean): Charakter[] {
-  return charaktere.filter((c) => !c.geloescht && (testmodus || !c.istTest));
+  return charaktere.filter((c) => !c.geloescht && !c.belohnungen?.some((b) => b.art === 'loeschung') && (testmodus || !c.istTest));
 }

@@ -17,7 +17,9 @@ export const DAUER_TEXT: Record<EffektDauer | 'dauerhaft', string> = {
 export type BelohnungEingabe =
   | { art: 'ep'; wert: number; grund?: string }
   | { art: 'stat'; stat: StatId; wert: number; dauer: EffektDauer | 'dauerhaft'; grund?: string }
-  | { art: 'gegenstand'; gegenstand: string; item?: Item; grund?: string };
+  | { art: 'gegenstand'; gegenstand: string; item?: Item; grund?: string }
+  | { art: 'leben'; wert: number; grund?: string }
+  | { art: 'loeschung'; grund?: string };
 
 export class BelohnungFehler extends Error {}
 
@@ -31,6 +33,11 @@ export function belohnungErstellen(e: BelohnungEingabe, id: string, von: string,
     if (!Number.isFinite(e.wert) || e.wert === 0) throw new BelohnungFehler('Bitte einen Wert angeben (z. B. +1).');
     return { ...basis, art: 'stat', stat: e.stat, wert: Math.round(e.wert), dauer: e.dauer };
   }
+  if (e.art === 'leben') {
+    if (!Number.isFinite(e.wert) || e.wert === 0) throw new BelohnungFehler('Bitte angeben, wie viel Leben.');
+    return { ...basis, art: 'leben', wert: Math.round(e.wert) };
+  }
+  if (e.art === 'loeschung') return { ...basis, art: 'loeschung' };
   if (!e.gegenstand.trim()) throw new BelohnungFehler('Bitte den Gegenstand benennen.');
   return { ...basis, art: 'gegenstand', gegenstand: e.gegenstand.trim(), ...(e.item ? { item: e.item } : {}) };
 }
@@ -51,10 +58,12 @@ export function belohnungText(b: Belohnung, c?: Pick<Charakter, 'volk'>): string
     const name = STATS.find((s) => s.id === b.stat)?.name ?? '';
     return `${(b.wert ?? 0) > 0 ? '+' : ''}${b.wert ?? 0} ${name} ${DAUER_TEXT[b.dauer ?? 'dauerhaft']}`;
   }
+  if (b.art === 'leben') return `${(b.wert ?? 0) > 0 ? '+' : ''}${b.wert ?? 0} Leben`;
+  if (b.art === 'loeschung') return 'Charakter gelöscht';
   return `🎁 ${b.gegenstand ?? 'Gegenstand'}`;
 }
 
 /** Neue Belohnungen, die der Spieler noch nicht gesehen hat (für die Einblendung). */
 export function neueBelohnungen(c: Charakter | undefined, gesehen: Set<string>): Belohnung[] {
-  return (c?.belohnungen ?? []).filter((b) => !gesehen.has(b.id));
+  return (c?.belohnungen ?? []).filter((b) => !gesehen.has(b.id) && b.art !== 'loeschung');
 }

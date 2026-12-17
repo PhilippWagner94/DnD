@@ -19,7 +19,7 @@ export interface BelohnenVorgabe {
   grund?: string;
 }
 
-type Art = BelohnungEingabe['art'];
+type Art = 'ep' | 'stat' | 'gegenstand';
 
 /** Freie Belohnung der Spielleitung (KONZEPT Abschnitt 25): EP, Stat-Punkte (zeitweise oder dauerhaft), Gegenstände. */
 export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: boolean; onClose: () => void; vorgabe?: BelohnenVorgabe; fertig?: (text: string) => void }) {

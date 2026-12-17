@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.10.0 (Phase 7 fertig, Wünsche vom 16.12. nachmittags und abends). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.11.0 (Phase 7 fertig, Wünsche vom 16./17.12.). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -221,6 +221,21 @@ app/
   erde), liegt das Bild unter dem Raster und die Kacheln werden durchsichtig. Ohne Bild bleiben die farbigen Kacheln.
   Prompts für Meshy (Bild-Generator): `docs/MESHY-PROMPTS.md` Abschnitte C und D. Bilder erzeugt Philipp; ich committe sie. Seit 16.12. abends liegen alle 6 Kampf- und 8 Gebietskarten vor (Higgsfield, quadratisch geliefert, auf 800 × 1000 bzw. 1200 × 800 zugeschnitten, WebP, zusammen ca. 3 MB, offline im Cache).
 
+## Wünsche Philipp 17.12. morgens (0.11.0)
+- **Team-Tab mit Menü:** Tipp auf ein Mitglied öffnet ein Menü. Spieler: ✉️ private Nachricht (Chat), 🤝 Handeln (Gegenstand
+  geben, Tauschen = beide geben), ✚ Heilen (nur Heiler, W6 + Glauben/3, einmal pro Szene, auch sich selbst). Eigene Karte: Link
+  zum Charakter. Die **Spielleitung steht als eigene Karte** oben: Aktionswunsch oder neue Art „✉️ Nachricht / Frage“ an die SL
+  (geht über die Aktionswünsche, also nur während einer Mission) und der Verlauf „unter vier Augen“.
+- **Spielleitung im Team:** 🤫 Flüstern, 🎁 Belohnen, ⚖️ Bestrafen (EP abziehen, 1 Level abziehen, auf Level 1 zurücksetzen,
+  Leben abziehen, Stat dauerhaft −1), 🗑️ Löschen mit Sicherheitsabfrage. Strafen stehen nur beim Spieler im Verlauf (geflüstert).
+- **Technik (niemand schreibt fremde Dateien):** Nachrichten stehen beim Absender (`nachrichten`), Heilungen als `geschenke` mit
+  `leben`. Strafen/Löschen sind Belohnungs-Einträge (`ep` negativ, neue Arten `leben` und `loeschung`). Level abziehen = EP so weit
+  abziehen, dass man am Anfang des Ziel-Levels steht. Das Handy des Besitzers rechnet nach: Leben anrechnen (`lebenAngerechnet`),
+  zu viele Skills/Skillpunkte kappen (neueste Skills zuerst, Punkte vom höchsten Stat), gelöscht übernehmen. Gelöschte sind sofort
+  bei allen ausgeblendet. Nachrichten von Mitspielern ploppen als Hinweis auf; im Team zeigt ein ✉️-Chip die Anzahl.
+- **Pult ohne Verlauf:** nur noch der Link zum Verlauf-Tab. Der Verlauf-Tab zeigt der Spielleitung ohnehin alles, inklusive
+  Geflüstertem mit Empfänger; Spieler sehen dort nur, was für sie bestimmt ist.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -264,3 +279,4 @@ app/
 - **0.8.0 (16.12.2026)** Phase 7: Spezialfelder (Rennen, Labyrinth, Rätsel).
 - **0.9.0 (16.12.2026)** Spielfeld aufgeräumt, Verlauf-Tab, Würfeln schnell/selbst, eigene Gegenstände, Handel.
 - **0.10.0 (16.12.2026)** Leiste der Spielleitung, Hinweise, Team privat, Gebietskarte, Kampf-Hintergrundbilder.
+- **0.11.0 (17.12.2026)** Team-Menü (Nachricht, Handeln, Heilen, SL-Karte), Strafen und Löschen durch die SL, Pult ohne Verlauf.

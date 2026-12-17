@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { hinweiseSpielleitung, hinweiseSpieler, type Hinweis } from '../../lib/hinweise';
+import { hinweiseNachrichten, hinweiseSpielleitung, hinweiseSpieler, type Hinweis } from '../../lib/hinweise';
 import { useSpiel } from '../../store/spiel';
 import { useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
@@ -27,7 +27,7 @@ function speichere(s: Set<string>) {
 }
 
 export function HinweisEinblendung() {
-  const { geraet } = useStand();
+  const { geraet, daten } = useStand();
   const m = useAktuelleMission();
   const { spielstand, wuensche } = useSpiel();
   const { log } = useWuerfe();
@@ -35,12 +35,16 @@ export function HinweisEinblendung() {
   const s = m && spielstand?.missionId === m.id ? spielstand : null;
   const istSL = geraet.aktiveRolle.art === 'spielleitung';
   const wer = geraet.aktiveRolle.art === 'spieler' ? geraet.aktiveRolle.id : undefined;
-  const alle: Hinweis[] = istSL ? hinweiseSpielleitung(wuensche, s) : wer ? hinweiseSpieler(s, wer, wuensche, log) : [];
+  const alle: Hinweis[] = istSL
+    ? hinweiseSpielleitung(wuensche, s)
+    : wer
+      ? [...hinweiseSpieler(s, wer, wuensche, log), ...hinweiseNachrichten(wer, daten.charaktere)].sort((a, b) => a.zeit.localeCompare(b.zeit))
+      : [];
   const [gesehen, setGesehen] = useState<Set<string> | null>(() => lade());
 
   // Erster Start: Vorhandenes nicht nachträglich einblenden
   useEffect(() => {
-    if (gesehen || !s) return;
+    if (gesehen || (!s && !alle.length)) return;
     const g = new Set(alle.map((h) => h.id));
     speichere(g);
     setGesehen(g);

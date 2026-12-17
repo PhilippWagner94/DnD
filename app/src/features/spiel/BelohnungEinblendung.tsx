@@ -55,8 +55,8 @@ export function BelohnungEinblendung() {
   return (
     <div className="einblendung belohnung" data-test="belohnung-einblendung" onClick={weiter}>
       <div className="karte">
-        <div className="wer">Belohnung für {c.name}</div>
-        <div className="gross">🎁</div>
+        <div className="wer">{(b.wert ?? 0) < 0 ? 'Strafe für' : b.art === 'leben' ? 'Heilung für' : 'Belohnung für'} {c.name}</div>
+        <div className="gross">{(b.wert ?? 0) < 0 ? '⚖️' : b.art === 'leben' ? '✚' : '🎁'}</div>
         <div className="text">{belohnungText(b, c)}</div>
         {b.grund ? <div className="anlass">{b.grund}</div> : null}
         {neu.length > 1 ? <small className="mehr">+{neu.length - 1} weitere</small> : null}

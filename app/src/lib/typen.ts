@@ -40,7 +40,8 @@ export interface Effekt {
 export interface Belohnung {
   id: string;
   zeit: string;
-  art: 'ep' | 'stat' | 'gegenstand';
+  /** leben: Heilung (+) oder Schaden (−), vom Besitzer-Handy übernommen; loeschung: Spielleitung hat den Charakter gelöscht */
+  art: 'ep' | 'stat' | 'gegenstand' | 'leben' | 'loeschung';
   wert?: number;
   stat?: StatId;
   /** bei Stat: dauerhaft oder temporär */
@@ -60,6 +61,16 @@ export interface Geschenk {
   an: string;
   gegenstand: string;
   item?: import('../data/items').Item;
+  /** Heilung statt Gegenstand (Heiler außerhalb des Kampfes) */
+  leben?: number;
+}
+
+/** Private Nachricht an einen Mitspieler (steht am Charakter des Absenders). */
+export interface Nachricht {
+  id: string;
+  zeit: string;
+  an: string;
+  text: string;
 }
 
 /** Charakter, unabhängig von der Mission (eigene Datei dnd/charaktere/<id>.json). */
@@ -96,6 +107,12 @@ export interface Charakter extends Basis {
   abgegeben?: string[];
   /** Geschenke an Mitspieler; das Handy des Empfängers übernimmt sie als Belohnung (keine fremden Dateien schreiben) */
   geschenke?: Geschenk[];
+  /** private Nachrichten an Mitspieler (der Empfänger liest sie aus dieser Datei) */
+  nachrichten?: Nachricht[];
+  /** IDs der Leben-Belohnungen, die schon aufs Leben angerechnet sind */
+  lebenAngerechnet?: string[];
+  /** zuletzt außerhalb des Kampfes geheilt (Mission:Szene) – einmal pro Szene */
+  geheiltIn?: string;
   /** Würfeln im Kampf: schnell = automatisch (Standard), manuell = selbst auf den Würfel tippen */
   wuerfeln?: 'schnell' | 'manuell';
   /** gewählte Klassen-Skills (IDs aus data/skills.ts), einer pro Levelaufstieg */
@@ -205,7 +222,7 @@ export interface Aktionswunsch {
   wer: string;
   name: string;
   geraet: string;
-  art: 'untersuchen' | 'sprechen' | 'benutzen' | 'gehen' | 'frei';
+  art: 'untersuchen' | 'sprechen' | 'benutzen' | 'gehen' | 'frei' | 'nachricht';
   text: string;
   istTest?: boolean;
   gesteuertVon?: 'spielleitung';

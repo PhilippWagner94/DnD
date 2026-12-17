@@ -20,6 +20,7 @@ import PinSperre from './features/start/PinSperre';
 import Rollenwahl from './features/start/Rollenwahl';
 import { charakterSpeichern, holeStand, useStand } from './store/store';
 import { geschenkeUebernehmen } from './lib/inventar';
+import { istGeloescht, lebenAnrechnen, nachAbstiegKorrigieren } from './lib/team';
 import { useKampf } from './store/kampf';
 import { kampfDran } from './features/kampf/KampfAnsicht';
 import { starteAbfrage, tageBisAblauf, useSync } from './store/sync';
@@ -63,8 +64,12 @@ export default function App() {
     const { daten: d, geraet: g } = holeStand();
     for (const c of d.charaktere) {
       if (c.besitzer !== g.id) continue;
-      const neu = geschenkeUebernehmen(c, d.charaktere);
-      if (neu !== c) charakterSpeichern(neu);
+      if (c.geloescht) continue;
+      // Geschenke und Heilungen übernehmen, Leben-Einträge anrechnen, nach einer Strafe Skills/Punkte kappen,
+      // von der Spielleitung gelöschte Charaktere auch selbst als gelöscht markieren.
+      let neu = nachAbstiegKorrigieren(lebenAnrechnen(geschenkeUebernehmen(c, d.charaktere)));
+      if (istGeloescht(neu)) neu = { ...neu, geloescht: true };
+      if (JSON.stringify(neu) !== JSON.stringify(c)) charakterSpeichern(neu);
     }
   }, [daten.charaktere]);
 
