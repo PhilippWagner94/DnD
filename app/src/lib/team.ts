@@ -1,7 +1,7 @@
 import { BALANCE } from '../data/balance';
 import { klasseNachId } from '../data/klassen';
 import type { BelohnungEingabe } from './belohnung';
-import type { Charakter, Geschenk, Nachricht } from './typen';
+import type { Charakter, Geschenk, Hilfe, Nachricht } from './typen';
 import { abgeleitet, epFuerAufstieg, gesamtEp, gesamtWerte, punkteGesamt, punkteVerteilt, STAT_IDS, stufe } from './werte';
 import { gelernteSkills } from './ausruestung';
 
@@ -116,4 +116,31 @@ export function nachAbstiegKorrigieren(c: Charakter): Charakter {
     neu = { ...neu, punkte };
   }
   return neu;
+}
+
+// ---------- Helfen: Vorteil auf die nächste Probe ----------
+
+/** Helfen: einmal pro Szene, nicht sich selbst. Der andere bekommt Vorteil auf seine nächste Probe. */
+export function helfen(c: Charakter, ziel: Charakter, szene: string, id: string, jetzt = new Date()): Charakter {
+  if (c.id === ziel.id) throw new TeamFehler('Du kannst dir nicht selbst helfen.');
+  if (c.hilfen?.some((h) => h.szene === szene)) throw new TeamFehler('Du hast in dieser Szene schon geholfen.');
+  const h: Hilfe = { id, zeit: jetzt.toISOString(), an: ziel.id, szene };
+  return { ...c, hilfen: [...(c.hilfen ?? []), h] };
+}
+
+export function hatGeholfen(c: Charakter, szene: string): boolean {
+  return !!c.hilfen?.some((h) => h.szene === szene);
+}
+
+/** Noch nicht genutzte Hilfen anderer für diesen Charakter, älteste zuerst. */
+export function offeneHilfen(ich: Charakter, alle: Charakter[]): (Hilfe & { vonName: string })[] {
+  return alle
+    .filter((c) => c.id !== ich.id && !istGeloescht(c))
+    .flatMap((c) => (c.hilfen ?? []).filter((h) => h.an === ich.id && !ich.hilfeGenutzt?.includes(h.id)).map((h) => ({ ...h, vonName: c.name })))
+    .sort((a, b) => a.zeit.localeCompare(b.zeit));
+}
+
+export function hilfeNutzen(c: Charakter, id: string): Charakter {
+  if (c.hilfeGenutzt?.includes(id)) return c;
+  return { ...c, hilfeGenutzt: [...(c.hilfeGenutzt ?? []), id] };
 }

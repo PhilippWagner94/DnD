@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.11.0 (Phase 7 fertig, Wünsche vom 16./17.12.). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 16.12.2026, Version 0.11.1 (Phase 7 fertig, Wünsche vom 16./17.12.). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -233,6 +233,9 @@ app/
   abziehen, dass man am Anfang des Ziel-Levels steht. Das Handy des Besitzers rechnet nach: Leben anrechnen (`lebenAngerechnet`),
   zu viele Skills/Skillpunkte kappen (neueste Skills zuerst, Punkte vom höchsten Stat), gelöscht übernehmen. Gelöschte sind sofort
   bei allen ausgeblendet. Nachrichten von Mitspielern ploppen als Hinweis auf; im Team zeigt ein ✉️-Chip die Anzahl.
+- **0.11.1:** 🙌 **Helfen** (einmal pro Szene, `hilfen` am Helfer): der andere hat Vorteil auf seine nächste Probe (hebt sich mit
+  Nachteil auf), steht im Anlass „(Hilfe von …)“ und wird mit `hilfeGenutzt` verbraucht; ploppt beim anderen auf.
+  👁️ **Ausrüstung ansehen** (Spieler und SL): angelegte Teile, Rüstung, Level, Skills – keine Werte.
 - **Pult ohne Verlauf:** nur noch der Link zum Verlauf-Tab. Der Verlauf-Tab zeigt der Spielleitung ohnehin alles, inklusive
   Geflüstertem mit Empfänger; Spieler sehen dort nur, was für sie bestimmt ist.
 
@@ -280,3 +283,4 @@ app/
 - **0.9.0 (16.12.2026)** Spielfeld aufgeräumt, Verlauf-Tab, Würfeln schnell/selbst, eigene Gegenstände, Handel.
 - **0.10.0 (16.12.2026)** Leiste der Spielleitung, Hinweise, Team privat, Gebietskarte, Kampf-Hintergrundbilder.
 - **0.11.0 (17.12.2026)** Team-Menü (Nachricht, Handeln, Heilen, SL-Karte), Strafen und Löschen durch die SL, Pult ohne Verlauf.
+- **0.11.1 (17.12.2026)** Team-Menü: Helfen (Vorteil auf die nächste Probe) und Ausrüstung ansehen.

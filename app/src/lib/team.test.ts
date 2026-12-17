@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { belohnungAnwenden, belohnungErstellen } from './belohnung';
 import { geschenkeUebernehmen } from './inventar';
-import { epBisLevel, heilen, istGeloescht, lebenAnrechnen, levelAbzug, nachAbstiegKorrigieren, nachrichtenAn, nachrichtSenden, TeamFehler, unterhaltung } from './team';
+import { epBisLevel, hatGeholfen, heilen, helfen, hilfeNutzen, offeneHilfen, istGeloescht, lebenAnrechnen, levelAbzug, nachAbstiegKorrigieren, nachrichtenAn, nachrichtSenden, TeamFehler, unterhaltung } from './team';
 import type { Charakter } from './typen';
 import { abgeleitet, gesamtWerte, punkteGesamt, punkteVerteilt, stufe } from './werte';
 
@@ -67,5 +67,19 @@ describe('Team: Strafen und Löschen', () => {
     const c = belohnungAnwenden(held(), belohnungErstellen({ art: 'loeschung' }, 'b1', 'sl'));
     expect(istGeloescht(c)).toBe(true);
     expect(istGeloescht(held())).toBe(false);
+  });
+});
+
+describe('Team: Helfen', () => {
+  it('gibt einmal pro Szene Vorteil auf die nächste Probe des anderen', () => {
+    const a = held({ id: 'a', name: 'Mira' });
+    const b = held({ id: 'b', name: 'Bodo' });
+    const a2 = helfen(a, b, 'm:s1', 'h1');
+    expect(hatGeholfen(a2, 'm:s1')).toBe(true);
+    expect(() => helfen(a2, b, 'm:s1', 'h2')).toThrow(TeamFehler);
+    expect(() => helfen(a, a, 'm:s1', 'h3')).toThrow(TeamFehler);
+    expect(offeneHilfen(b, [a2, b]).map((h) => h.vonName)).toEqual(['Mira']);
+    const b2 = hilfeNutzen(b, 'h1');
+    expect(offeneHilfen(b2, [a2, b2])).toEqual([]);
   });
 });

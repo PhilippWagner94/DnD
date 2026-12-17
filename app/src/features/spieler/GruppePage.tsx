@@ -7,13 +7,13 @@ import { STATS } from '../../data/balance';
 import { itemBeschreibung } from '../../data/items';
 import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
-import { inventarEintraege } from '../../lib/ausruestung';
+import { angelegt, gelernteSkills, inventarEintraege, itemSkills, ruestungsWert, SLOT_NAME } from '../../lib/ausruestung';
 import { belohnungErstellen, belohnungText, type BelohnungEingabe } from '../../lib/belohnung';
 import { privatVerlauf } from '../../lib/hinweise';
 import { verschenken } from '../../lib/inventar';
 import { darfSteuern, sichtbareCharaktere } from '../../lib/rolle';
 import { erzaehlen } from '../../lib/spielstand';
-import { heilen, kannHeilen, levelAbzug, nachrichtSenden, TeamFehler, unterhaltung } from '../../lib/team';
+import { hatGeholfen, heilen, helfen, kannHeilen, levelAbzug, nachrichtSenden, TeamFehler, unterhaltung } from '../../lib/team';
 import type { Charakter, StatId } from '../../lib/typen';
 import { augen } from '../../lib/wuerfel';
 import { abgeleitet, gesamtWerte, istFertig, stufe } from '../../lib/werte';
@@ -27,7 +27,7 @@ import { AktionsWunsch } from './SpielfeldPage';
 // Spielleitung: Flüstern, Belohnen, Bestrafen (EP, Level, Leben, Stat), Löschen mit Sicherheitsabfrage.
 
 type Menue = { art: 'mitglied'; id: string } | { art: 'spielleitung' } | null;
-type Unter = 'nachricht' | 'geben' | 'fluestern' | 'strafe' | 'loeschen' | null;
+type Unter = 'nachricht' | 'geben' | 'fluestern' | 'strafe' | 'loeschen' | 'ansehen' | null;
 
 function lebenVon(c: Charakter) {
   const max = abgeleitet(c, gesamtWerte(c)).leben;
@@ -158,6 +158,18 @@ function SpielerMenue({ ich, ziel, unter, setUnter, szene, fertig }: { ich: Char
     }
   }
 
+  function hilf() {
+    try {
+      const aktuell = holeStand().daten.charaktere.find((c) => c.id === ich.id) ?? ich;
+      charakterSpeichern(helfen(aktuell, ziel, szene, neueId()));
+      fertig(`Du hilfst ${ziel.name}: Vorteil auf die nächste Probe.`);
+      setFehler('');
+    } catch (e) {
+      setFehler(e instanceof TeamFehler ? e.message : 'Helfen fehlgeschlagen.');
+    }
+  }
+
+  if (unter === 'ansehen') return <Ansehen c={ziel} zurueck={() => setUnter(null)} />;
   if (unter === 'nachricht') return <Unterhaltung ich={ich} er={ziel} zurueck={() => setUnter(null)} />;
   if (unter === 'geben') return <Geben ich={ich} an={ziel} zurueck={() => setUnter(null)} fertig={fertig} />;
 
@@ -182,6 +194,18 @@ function SpielerMenue({ ich, ziel, unter, setUnter, szene, fertig }: { ich: Char
             <div className="main">
               <div className="title">🤝 Handeln</div>
               <div className="sub">Gegenstand geben (Tauschen: beide geben)</div>
+            </div>
+          </button>
+          <button className="row" data-test="menue-helfen" disabled={!steuerbar || hatGeholfen(ich, szene)} onClick={hilf}>
+            <div className="main">
+              <div className="title">🙌 Helfen</div>
+              <div className="sub">{hatGeholfen(ich, szene) ? 'in dieser Szene schon geholfen' : `${ziel.name} hat Vorteil auf die nächste Probe · einmal pro Szene`}</div>
+            </div>
+          </button>
+          <button className="row" data-test="menue-ansehen" onClick={() => setUnter('ansehen')}>
+            <div className="main">
+              <div className="title">👁️ Ausrüstung ansehen</div>
+              <div className="sub">Was {ziel.name} trägt und kann</div>
             </div>
           </button>
         </>
@@ -317,6 +341,7 @@ function SlMenue({
         {!s ? <p className="muted">Flüstern geht, sobald eine Mission läuft.</p> : null}
       </div>
     );
+  if (unter === 'ansehen') return <Ansehen c={ziel} zurueck={() => setUnter(null)} />;
   if (unter === 'strafe') return <Strafe ziel={ziel} zurueck={() => setUnter(null)} fertig={fertig} />;
   if (unter === 'loeschen')
     return (
@@ -355,6 +380,12 @@ function SlMenue({
             <div className="sub">EP, Stat-Punkte oder Gegenstand</div>
           </div>
         </button>
+        <button className="row" data-test="menue-ansehen" onClick={() => setUnter('ansehen')}>
+          <div className="main">
+            <div className="title">👁️ Ausrüstung ansehen</div>
+            <div className="sub">Angelegtes und Skills</div>
+          </div>
+        </button>
         <button className="row" data-test="menue-strafe" onClick={() => setUnter('strafe')}>
           <div className="main">
             <div className="title">⚖️ Bestrafen</div>
@@ -370,6 +401,42 @@ function SlMenue({
       </div>
       {children}
     </>
+  );
+}
+
+/** Was jemand trägt und kann (keine Werte, wie im Team üblich). */
+function Ansehen({ c, zurueck }: { c: Charakter; zurueck: () => void }) {
+  const an = angelegt(c);
+  const skills = [...gelernteSkills(c), ...itemSkills(c)];
+  return (
+    <div data-test="ansehen">
+      <button className="link-btn" onClick={zurueck}>
+        ‹ zurück
+      </button>
+      <div className="list">
+        {(Object.keys(SLOT_NAME) as (keyof typeof SLOT_NAME)[]).map((slot) => (
+          <div key={slot} className="row">
+            <div className="main">
+              <div className="title">
+                {SLOT_NAME[slot]}: {an[slot]?.name ?? <span className="muted">–</span>}
+              </div>
+              {an[slot] ? <div className="sub">{itemBeschreibung(an[slot]!)}</div> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="muted klein">Rüstung {ruestungsWert(c)} · Level {stufe(c)}</p>
+      <span className="feldname">Skills</span>
+      {skills.length ? (
+        skills.map((k) => (
+          <p key={k.id}>
+            <b>{k.name}</b> <small className="muted">{k.beschreibung}</small>
+          </p>
+        ))
+      ) : (
+        <p className="muted">Noch keine Skills.</p>
+      )}
+    </div>
   );
 }
 

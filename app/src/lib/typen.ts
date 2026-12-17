@@ -73,6 +73,15 @@ export interface Nachricht {
   text: string;
 }
 
+/** Hilfe für einen Mitspieler: Vorteil auf seine nächste Probe (steht am Charakter des Helfers). */
+export interface Hilfe {
+  id: string;
+  zeit: string;
+  an: string;
+  /** Mission:Szene – einmal pro Szene */
+  szene: string;
+}
+
 /** Charakter, unabhängig von der Mission (eigene Datei dnd/charaktere/<id>.json). */
 export interface Charakter extends Basis {
   name: string;
@@ -111,6 +120,10 @@ export interface Charakter extends Basis {
   nachrichten?: Nachricht[];
   /** IDs der Leben-Belohnungen, die schon aufs Leben angerechnet sind */
   lebenAngerechnet?: string[];
+  /** angebotene Hilfen (Vorteil auf die nächste Probe des anderen) */
+  hilfen?: Hilfe[];
+  /** IDs der Hilfen anderer, die dieser Charakter schon für eine Probe genutzt hat */
+  hilfeGenutzt?: string[];
   /** zuletzt außerhalb des Kampfes geheilt (Mission:Szene) – einmal pro Szene */
   geheiltIn?: string;
   /** Würfeln im Kampf: schnell = automatisch (Standard), manuell = selbst auf den Würfel tippen */

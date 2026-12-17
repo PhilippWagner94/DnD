@@ -4,7 +4,8 @@ import { STATS } from '../../data/balance';
 import type { ProbeAnfrage, StatId, Wurf, WuerfelArt } from '../../lib/typen';
 import { cryptoZufall, SCHWIERIGKEITEN, seiten, sichtbareWuerfe, statName, WUERFEL } from '../../lib/wuerfel';
 import { gesamtWerte, istFertig } from '../../lib/werte';
-import { useStand } from '../../store/store';
+import { charakterSpeichern, holeStand, useStand } from '../../store/store';
+import { hilfeNutzen, offeneHilfen } from '../../lib/team';
 import { useSync, wurfSenden } from '../../store/sync';
 import { missionFuerWuerfe, useWuerfe, wurfAusfuehren } from '../../store/wuerfe';
 import { WurfZeile } from './WurfZeile';
@@ -38,24 +39,33 @@ export function WuerfelBereich({ anfragen = [], logMax, nurLog }: { anfragen?: P
   const figur = daten.charaktere.find((c) => c.id === figurId && istFertig(c));
   const werte = figur ? gesamtWerte(figur) : undefined;
   const steuertFremd = geraet.rolle === 'spielleitung' && !istSL;
+  // Hilfe eines Mitspielers: Vorteil auf die nächste Probe (hebt sich mit Nachteil auf)
+  const hilfe = figur ? offeneHilfen(figur, daten.charaktere)[0] : undefined;
 
   function wuerfeln(art: WuerfelArt, a?: ProbeAnfrage) {
     if (rollt) return;
     const probe = a && werte ? { stat: a.stat, statWert: werte[a.stat], schwierigkeit: a.schwierigkeit } : art === 'W20' && stat && werte ? { stat, statWert: werte[stat], schwierigkeit } : undefined;
+    const mitHilfe = probe && hilfe ? hilfe : undefined;
+    const m = mitHilfe ? (modus === 'nachteil' ? 'normal' : 'vorteil') : modus;
+    const text = a?.anlass ?? anlass;
     const w = wurfAusfuehren({
       wuerfel: art,
       wer: istSL ? 'spielleitung' : figur?.id ?? geraet.id,
       name: istSL ? geraet.name || 'Spielleitung' : figur?.name ?? (geraet.name || 'Spieler'),
       geraet: geraet.id,
-      modus: modus === 'normal' ? undefined : modus,
+      modus: m === 'normal' ? undefined : m,
       probe,
-      anlass: a?.anlass ?? anlass,
+      anlass: mitHilfe ? `${text ? `${text} ` : ''}(Hilfe von ${mitHilfe.vonName})` : text,
       anfrageId: a?.id,
       verdeckt: istSL && geheim,
       istTest: geraet.testmodus || figur?.istTest || undefined,
       gesteuertVon: steuertFremd ? 'spielleitung' : undefined,
       festgelegt: geraet.testmodus && fest.trim() ? Number(fest) : undefined,
     });
+    if (mitHilfe && figur) {
+      const aktuell = holeStand().daten.charaktere.find((c) => c.id === figur.id) ?? figur;
+      charakterSpeichern(hilfeNutzen(aktuell, mitHilfe.id));
+    }
     if (!w.verdeckt) void wurfSenden();
     // Ergebnis steht fest; kurze Animation für die Spannung
     setErgebnis(null);
@@ -100,6 +110,7 @@ export function WuerfelBereich({ anfragen = [], logMax, nurLog }: { anfragen?: P
             <div>
               <div className="eyebrow">Probe von der Spielleitung</div>
               <b>{a.anlass}</b>
+              {hilfe ? <p data-test="hilfe-hinweis">🤝 {hilfe.vonName} hilft dir: Vorteil</p> : null}
               <p className="muted">
                 {statName(a.stat)} {werte ? werte[a.stat] : ''} · W20 + {werte ? Math.floor(werte[a.stat] / 2) : 'Wert/2'} gegen {a.schwierigkeit}
               </p>
@@ -133,7 +144,7 @@ export function WuerfelBereich({ anfragen = [], logMax, nurLog }: { anfragen?: P
       </Card>
 
       <details className="optionen" data-test="optionen">
-        <summary>Probe und Optionen{stat ? ` · ${statName(stat)}` : ''}{modus !== 'normal' ? ` · ${modus === 'vorteil' ? 'Vorteil' : 'Nachteil'}` : ''}</summary>
+        <summary>Probe und Optionen{stat ? ` · ${statName(stat)}` : ''}{modus !== 'normal' ? ` · ${modus === 'vorteil' ? 'Vorteil' : 'Nachteil'}` : ''}{hilfe ? ` · 🤝 Hilfe von ${hilfe.vonName}` : ''}</summary>
       <Card>
         {werte ? (
           <>
