@@ -185,24 +185,8 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
         </Button>
       </Card>
 
-      <Section title="Verlauf" />
-      <div className="erzaehlung" data-test="verlauf">
-        {[...s.erzaehlung]
-          .reverse()
-          .slice(0, 5)
-          .map((e) => (
-            <div key={e.id} className={`eintrag ${e.art}`}>
-              <small className="muted">
-                {uhrzeit(e.zeit)}
-                {e.an?.length ? ` · 🤫 an ${e.an.map(name).join(', ')}` : ''}
-              </small>
-              <p>{e.art === 'szene' ? <b>{szeneNachId(m, e.szeneId ?? '')?.titel}: </b> : null}{e.text}</p>
-            </div>
-          ))}
-      </div>
-
       <p className="muted klein mitte">
-        Alles Ältere: <Link to="/verlauf">Verlauf</Link>
+        Alles, was erzählt und gewürfelt wurde (auch Geflüstertes mit Empfänger): <Link to="/verlauf">Verlauf</Link>
       </p>
 
       <BelohnenSheet offen={!!belohnen} vorgabe={belohnen ?? undefined} onClose={() => setBelohnen(null)} fertig={zeige} />

@@ -1,5 +1,7 @@
 import type { Aktionswunsch, ErzaehlEintrag, ProbeAnfrage, Spielstand, Wurf } from './typen';
 import { offeneAnfragen, offeneWuensche } from './spielstand';
+import type { Charakter } from './typen';
+import { nachrichtenAn } from './team';
 
 // Was zwischen Spielleitung und einem Spieler direkt passiert (Wünsche, Geflüstertes, Antworten, Proben).
 // Es ploppt kurz auf (Spielleitung: im Pult; Spieler: auf der Karte) und steht dauerhaft im Team-Tab beim Mitglied.
@@ -50,4 +52,9 @@ export function privatVerlauf(s: Spielstand | null, wer: string, wuensche: Aktio
   }
   for (const a of s.anfragen as ProbeAnfrage[]) if (a.an.includes(wer)) r.push({ zeit: a.zeit, art: 'probe', text: a.anlass });
   return r.sort((a, b) => b.zeit.localeCompare(a.zeit));
+}
+
+/** Private Nachrichten von Mitspielern (ploppen auf, „Ansehen“ führt ins Team). */
+export function hinweiseNachrichten(wer: string, alle: Charakter[]): Hinweis[] {
+  return nachrichtenAn(wer, alle).map((n) => ({ id: `n:${n.id}`, zeit: n.zeit, titel: `✉️ ${n.vonName} schreibt dir`, text: n.text, ziel: '/gruppe' }));
 }

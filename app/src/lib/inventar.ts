@@ -52,7 +52,9 @@ export function geschenkeUebernehmen(c: Charakter, alle: Charakter[]): Charakter
     if (von.id === c.id) continue;
     for (const g of von.geschenke ?? []) {
       if (g.an !== c.id || neu.belohnungen?.some((b) => b.id === g.id)) continue;
-      const b: Belohnung = { id: g.id, zeit: g.zeit, art: 'gegenstand', gegenstand: g.gegenstand, item: g.item, grund: `Geschenk von ${von.name}` };
+      const b: Belohnung = g.leben
+        ? { id: g.id, zeit: g.zeit, art: 'leben', wert: g.leben, grund: `Geheilt von ${von.name}` }
+        : { id: g.id, zeit: g.zeit, art: 'gegenstand', gegenstand: g.gegenstand, item: g.item, grund: `Geschenk von ${von.name}` };
       neu = belohnungAnwenden(neu, b);
     }
   }

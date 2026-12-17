@@ -11,6 +11,7 @@ export const AKTIONEN: { art: Aktionswunsch['art']; name: string; symbol: string
   { art: 'benutzen', name: 'Benutzen', symbol: '✋' },
   { art: 'gehen', name: 'Gehen nach …', symbol: '🚶' },
   { art: 'frei', name: 'Etwas anderes', symbol: '✨' },
+  { art: 'nachricht', name: 'Nachricht / Frage', symbol: '✉️' },
 ];
 
 function szeneEintrag(s: Szene, id: string, zeit: string): ErzaehlEintrag {

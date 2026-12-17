@@ -176,7 +176,7 @@ function EigeneWuensche({ eigene }: { eigene: ReturnType<typeof eigeneWuensche> 
   );
 }
 
-function AktionsWunsch({ s, figur }: { s: Spielstand; figur: Charakter }) {
+export function AktionsWunsch({ s, figur }: { s: Spielstand; figur: Charakter }) {
   const { geraet } = useStand();
   const [art, setArt] = useState<Aktionswunsch['art']>('untersuchen');
   const [text, setText] = useState('');
