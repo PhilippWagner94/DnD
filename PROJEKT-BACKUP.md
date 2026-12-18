@@ -260,6 +260,7 @@ app/
   Tiefschnee mit Flocken. Erreichbare Felder als grüner Schleier, damit der Boden sichtbar bleibt. Bild-Kacheln (Meshy) später möglich.
 
 ## Konventionen
+- **Übergabe:** `UEBERGABE.md` (kompakter Stand für neue Chats) und `START-PROMPT.md` (Prompt zum Kopieren) nach jeder Änderung mit aktualisieren (siehe `CLAUDE.md`).
 - Deutsch in Oberfläche, Code-Bezeichnern und Kommentaren. Reine Funktionen in `lib/` mit Test, Oberfläche dünn, Hooks vor frühem `return`.
 - `localStorage`-Schlüssel mit Präfix `dnd:` (alle Apps teilen sich philippwagner94.github.io): `dnd:daten:v1`, `dnd:geraet:v1`,
   `dnd:token:v1` (nie im Export), `dnd:syncinfo:v1`.

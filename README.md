@@ -3,6 +3,7 @@
 Private Pen-and-Paper-PWA für unsere Runde (Spielleitung + 3–5 Spieler), jedes Handy hat die App.
 App: https://philippwagner94.github.io/DnD/
 
+- Neuer Chat: [`START-PROMPT.md`](START-PROMPT.md) kopieren, Einstieg [`UEBERGABE.md`](UEBERGABE.md)
 - Konzept: [`docs/KONZEPT.md`](docs/KONZEPT.md)
 - Stand, Entscheidungen, Konventionen: [`PROJEKT-BACKUP.md`](PROJEKT-BACKUP.md)
 
