@@ -60,6 +60,7 @@ export const SUDEKI: Mission = {
           wofuer: 'Die Unruhe beruhigen',
           erfolg: 'Die Menge hört auf euch. Die Kapitänin nickt euch anerkennend zu.',
           misserfolg: 'Ihr werdet überschrien, ein Becher fliegt euch an den Kopf.',
+          folgen: [{ text: 'Ein Becher am Kopf', leben: 1 }],
         },
         {
           stat: 'wahrnehmung',
@@ -177,6 +178,7 @@ export const SUDEKI: Mission = {
           wofuer: 'Den Kälteschock überstehen',
           erfolg: 'Ihr kommt prustend an die Oberfläche.',
           misserfolg: '−2 Leben durch die Kälte.',
+          folgen: [{ text: 'Kälteschock', leben: 2 }],
         },
       ],
     },
@@ -195,6 +197,7 @@ export const SUDEKI: Mission = {
           wofuer: 'Das Leck lange genug halten',
           erfolg: 'Ihr rettet einen Beutel mit Zunder, Seil und Trockenfleisch.',
           misserfolg: 'Das Wasser reißt euch von den Füßen. −3 Leben.',
+          folgen: [{ text: 'Vom Wasser umgerissen', leben: 3 }],
         },
       ],
       belohnung: { gegenstaende: ['Zunderbüchse', 'Seil (15 m)', 'Trockenfleisch'], text: 'Nur bei Erfolg' },
@@ -213,13 +216,14 @@ export const SUDEKI: Mission = {
           wofuer: 'Gegen den Sog anschwimmen',
           erfolg: 'Mit letzter Kraft kommt ihr frei.',
           misserfolg: '−5 Leben, ihr startet das Rennen mit 10 Punkten Rückstand.',
+          folgen: [{ text: 'Vom Sog in die Tiefe gerissen', leben: 5, rueckstand: 10 }],
         },
       ],
     },
     {
       id: 'schwimmrennen',
       gebiet: 'kueste',
-      spezial: { typ: 'rennen', ziel: 100, stat: 'geschick', boostStat: 'ausdauer', was: 'Schwimmen', verfolger: { name: 'Schwertrobben', ab: 2, bonus: 4, schaden: 'W6' } },
+      spezial: { typ: 'rennen', ziel: 100, stat: 'geschick', boostStat: 'ausdauer', was: 'Schwimmen', verfolger: { name: 'Schwertrobben', ab: 2, bonus: 4, schaden: 'W6' }, folgen: [{ text: 'Die Schwertrobben erwischen euch kurz vor dem Ufer', leben: 5 }, { text: 'Halb erfroren an Land gespült', leben: 2, stat: 'ausdauer', wert: -1 }] },
       titel: 'Schwimmen um das Leben',
       typ: 'rennen',
       vorlesetext:
@@ -256,9 +260,10 @@ export const SUDEKI: Mission = {
           wofuer: 'Feuer entfachen (mit Zunderbüchse leicht: 8)',
           erfolg: 'Flammen! Wärme!',
           misserfolg: 'Kein Feuer vor der Nacht.',
+          folgen: [{ text: 'Eine Nacht ohne Feuer', leben: 5, stat: 'ausdauer', wert: -1 }],
         },
       ],
-      regeln: ['Kein Feuer vor der Nacht: jede Figur −5 Leben und 1 Erschöpfung.', 'Das Feuer ist ein Rastpunkt (KONZEPT Abschnitt 18).'],
+      regeln: ['Kein Feuer vor der Nacht: jede Figur −5 Leben und erschöpft (Ausdauer −1). Steht als Konsequenz bereit, wenn die Probe misslingt.', 'Das Feuer ist ein Rastpunkt (KONZEPT Abschnitt 18).'],
     },
     {
       id: 'licht',
@@ -285,7 +290,7 @@ export const SUDEKI: Mission = {
     {
       id: 'labyrinth-eingang',
       gebiet: 'tal',
-      spezial: { typ: 'raetsel', frage: 'Das Tor trägt einen Ring aus Zeichen der Sudeki. Jeder von euch erkennt eines davon wieder – zusammen öffnet ihr das Tor.' },
+      spezial: { typ: 'raetsel', frage: 'Das Tor trägt einen Ring aus Zeichen der Sudeki. Die Stimmen der Ahnen flüstern jedem von euch etwas anderes zu. Legt eure Sprüche zusammen – aber nicht jede Stimme meint es gut.' },
       titel: 'Am Tor des Labyrinths',
       typ: 'raetsel',
       vorlesetext:
@@ -324,19 +329,25 @@ export const SUDEKI: Mission = {
           wofuer: 'Ausweichen',
           erfolg: 'Ihr rettet euch hinter einen Felsen.',
           misserfolg: '−4 Leben, verschüttet: ein Mitspieler muss euch ausgraben.',
+          folgen: [{ text: 'Verschüttet, jemand muss graben', leben: 4 }],
         },
       ],
     },
     {
       id: 'labyrinth',
       gebiet: 'tal',
-      spezial: { typ: 'labyrinth', breite: 6, hoehe: 8 },
+      spezial: { typ: 'labyrinth', waechter: 'Der Yeti' },
       titel: 'Im Eislabyrinth',
       typ: 'erkundung',
       vorlesetext:
         'Die Gänge sind eng, die Wände spiegeln euer Licht hundertfach. Ihr seht kaum weiter als einen Schritt. Irgendwo vor euch schnauft etwas Großes.',
       folgeszenen: ['yeti'],
-      regeln: ['Nebel: Nur das Feld um die Gruppe ist sichtbar (Labyrinth-Feld im Pult starten).', 'Sackgassen kosten Zeit: je Sackgasse 1 Erschöpfung.'],
+      regeln: [
+        'Reihum führt eine andere Figur die Gruppe: W6 + Wahrnehmung/4 Schritte, dann ist die nächste dran.',
+        'Die Mitte öffnet sich erst, wenn alle 3 Siegel gefunden sind. Das Licht verrät nur die Richtung.',
+        'Sackgasse: Der Rest des Zuges ist verloren.',
+        'Der Yeti streift durchs Labyrinth. Erwischt er die Gruppe, trifft er die Figur, die gerade geführt hat (W6).',
+      ],
     },
     {
       id: 'yeti',

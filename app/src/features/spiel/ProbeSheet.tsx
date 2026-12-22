@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Button, ChipAuswahl, Sheet, TextField } from '../../components/ui';
 import { STATS } from '../../data/balance';
 import { probeAnfordern } from '../../lib/spielstand';
-import type { StatId } from '../../lib/typen';
+import { folgeWirkung } from '../../lib/folgen';
+import type { Folge, StatId } from '../../lib/typen';
 import { SCHWIERIGKEITEN } from '../../lib/wuerfel';
 import { spielAendern } from '../../store/spiel';
 import { holeStand, neueId } from '../../store/store';
@@ -13,6 +14,8 @@ export interface ProbeVorgabe {
   schwierigkeit?: number;
   anlass?: string;
   an?: string[];
+  /** angekündigte Konsequenzen bei Misserfolg */
+  folgen?: Folge[];
 }
 
 /** Spielleitung fordert eine Probe an; die Spieler würfeln auf ihrem Handy (W20 + Wert/2). */
@@ -32,7 +35,7 @@ export function ProbeSheet({ offen, onClose, vorgabe, fertig }: { offen: boolean
   }, [offen, vorgabe]);
 
   function anfordern() {
-    spielAendern((s) => (s ? probeAnfordern(s, { stat, schwierigkeit, anlass, an }, holeStand().geraet.id, neueId()) : s));
+    spielAendern((s) => (s ? probeAnfordern(s, { stat, schwierigkeit, anlass, an, folgen: vorgabe?.folgen }, holeStand().geraet.id, neueId()) : s));
     fertig?.('Probe angefordert.');
     onClose();
   }
@@ -47,6 +50,10 @@ export function ProbeSheet({ offen, onClose, vorgabe, fertig }: { offen: boolean
         <TextField label="Wofür?" value={anlass} onChange={setAnlass} placeholder="z. B. Spuren im Schnee finden" />
         <span className="feldname">Wer würfelt?</span>
         <Empfaenger liste={liste} wert={an} onChange={setAn} />
+        <p className="muted klein">
+          Bei Misserfolg schlägt dir das Pult Konsequenzen vor
+          {vorgabe?.folgen?.length ? `: ${vorgabe.folgen.map((f) => folgeWirkung(f) || f.text).join(' oder ')}` : ''}.
+        </p>
         <Button block onClick={anfordern}>
           <span data-test="probe-senden">Anfordern</span>
         </Button>

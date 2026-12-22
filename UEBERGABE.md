@@ -5,12 +5,16 @@
 > (Entscheidungen je Version, chronologisch) und `docs/KONZEPT.md` (Regelwerk, Ideen) – dort **nur gezielt suchen** (`grep`), nicht ganz lesen.
 
 ## Stand
-- **Version 0.11.1** (17.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#15). App läuft: https://philippwagner94.github.io/DnD/
-- Letzte Änderung: Team-Menü mit Helfen (Vorteil auf nächste Probe) und Ausrüstung ansehen.
-- Tests: 189 Unit-Tests (`npm test`), Browser-Smoke-Test 65 Schritte (`npm run smoke`), beide grün (Stand 0.11.0).
+- **Version 0.12.0** (22.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#18). App läuft: https://philippwagner94.github.io/DnD/
+- Letzte Änderung (Spieltest-Feedback): SL heilt Spieler, Konsequenzen bei Misserfolg, gemischter Verlauf, beide Würfe je Angriff sichtbar,
+  Gegenstände frei anpassbar, Mana erklärt, Labyrinth mit Zügen/Siegeln/Wächter, Rätsel mit Sprüchen und einer Lüge.
+- Tests: 208 Unit-Tests (`npm test`), Browser-Smoke-Test 70 Schritte (`npm run smoke`), beide grün.
 
 ## Offen / nächste Schritte
 - Phase 8: Porträts/Icons (Meshy bzw. Higgsfield, Prompts in `docs/MESHY-PROMPTS.md`), Feinschliff, Backup-Export prüfen.
+- Nach dem nächsten Spieltest prüfen: Schaden (Schnitt zählt ohne Rüstung doppelt), Labyrinth-Länge (Simulation: im Schnitt ca. 23 Züge),
+  Schwierigkeit der Rätsel-Sprüche. Barde: Mana hängt an Intelligenz/Glauben, nicht an seinem Hauptwert Charisma – bewusst nicht geändert.
+- Effekte „bis zur nächsten Rast“ und „bis Missionsende“ laufen nie ab (es gibt keine Rast-Aktion).
 - Initiative-Override durch die Spielleitung.
 - Idee: Skills/Gegenstände, die Würfe verbessern (z. B. Vorteil).
 - NPC-Begleiter der SL (KONZEPT Abschnitt 17; Pfad `dnd/npc/<id>.json` ist in `PFADE` schon vorgesehen), weitere Missionen
@@ -43,9 +47,9 @@ React 18, TypeScript strict, Vite 5, vite-plugin-pwa, Vitest, HashRouter. Speich
 app/src/
   lib/        reine Fachlogik + Tests: typen, werte (Stats/Leben/Mana/EP/Level), wuerfel, kampf, spezial (Minispiele),
               charaktere, merge, githubSync (REPO + PFADE), takt (Abfrage/Rate-Limit), lan (WebRTC), tisch, rolle, pin,
-              belohnung, inventar, ausruestung, eigenesItem, team, hinweise, gebiet, spielstand, backup
-  data/       voelker, klassen, balance (ALLE Zahlen), items, skills, gegner, bilder, missionen/ (sudeki.ts, index.ts + Prüftest)
-  store/      store (localStorage), sync (Abfrage-Schleife, Aktionen), spiel, kampf, wuerfe, lan
+              belohnung, folgen (Konsequenzen), verlauf, inventar, ausruestung, eigenesItem, team, hinweise, gebiet, spielstand, backup
+  data/       voelker, klassen, balance (ALLE Zahlen), items, skills, gegner, bilder, folgen (Ideen bei Misserfolg), raetsel (Zeichen + Sprüche), missionen/ (sudeki.ts, index.ts + Prüftest)
+  store/      store (localStorage), sync (Abfrage-Schleife, Aktionen), spiel, kampf, folgen, wuerfe, lan
   features/   start, charakter, spieler, leitung, missionen, kampf, spezial, spiel (Sheets/Einblendungen), wuerfel, einstellungen
   components/ ui.tsx, Fehlergrenze, Figur, Portraet, PinFeld, RollenLeiste, WerteTabelle
 app/public/   icons/ (Figuren, klein/*.webp vorab gecacht), karten/ (kampf-<boden>.webp, gebiet-<art>.webp)
@@ -74,12 +78,18 @@ app/scripts/  smoke.mjs, vorschaubilder.py
   Aktionsleiste (Philipps Wunsch): Bewegen / Angreifen (Reichweite rot) / Heilen / Skills wählen, dann Feld antippen. Gelände-Kacheln
   farbig (planken, stein, schnee, gras, sand, erde) oder Hintergrundbild. Treffer W20 + Stat/2 ≥ Verteidigung; Schaden Waffe + Stat/3 + Bonus − Rüstung (mind. 1), Schadensarten/Resistenzen. Würfeln
   pro Charakter „schnell“ oder „selbst“.
+- Mana = Klassenmana (Magier 10, Heiler/Beschwörer 8, Barde 4) + 2 × höherer Wert aus Intelligenz/Glauben; zu jedem Kampf voll.
+- Konsequenzen: `folgen` an Probe oder Minispiel (Leben, Stat bis nach dem nächsten Kampf, Rückstand im Rennen, reine Erzählung). Das Pult
+  bietet sie nach einem Misserfolg samt Ideen an; nichts passiert automatisch. SL-Leben-Änderungen immer über `lebenAendern` (Kampf beachtet).
+- Labyrinth: 9×11, reihum führen (W6 + Wahrnehmung/4 Schritte), 3 Siegel öffnen die Mitte, Wächter läuft 2 Felder je Zug und trifft (W6).
+- Rätsel: je Stelle zwei wahre Sprüche, verteilt auf die Figuren, dazu eine Lüge; 3 Versuche, SL kann Tipp und Zusatzversuch geben.
 - Minispiele: Rennen, Labyrinth, Rätsel. Mission 1 „Sudeki“ (21 Szenen, Szenenbaum in `data/missionen/sudeki.ts`).
 
 ## Oberfläche
 - Spieler-Leiste: Charakter, Team, Karte (Spielfeld), Verlauf, Mehr. SL-Leiste: Pult, Team, Karte, Verlauf, Mehr
   (Missionsauswahl, Testmodus, WLAN unter Mehr). Rollenwahl beim Start, SL mit PIN. Testmodus: SL spielt allein mit Testspielern.
-- Team-Tab: Menü je Mitglied (Nachricht, Handeln, Heilen, Helfen, Ausrüstung ansehen; SL: Flüstern, Belohnen, Bestrafen, Löschen).
+- Team-Tab: Menü je Mitglied (Nachricht, Handeln, Heilen, Helfen, Ausrüstung ansehen; SL: Flüstern, Belohnen, Heilen, Bestrafen, Löschen).
+- Verlauf: Erzählung und Würfe in einer Liste nach Zeit, neueste oben, Filter Alles/Erzählung/Würfe.
 - Erkundung: SL vergibt frei EP, Stat-Punkte (zeitweise bis nach dem nächsten Kampf oder dauerhaft) und Gegenstände (auch eigene
   mit Platz + Wirkung). Gebietskarte ohne Raster über der Szene. Pult zeigt keinen Verlauf mehr (eigener Tab).
 - Private Hinweise (Wünsche → Pult, Rest → Team) ploppen über der Leiste auf. Browser-Tests über `data-test`-Attribute.

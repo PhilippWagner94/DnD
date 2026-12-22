@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 16.12.2026, Version 0.11.1 (Phase 7 fertig, Wünsche vom 16./17.12.). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 22.12.2026, Version 0.12.0 (Phase 7 fertig, Wünsche vom 16./17./22.12.). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -239,6 +239,29 @@ app/
 - **Pult ohne Verlauf:** nur noch der Link zum Verlauf-Tab. Der Verlauf-Tab zeigt der Spielleitung ohnehin alles, inklusive
   Geflüstertem mit Empfänger; Spieler sehen dort nur, was für sie bestimmt ist.
 
+## Spieltest-Feedback Philipp 22.12. (0.12.0)
+- **SL heilt:** Team-Menü → Heilen (+1/3/5/10 oder voll, eine Figur oder ganze Gruppe, Grund). `store/folgen.ts: lebenAendern` schreibt im
+  laufenden Kampf ein `leben`-Ereignis, sonst eine Leben-Belohnung; vorher hätte das Kampfende den Wert überschrieben (auch bei Strafen).
+- **Mana:** Formel unverändert, jetzt mit eigenem Rechenweg auf dem Charakterblatt. Die Wertetabelle zeigt nun auch Boni aus Gegenständen
+  und passiven Skills (vorher unsichtbar).
+- **Gegenstände:** „gehen nicht mehr zu verteilen, alle fest“ als Fehlermeldung verstanden: Bei bekannten Namen (Vorschläge) fehlte der Editor.
+  Jetzt „Werte und Effekte anpassen“ mit den festen Werten als Start, mehrere Stat-Boni (auch negativ), Schadensbonus. Die Vorlage behält
+  Zweihand, Nachladen, Bewegungsabzug und die Klassenregel; frei erfundene Gegenstände darf weiter jede Klasse tragen.
+- **Verlauf:** `lib/verlauf.ts` mischt Erzählung und Würfe nach Zeit, neueste oben, mit Datum und Filter. Zwei Würfe im selben Moment bekommen
+  aufsteigende Zeiten, sonst stand der Schaden manchmal vor dem Trefferwurf.
+- **Schaden:** geprüft, der Schaden kam immer vom Waffenwürfel. Hohe Zahlen entstehen durch Stat-Bonus und Verdopplungen (Schnitt ohne Rüstung,
+  Schwäche, kritisch). Neu: Karte „Letzter Angriff“ mit beiden Würfen und Rechenweg, auch im Kampfverlauf und Würfelfenster. Zahlen unverändert.
+- **Konsequenzen:** `Folge` an Proben (`folgen`) und Minispielen. Nach einem Misserfolg zeigt das Pult „Angekündigt“ und Ideen passend zum Wert
+  (`data/folgen.ts`); ein Tipp wendet an und erzählt. Angekündigte bleiben auch nach dem Szenenwechsel offen (`folgenErledigt` im Spielstand).
+  Rückstand liegt im Spielstand und wird beim nächsten Rennen verbraucht. „Gescheitert“ bei Minispielen fragt, wen es trifft und was passiert.
+  „Erschöpfung“ = Ausdauer −1 bis nach dem nächsten Kampf (kein eigener Wert).
+- **Labyrinth:** 9×11 mit Schleifen, reihum führen (`spLos`, `spWeiter`), 3 Siegel in Sackgassen, Richtungsanzeige, Sicht 3 Felder im geraden Gang,
+  Sackgasse beendet den Zug. Wächter schläft anfangs, läuft dann 2 Felder je Zug, trifft die führende Figur (W6 aus dem Seed, damit alle Handys
+  gleich rechnen) und zieht sich zurück. Die SL kann Züge überspringen. Simulation: im Schnitt ca. 23 Züge, ca. 4–7 Schaden für die Gruppe.
+- **Rätsel:** 12 Zeichen mit 13 Eigenschaften (`data/raetsel.ts`). Je Stelle zwei Sprüche, die nur zusammen eindeutig sind, dazu eine Lüge, die zu
+  keinem der beiden passt – per Test für alle Spielerzahlen eindeutig lösbar. SL sieht die Auflösung, kann Tipp (`spTipp`) und Versuch (`spVersuch`) geben.
+- Schon laufende Labyrinthe und Rätsel aus älteren Versionen funktionieren weiter nach alten Regeln.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -285,3 +308,4 @@ app/
 - **0.10.0 (16.12.2026)** Leiste der Spielleitung, Hinweise, Team privat, Gebietskarte, Kampf-Hintergrundbilder.
 - **0.11.0 (17.12.2026)** Team-Menü (Nachricht, Handeln, Heilen, SL-Karte), Strafen und Löschen durch die SL, Pult ohne Verlauf.
 - **0.11.1 (17.12.2026)** Team-Menü: Helfen (Vorteil auf die nächste Probe) und Ausrüstung ansehen.
+- **0.12.0 (22.12.2026)** Spieltest-Feedback: SL heilt, Konsequenzen, gemischter Verlauf, Würfe je Angriff, Gegenstände anpassen, Labyrinth und Rätsel neu.

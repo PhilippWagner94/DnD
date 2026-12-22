@@ -335,7 +335,7 @@ export function bestaetige(text: string): boolean {
 
 /** Fortschrittsbalken; `ueber` färbt den Balken, wenn der Wert den Richtwert überschreitet. */
 export function Balken({ wert, max, ueber }: { wert: number; max: number; ueber?: boolean }) {
-  const pct = max > 0 ? Math.min(100, Math.round((wert / max) * 100)) : 0;
+  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((wert / max) * 100))) : 0;
   return (
     <div className="bar">
       <i className={ueber ? 'over' : ''} style={{ width: `${pct}%` }} />

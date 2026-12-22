@@ -344,11 +344,74 @@ try {
     await page.click('.nav >> text=Pult');
     ok('Kampf beendet, Ergebnis steht im Verlauf');
 
+    // Verlauf: Erzählung und Würfe gemischt, neueste zuerst, filterbar
+    await page.click('.nav >> text=Verlauf');
+    await sichtbar(page, '[data-test=verlauf-erzaehlung] [data-test=wurf]');
+    const oben = await page.textContent('[data-test=verlauf-erzaehlung] > div:first-child');
+    if (!oben.includes('Kampf gewonnen')) throw new Error(`Neuester Eintrag sollte oben stehen, ist: ${oben}`);
+    await page.screenshot({ path: SCREENS + '40-verlauf.png' });
+    await page.click('[data-test=verlauf-filter] >> text=Würfe');
+    if (await page.locator('[data-test=verlauf-erzaehlung] .eintrag').count()) throw new Error('Filter Würfe zeigt Erzählung');
+    ok('Verlauf mischt Erzählung und Würfe nach Zeit, neueste oben, mit Filter');
+
+    // Konsequenz einer misslungenen Probe: Sog → −5 Leben und 10 Punkte Rückstand
+    await page.click('.nav >> text=Pult');
+    await page.click('summary:has-text("Andere Szene freigeben")');
+    await page.selectOption('.klein-details select', 'sog');
+    await page.click('[data-test=pult-szene] .probe-vorschlag >> text=Anfordern');
+    await page.click('[data-test=probe-sheet] [data-test=empfaenger] >> text=Testspieler 1');
+    await page.click('[data-test=probe-senden]');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
+    if (await page.locator('[data-test=belohnung-einblendung]').count()) await page.click('[data-test=belohnung-einblendung]');
+    await page.click('.nav >> text=Karte');
+    await page.click('[data-test=anfrage-oeffnen]');
+    await page.click('.sheet [data-test=optionen] summary');
+    await page.fill('[data-test=festlegen]', '1');
+    await page.click('[data-test=anfrage-wuerfeln]');
+    await sichtbar(page, '[data-test=ergebnis] >> text=Patzer!');
+    await zu(page);
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Pult');
+    await sichtbar(page, '[data-test=konsequenz] >> text=Testspieler 1');
+    await page.click('[data-test=folgen-ideen]');
+    await page.screenshot({ path: SCREENS + '41-konsequenz.png', fullPage: true });
+    await page.click('[data-test=konsequenz] [data-test=folge]:has-text("10 Punkte Rückstand")');
+    await page.locator('[data-test=konsequenz]').waitFor({ state: 'detached', timeout: 5000 });
+    ok('Misslungene Sog-Probe: Pult bietet die angekündigte Konsequenz und Ideen an');
+    await page.click('.nav >> text=Team');
+    const lebenT1 = () => page.textContent('[data-test=gruppe] .mitglied:has-text("Testspieler 1") .leben small');
+    const verletzt = await lebenT1();
+    await page.click('[data-test=gruppe] .mitglied:has-text("Testspieler 1")');
+    await page.click('[data-test=menue-slheilen]');
+    await page.click('[data-test=sl-heilen] >> text=voll heilen');
+    await page.screenshot({ path: SCREENS + '42-sl-heilen.png' });
+    await page.click('[data-test=sl-heilen-anwenden]');
+    await sichtbar(page, '.toast >> text=/Testspieler 1: \\+\\d+ Leben/');
+    await page.waitForTimeout(200);
+    const geheilt = await lebenT1();
+    const [ist, max] = geheilt.split('/');
+    if (geheilt === verletzt || ist !== max) throw new Error(`Heilen wirkt nicht: ${verletzt} → ${geheilt}`);
+    ok(`Spielleitung heilt Testspieler 1 (${verletzt} → ${geheilt})`);
+    await page.click('.nav >> text=Pult');
+    await page.click('[data-test=belohnen]');
+    await page.click('[data-test=belohnen-sheet] >> text=Gegenstand');
+    await page.click('[data-test=item-schwert]');
+    await page.click('[data-test=werte-anpassen]');
+    await page.click('[data-test=eigen-item] >> text=+2 Schaden');
+    await page.click('[data-test=stat-boni] >> text=Stärke');
+    await page.click('[data-test=stat-boni] >> text=Glauben');
+    await page.click('[data-test=bonus-staerke] >> text=+2');
+    await sichtbar(page, '[data-test=eigen-vorschau] >> text=/W6\\+2 schnitt.*\\+2 Stärke.*\\+1 Glauben/');
+    await page.screenshot({ path: SCREENS + '43-item-anpassen.png', fullPage: true });
+    await zu(page);
+    ok('Vorhandener Gegenstand: Werte und mehrere Stat-Boni frei verteilen');
+
     // Phase 7: Spezialfelder (Spielleitung würfelt für die Testspieler)
     await page.click('summary:has-text("Andere Szene freigeben")');
     await page.selectOption('.klein-details select', 'schwimmrennen');
     await page.click('[data-test=spezial-starten]');
     await sichtbar(page, '[data-test=rennbahn]');
+    await sichtbar(page, '[data-test=spezial-verlauf] >> text=Testspieler 1 startet mit 10 Punkten Rückstand');
     for (let i = 0; i < 3; i++) {
       const wurf = page.locator('[data-test=rennen-wurf]');
       if (!(await wurf.count())) break;
@@ -360,21 +423,26 @@ try {
     await sichtbar(page, '[data-test=spezial-verlauf] >> text=Runde 2');
     await page.screenshot({ path: SCREENS + '30-rennen.png', fullPage: true });
     ok('Rennen: Testspieler würfeln (einmal mit Boost), Spielleitung beendet die Runde');
-    await page.click('[data-test=spezial-ende-geschafft]');
+    await page.click('[data-test=spezial-ende-gescheitert]');
+    await page.screenshot({ path: SCREENS + '44-rennen-gescheitert.png', fullPage: true });
+    await page.click('[data-test=spezial-folgen] [data-test=folge]:has-text("Schwertrobben")');
     await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
     await page.click('.nav >> text=Pult');
     await page.click('summary:has-text("Andere Szene freigeben")');
     await page.selectOption('.klein-details select', 'labyrinth');
     await page.click('[data-test=spezial-starten]');
     await sichtbar(page, '[data-test=labyrinth]');
-    for (let i = 0; i < 4; i++) {
-      await page.locator('[data-test=lab-geht]').first().click();
-      await page.waitForTimeout(100);
+    await sichtbar(page, '[data-test=lab-lage] >> text=0/3 Siegel');
+    if (await page.locator('[data-test=lab-geht]').count()) throw new Error('Ohne Wurf darf niemand gehen');
+    for (let i = 0; i < 12; i++) {
+      if (await page.locator('[data-test=lab-los]').count()) await page.click('[data-test=lab-los]');
+      else await page.locator('[data-test=lab-geht]').first().click();
+      await page.waitForTimeout(80);
     }
     await page.click('text=Markierungen zeigen');
     await sichtbar(page, '[data-test=spezial-verlauf] >> text=Markierungen');
     await page.screenshot({ path: SCREENS + '31-labyrinth.png', fullPage: true });
-    ok('Labyrinth: Gruppe bewegt sich durch den Nebel, Markierungen einblenden');
+    ok('Labyrinth: reihum würfeln und führen, Gruppe geht durch den Nebel, Markierungen einblenden');
     await page.click('[data-test=spezial-ende-geschafft]');
     await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
     await page.click('.nav >> text=Pult');
@@ -383,7 +451,18 @@ try {
     await page.click('[data-test=spezial-starten]');
     await sichtbar(page, '[data-test=schloss]');
     const loesung = (await page.textContent('[data-test=raetsel-teil] b')).trim().split(/\s+/);
-    const zeichen = ['❄️', '🔥', '🌙', '☀️', '🐟', '⚔️'];
+    await page.click('[data-test=raetsel-tipp-geben]');
+    await sichtbar(page, '[data-test=raetsel-tipp] >> text=wurde gelogen');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
+    for (let i = 0; i < 5 && (await page.locator('[data-test=belohnung-einblendung]').count()); i++) await page.click('[data-test=belohnung-einblendung]');
+    await page.click('.nav >> text=Karte');
+    await sichtbar(page, '[data-test=spruch]');
+    if ((await page.textContent('[data-test=raetsel-teil]')).includes('Lösung')) throw new Error('Spieler sieht die Lösung');
+    await page.screenshot({ path: SCREENS + '33-raetsel-spieler.png', fullPage: true });
+    ok('Rätsel: Spieler sieht nur seine Sprüche, Tipp der Spielleitung verrät die Stelle der Lüge');
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Karte');
+    const zeichen = ['❄️', '🔥', '🌙', '☀️', '⭐', '🌊', '🐟', '🐺', '🦅', '🌲', '⛰️', '⚔️'];
     for (let p = 0; p < loesung.length; p++) await page.click(`[data-test=zeichen-${p}-${zeichen.indexOf(loesung[p])}]`);
     await page.screenshot({ path: SCREENS + '32-raetsel.png', fullPage: true });
     await page.click('[data-test=schloss-oeffnen]');
@@ -628,6 +707,8 @@ try {
     await sichtbar(page, '[data-test=wurf-dialog-text]');
     if (await page.locator('[data-test=dialog-schaden]').count()) await page.click('[data-test=dialog-schaden]');
     await page.click('[data-test=dialog-ok]');
+    await sichtbar(page, '[data-test=angriff-wuerfe] >> text=1. Treffer?');
+    await page.screenshot({ path: SCREENS + '45-angriff-wuerfe.png', fullPage: true });
     await sichtbar(page, '[data-test=kampf-verlauf] >> text=/Feuerball\\) (trifft|verfehlt)/');
     ok('Selbst würfeln: W20 und Schaden per Tipp im Würfelfenster');
     await sichtbar(page, '[data-test=mana] >> text=6/10');

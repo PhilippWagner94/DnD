@@ -198,6 +198,18 @@ export interface ErzaehlEintrag {
   szeneId?: string;
 }
 
+/** Konsequenz bei Misserfolg; ohne Zahlen eine reine Erzählfolge. */
+export interface Folge {
+  text: string;
+  /** Leben, die verloren gehen (positive Zahl) */
+  leben?: number;
+  /** Stat-Änderung bis nach dem nächsten Kampf */
+  stat?: StatId;
+  wert?: number;
+  /** Punkte Rückstand im nächsten Rennen */
+  rueckstand?: number;
+}
+
 /** Von der Spielleitung angeforderte Probe. */
 export interface ProbeAnfrage {
   id: string;
@@ -207,6 +219,8 @@ export interface ProbeAnfrage {
   anlass: string;
   /** Charakter-IDs; leer = alle */
   an: string[];
+  /** angekündigte Konsequenzen bei Misserfolg (nur die Spielleitung sieht sie) */
+  folgen?: Folge[];
   /** von der Spielleitung geschlossen */
   geschlossen?: true;
 }
@@ -223,6 +237,10 @@ export interface Spielstand extends Basis {
   anfragen: ProbeAnfrage[];
   /** erledigte Aktionswünsche */
   erledigt: string[];
+  /** misslungene Proben („Anfrage:Charakter“), über deren Konsequenz entschieden ist */
+  folgenErledigt?: string[];
+  /** Rückstand im nächsten Rennen je Charakter */
+  rueckstand?: Record<string, number>;
   istTest?: boolean;
 }
 

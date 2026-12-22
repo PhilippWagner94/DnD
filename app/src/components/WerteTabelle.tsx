@@ -1,15 +1,19 @@
 import { STATS } from '../data/balance';
 import type { Charakter, StatId } from '../lib/typen';
-import { effektSumme, grundWerte, kannErhoehen, kannSenken, punktAendern } from '../lib/werte';
+import { ausruestungBoni } from '../lib/ausruestung';
+import { effektSumme, gesamtWerte, grundWerte, kannErhoehen, kannSenken, punktAendern, skillBoni } from '../lib/werte';
 
 /** Stat-Liste; mit `onChange` zum Verteilen der Skillpunkte (große ± Knöpfe statt Ziehen). */
 export function WerteTabelle({ c, onChange }: { c: Charakter; onChange?: (c: Charakter) => void }) {
   const grund = grundWerte(c);
   const effekt = effektSumme(c);
+  const gesamt = gesamtWerte(c);
+  const skills = skillBoni(c);
+  const items = ausruestungBoni(c);
   return (
     <div className="werte" data-test="werte">
       {STATS.map((s) => {
-        const e = effekt[s.id];
+        const e = effekt[s.id] + (skills[s.id] ?? 0) + (items[s.id] ?? 0);
         return (
           <div key={s.id} className="wert">
             <div className="name">
@@ -22,7 +26,7 @@ export function WerteTabelle({ c, onChange }: { c: Charakter; onChange?: (c: Cha
               </button>
             ) : null}
             <span className="zahl" data-test={`wert-${s.id}`}>
-              {grund[s.id] + e}
+              {e ? gesamt[s.id] : grund[s.id]}
               {e ? <small className={e > 0 ? 'plus' : 'minus'}>{e > 0 ? `+${e}` : e}</small> : null}
             </span>
             {onChange ? (

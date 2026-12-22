@@ -23,6 +23,7 @@ import {
   ziele,
   zugFelder,
   type KampfStand,
+  type LetzterAngriff,
   type Teilnehmer,
 } from '../../lib/kampf';
 import { belohnungErstellen } from '../../lib/belohnung';
@@ -323,6 +324,8 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
         </div>
       </div>
 
+      {s.letzterAngriff ? <AngriffWuerfe a={s.letzterAngriff} /> : null}
+
       {dialog && aktiv ? (
         <WurfDialog
           d={dialog}
@@ -403,6 +406,32 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   );
 }
 
+/** Letzter Angriff mit beiden Würfeln: links der W20 (Treffer?), rechts der Waffenwürfel (Schaden). */
+function AngriffWuerfe({ a }: { a: LetzterAngriff }) {
+  return (
+    <div className="angriff-wuerfe" data-test="angriff-wuerfe">
+      <small className="muted">
+        Letzter Angriff: {a.wer} → {a.ziel} ({a.mit})
+      </small>
+      <div className="schritt">
+        <span className={`wurfzahl ${a.treffer ? 'erfolg' : 'misserfolg'}`}>{a.wurf}</span>
+        <span>
+          <b>1. Treffer?</b> W20: {a.wurf}
+          {a.bonus ? ` + ${a.bonus} = ${a.gesamt}` : ''} gegen Verteidigung {a.verteidigung} → <b>{a.kritisch ? 'kritischer Treffer' : a.treffer ? 'Treffer' : 'verfehlt'}</b>
+        </span>
+      </div>
+      {a.treffer ? (
+        <div className="schritt">
+          <span className="wurfzahl">{a.schadenWurf}</span>
+          <span>
+            <b>2. Schaden</b> {a.rechnung} → <b>−{a.schaden} Leben</b>
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 interface WurfDialogDaten {
   art: 'angriff' | 'heilen';
   ziel: Teilnehmer;
@@ -421,7 +450,7 @@ function WurfDialog(p: {
   onW20: () => Wurf;
   trifft: (w: Wurf) => boolean;
   onSchaden: () => Wurf;
-  abschliessen: (w: Wurf, d?: Wurf) => { treffer: boolean; kritisch: boolean; schaden: number; gesamt: number };
+  abschliessen: (w: Wurf, d?: Wurf) => { treffer: boolean; kritisch: boolean; schaden: number; gesamt: number; rechnung: string };
   onHeilen: () => Wurf;
   heilenAbschliessen: (w: Wurf) => number;
   onFertig: () => void;
@@ -451,7 +480,7 @@ function WurfDialog(p: {
     if (!w20) return;
     const d = p.onSchaden();
     const r = p.abschliessen(w20, d);
-    setText(`${r.kritisch ? 'Kritisch! ' : ''}Schaden ${d.ergebnis} → −${r.schaden} Leben`);
+    setText(`${r.kritisch ? 'Kritisch! ' : ''}${r.rechnung} → −${r.schaden} Leben`);
     setFertig(true);
   }
 

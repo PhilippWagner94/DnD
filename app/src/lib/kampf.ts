@@ -312,6 +312,24 @@ export interface KampfLog {
   ereignisse: KampfEreignis[];
 }
 
+/** Beide Würfe eines Angriffs getrennt: erst W20 (Treffer?), dann der Waffenwürfel (Schaden). */
+export interface LetzterAngriff {
+  id: string;
+  wer: string;
+  ziel: string;
+  mit: string;
+  wurf: number;
+  bonus: number;
+  gesamt: number;
+  verteidigung: number;
+  treffer: boolean;
+  kritisch: boolean;
+  wuerfel: WuerfelArt;
+  schadenWurf: number;
+  rechnung: string;
+  schaden: number;
+}
+
 export interface KampfStand {
   kampfId: string;
   titel: string;
@@ -329,6 +347,8 @@ export interface KampfStand {
   ende?: { ergebnis: 'sieg' | 'flucht' | 'niederlage'; ep: number };
   /** Zeilen für den Kampfverlauf, neueste zuletzt */
   verlauf: string[];
+  /** letzter Angriff mit beiden Würfeln (für die Anzeige) */
+  letzterAngriff?: LetzterAngriff;
   /** Skills ohne Mana: einmal pro Kampf („wer:skill“) */
   genutzt: string[];
   /** nachladen: Teilnehmer darf bis einschließlich dieser Runde nicht mit der Waffe angreifen */
@@ -423,9 +443,26 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
         if (sk) skillVerbrauchen(s, aktiv, sk);
         else if (ang.nachladen) s.nachladen[aktiv.id] = s.runde + 1;
         const wer = sk ? `${aktiv.name} (${sk.name})` : aktiv.name;
+        const rechnung = e.treffer ? schadenRechnung(ang, ziel, e.schadenWurf, e.kritisch).text : '';
+        s.letzterAngriff = {
+          id: e.id,
+          wer: aktiv.name,
+          ziel: ziel.name,
+          mit: sk?.name ?? ang.name,
+          wurf: e.wurf,
+          bonus: ang.bonus,
+          gesamt: e.gesamt,
+          verteidigung: ziel.verteidigung,
+          treffer: e.treffer,
+          kritisch: e.kritisch,
+          wuerfel: ang.wuerfel,
+          schadenWurf: e.schadenWurf,
+          rechnung,
+          schaden: e.schaden,
+        };
         if (e.treffer) {
           ziel.leben = Math.max(0, ziel.leben - e.schaden);
-          s.verlauf.push(`${wer} trifft ${ziel.name}${e.kritisch ? ' kritisch' : ''}: −${e.schaden} Leben${lebt(ziel) ? '' : ziel.art === 'gegner' ? ' – besiegt!' : ' – am Boden!'}`);
+          s.verlauf.push(`${wer} trifft ${ziel.name}${e.kritisch ? ' kritisch' : ''}: −${e.schaden} Leben (${rechnung})${lebt(ziel) ? '' : ziel.art === 'gegner' ? ' – besiegt!' : ' – am Boden!'}`);
         } else {
           s.verlauf.push(`${wer} verfehlt ${ziel.name} (${e.gesamt}).`);
         }
@@ -509,11 +546,12 @@ export function angriffAuswerten(
   wurf: number,
   schadenWurf: number,
   ang: AngriffWerte = a.angriff,
-): { gesamt: number; treffer: boolean; kritisch: boolean; schaden: number } {
+): { gesamt: number; treffer: boolean; kritisch: boolean; schaden: number; rechnung: string } {
   const gesamt = wurf + ang.bonus;
   const kritisch = wurf === 20;
   const treffer = kritisch || (wurf !== 1 && gesamt >= ziel.verteidigung);
-  return { gesamt, treffer, kritisch, schaden: treffer ? schadenBerechnen(ang, ziel, schadenWurf, kritisch) : 0 };
+  const r = schadenRechnung(ang, ziel, schadenWurf, kritisch);
+  return { gesamt, treffer, kritisch, schaden: treffer ? r.schaden : 0, rechnung: treffer ? r.text : '' };
 }
 
 /**
@@ -521,15 +559,32 @@ export function angriffAuswerten(
  * Schwäche gegen Schadensart oder Element: doppelt, Resistenz: halb (mind. 1). Kritisch: doppelt.
  */
 export function schadenBerechnen(ang: Pick<AngriffWerte, 'schadenBonus' | 'schadensart' | 'element'>, ziel: Pick<Teilnehmer, 'ruestung' | 'resistenzen' | 'schwaechen'>, schadenWurf: number, kritisch = false): number {
+  return schadenRechnung({ wuerfel: 'W6', ...ang }, ziel, schadenWurf, kritisch).schaden;
+}
+
+/** Wie `schadenBerechnen`, dazu der Rechenweg, z. B. „W4: 3 +2 Bonus −1 Rüstung“. */
+export function schadenRechnung(ang: Pick<AngriffWerte, 'wuerfel' | 'schadenBonus' | 'schadensart' | 'element'>, ziel: Pick<Teilnehmer, 'ruestung' | 'resistenzen' | 'schwaechen'>, schadenWurf: number, kritisch = false): { schaden: number; text: string } {
   const ruestung = ang.schadensart === 'schlag' ? 0 : ziel.ruestung;
+  const t = [`${ang.wuerfel}: ${schadenWurf}`];
+  if (ang.schadenBonus) t.push(`+${ang.schadenBonus} Bonus`);
+  if (ruestung) t.push(`−${ruestung} Rüstung`);
   let n = Math.max(1, schadenWurf + ang.schadenBonus - ruestung);
-  if (ang.schadensart === 'schnitt' && ziel.ruestung === 0) n *= 2;
+  if (ang.schadensart === 'schnitt' && ziel.ruestung === 0) {
+    n *= 2;
+    t.push('×2 Schnitt ohne Rüstung');
+  }
   for (const art of [ang.schadensart, ang.element]) {
     if (!art) continue;
-    if (ziel.schwaechen?.includes(art)) n *= 2;
-    else if (ziel.resistenzen?.includes(art)) n = Math.max(1, Math.floor(n / 2));
+    if (ziel.schwaechen?.includes(art)) {
+      n *= 2;
+      t.push(`×2 schwach gegen ${ELEMENTE[art]}`);
+    } else if (ziel.resistenzen?.includes(art)) {
+      n = Math.max(1, Math.floor(n / 2));
+      t.push(`halbiert, resistent gegen ${ELEMENTE[art]}`);
+    }
   }
-  return kritisch ? n * 2 : n;
+  if (kritisch) t.push('×2 kritisch');
+  return { schaden: kritisch ? n * 2 : n, text: t.join(' ') };
 }
 
 /** Heilmenge eines Heil-Skills: Würfel + Bonus + Stat/3. */

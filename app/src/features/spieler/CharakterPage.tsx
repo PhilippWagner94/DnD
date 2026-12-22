@@ -8,7 +8,7 @@ import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
 import { darfSteuern, steuertFremd } from '../../lib/rolle';
 import { belohnungText, DAUER_TEXT } from '../../lib/belohnung';
-import { abgeleitet, aktiveEffekte, gesamtEp, gesamtWerte, istFertig, levelAusEp, punkteUebrig, schnellanlage, stufe } from '../../lib/werte';
+import { abgeleitet, aktiveEffekte, gesamtEp, gesamtWerte, istFertig, levelAusEp, manaRechnung, punkteUebrig, schnellanlage, stufe } from '../../lib/werte';
 import { charakterSpeichern, setzeGeraet, useStand } from '../../store/store';
 import { Charakterwahl } from '../charakter/Charakterwahl';
 import { AusruestungBereich } from './AusruestungBereich';
@@ -91,6 +91,19 @@ export default function CharakterPage() {
           {abg.mana ? <span>✨ Mana {abg.mana}</span> : null}
           <span>👣 Bewegung {abg.bewegung}</span>
         </div>
+        <details className="klein-details" data-test="mana-erklaerung">
+          <summary>{abg.mana ? 'Wie funktioniert Mana?' : 'Kein Mana?'}</summary>
+          {abg.mana ? (
+            <p className="muted klein">
+              Dein Mana: {manaRechnung(c, werte)} = <b>{abg.mana}</b>. Es zählt der höhere Wert aus Intelligenz und Glauben, auch mit Boni durch Gegenstände,
+              Skills und Effekte. Skills verbrauchen Mana; zu jedem Kampf startest du wieder mit vollem Mana.
+            </p>
+          ) : (
+            <p className="muted klein">
+              {klasse.name} braucht kein Mana: Jeder aktive Skill geht einmal pro Kampf. Mana haben Magier, Heiler, Barde und Beschwörer.
+            </p>
+          )}
+        </details>
       </Card>
 
       <Section

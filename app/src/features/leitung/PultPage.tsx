@@ -17,6 +17,7 @@ import {
 } from '../../lib/spielstand';
 import type { Aktionswunsch, Spielstand } from '../../lib/typen';
 import { aufstellen, bodenRaten, karteErzeugen, reihenfolgeBestimmen } from '../../lib/kampf';
+import { offeneFolgen, rueckstandLoeschen } from '../../lib/folgen';
 import { cryptoZufall } from '../../lib/wuerfel';
 import { kampfAktion, useKampf } from '../../store/kampf';
 import { SPEZIAL_NAME, spezialAufbauen, type SpezialVorgabe } from '../../lib/spezial';
@@ -25,6 +26,7 @@ import { holeStand, neueId, useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
 import { BelohnenSheet, type BelohnenVorgabe } from '../spiel/BelohnenSheet';
 import { Empfaenger, uhrzeit, useAktuelleMission, useMitspieler } from '../spiel/gemeinsam';
+import { OffeneFolgenBereich } from '../spiel/FolgenKarte';
 import { ProbeSheet, type ProbeVorgabe } from '../spiel/ProbeSheet';
 import { WurfZeile } from '../wuerfel/WurfZeile';
 
@@ -93,6 +95,7 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
     <>
       <KampfHinweis />
       <SpezialHinweis />
+      <OffeneFolgenBereich offen={offeneFolgen(s, log)} zeige={zeige} />
       <Section title="Aktuelle Szene" />
       <SzenenKarte szene={szene} m={m} onProbe={(p) => setProbe(p)} onBelohnen={(v) => setBelohnen(v)} />
       {szene.folgeszenen.length ? (
@@ -230,11 +233,13 @@ function SpezialHinweis() {
 function useSpezialStart() {
   const { geraet } = useStand();
   const mitspieler = useMitspieler();
+  const { spielstand } = useSpiel();
   const navigate = useNavigate();
   return {
     bereit: mitspieler.length > 0,
     starten(titel: string, vorgabe: SpezialVorgabe) {
-      const aufbau = spezialAufbauen(vorgabe, mitspieler, cryptoZufall);
+      const aufbau = spezialAufbauen(vorgabe, mitspieler, cryptoZufall, spielstand?.rueckstand);
+      if (vorgabe.typ === 'rennen') spielAendern((s) => (s ? rueckstandLoeschen(s, geraet.id) : s));
       kampfAktion({ art: 'spStart', kampfId: neueId(), titel, aufbau, istTest: geraet.testmodus || undefined });
       navigate('/spielfeld');
     },
@@ -346,7 +351,7 @@ function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Missi
                 <br />✘ {p.misserfolg}
               </small>
             </div>
-            <Button small kind="secondary" onClick={() => onProbe({ stat: p.stat, schwierigkeit: p.schwierigkeit, anlass: p.wofuer })}>
+            <Button small kind="secondary" onClick={() => onProbe({ stat: p.stat, schwierigkeit: p.schwierigkeit, anlass: p.wofuer, folgen: p.folgen })}>
               Anfordern
             </Button>
           </div>

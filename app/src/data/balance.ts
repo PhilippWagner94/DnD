@@ -6,8 +6,8 @@ import type { Element, StatId } from '../lib/typen';
 export const STATS: { id: StatId; name: string; kurz: string; wofuer: string }[] = [
   { id: 'staerke', name: 'Stärke', kurz: 'STÄ', wofuer: 'Nahkampf-Treffer, Tragen' },
   { id: 'geschick', name: 'Geschick', kurz: 'GES', wofuer: 'Bogen, Dolch, Klettern, Rennen' },
-  { id: 'intelligenz', name: 'Intelligenz', kurz: 'INT', wofuer: 'Magie, Wissen, Entdecken' },
-  { id: 'glauben', name: 'Glauben', kurz: 'GLA', wofuer: 'Heilung, Segen' },
+  { id: 'intelligenz', name: 'Intelligenz', kurz: 'INT', wofuer: 'Magie, Mana, Wissen, Entdecken' },
+  { id: 'glauben', name: 'Glauben', kurz: 'GLA', wofuer: 'Heilung, Segen, Mana' },
   { id: 'charisma', name: 'Charisma', kurz: 'CHA', wofuer: 'Reden, Handeln, Überzeugen' },
   { id: 'ausdauer', name: 'Ausdauer', kurz: 'AUS', wofuer: 'Leben, Bewegung, Kälte' },
   { id: 'wahrnehmung', name: 'Wahrnehmung', kurz: 'WAH', wofuer: 'Fallen, Hinterhalt, Spuren' },

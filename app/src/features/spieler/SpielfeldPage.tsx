@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Chip, Empty, Page, Sheet } from '../../components/ui';
+import { Button, Card, Chip, ChipAuswahl, Empty, Page, Sheet } from '../../components/ui';
 import { szeneNachId } from '../../data/missionen';
 import { SZENEN_TYPEN, type Mission } from '../../data/missionen/typen';
 import { AKTIONEN, eigeneWuensche, offeneAnfragen, sichtbareErzaehlung, wunschErstellen } from '../../lib/spielstand';
 import type { Aktionswunsch, Charakter, ProbeAnfrage, Spielstand } from '../../lib/typen';
+import { verlaufMischen, type VerlaufEintrag } from '../../lib/verlauf';
 import { istFertig } from '../../lib/werte';
+import { sichtbareWuerfe } from '../../lib/wuerfel';
 import { useSpiel, wunschSenden } from '../../store/spiel';
 import { neueId, useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
 import { uhrzeit, useAktuelleMission } from '../spiel/gemeinsam';
 import { WuerfelBereich } from '../wuerfel/WuerfelBereich';
+import { WurfZeile } from '../wuerfel/WurfZeile';
 import { KampfAnsicht } from '../kampf/KampfAnsicht';
 import { SpezialAnsicht } from '../spezial/SpezialAnsicht';
 import { useKampf } from '../../store/kampf';
@@ -230,42 +233,74 @@ export function AktionsWunsch({ s, figur }: { s: Spielstand; figur: Charakter })
   );
 }
 
-/** Verlauf: ganze Erzählung der Mission und alle Würfe. */
+type VerlaufFilter = 'alles' | 'erzaehlung' | 'wurf';
+
+const VERLAUF_SEITE = 60;
+
+/** Verlauf: Erzählung und Würfe gemischt nach Zeit, neueste zuerst. */
 export function VerlaufPage() {
   const { geraet, daten } = useStand();
   const m = useAktuelleMission();
   const { spielstand } = useSpiel();
+  const { log, verdeckt, missionId } = useWuerfe();
+  const [filter, setFilter] = useState<VerlaufFilter>('alles');
+  const [anzahl, setAnzahl] = useState(VERLAUF_SEITE);
+  const istSL = geraet.aktiveRolle.art === 'spielleitung';
   const s = m && spielstand?.missionId === m.id ? spielstand : null;
   const wer = geraet.aktiveRolle.art === 'spielleitung' ? 'spielleitung' : (geraet.aktiveRolle.id ?? '');
-  const erz = [...sichtbareErzaehlung(s, wer)].reverse();
+  const alleWuerfe = istSL ? [...log, ...verdeckt.filter((w) => w.missionId === missionId)] : log;
+  const wuerfe = sichtbareWuerfe(alleWuerfe, { istSpielleitung: istSL, anzahl: alleWuerfe.length });
+  const liste = verlaufMischen(sichtbareErzaehlung(s, wer), wuerfe).filter((x) => filter === 'alles' || x.art === filter);
+  const tag = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const sicht = liste.slice(0, anzahl);
+  const zeile = (x: VerlaufEintrag) =>
+    x.art === 'wurf' ? (
+      <WurfZeile w={x.w} />
+    ) : (
+      <div className={`eintrag ${x.e.art}`}>
+        <small className="muted">
+          {uhrzeit(x.e.zeit)}
+          {x.e.an?.length ? ` · 🤫 ${istSL ? `an ${x.e.an.map((id) => daten.charaktere.find((c) => c.id === id)?.name ?? '?').join(', ')}` : 'nur für dich'}` : ''}
+        </small>
+        <p>
+          {x.e.art === 'szene' && m ? <b>{szeneNachId(m, x.e.szeneId ?? '')?.titel}: </b> : null}
+          {x.e.text}
+        </p>
+      </div>
+    );
   return (
     <Page title="Verlauf">
-      {m ? <div className="eyebrow">{m.titel}</div> : null}
-      {erz.length && m ? (
-        <div className="erzaehlung" data-test="verlauf-erzaehlung">
-          {erz.map((e) => (
-            <div key={e.id} className={`eintrag ${e.art}`}>
-              <small className="muted">
-                {uhrzeit(e.zeit)}
-                {e.an?.length ? ` · 🤫 ${wer === 'spielleitung' ? `an ${e.an.map((id) => daten.charaktere.find((c) => c.id === id)?.name ?? '?').join(', ')}` : 'nur für dich'}` : ''}
-              </small>
-              <p>
-                {e.art === 'szene' ? <b>{szeneNachId(m, e.szeneId ?? '')?.titel}: </b> : null}
-                {e.text}
-              </p>
+      {m ? <div className="eyebrow">{m.titel} · Neuestes oben</div> : null}
+      <div data-test="verlauf-filter">
+        <ChipAuswahl<VerlaufFilter>
+          optionen={[
+            { value: 'alles', label: 'Alles' },
+            { value: 'erzaehlung', label: '📖 Erzählung' },
+            { value: 'wurf', label: '🎲 Würfe' },
+          ]}
+          wert={filter}
+          onChange={setFilter}
+        />
+      </div>
+      {sicht.length ? (
+        <div className="erzaehlung verlauf-liste" data-test="verlauf-erzaehlung">
+          {sicht.map((x, i) => (
+            <div key={`${x.art}:${x.id}`}>
+              {i === 0 || tag(x.zeit) !== tag(sicht[i - 1].zeit) ? <div className="verlauf-tag">{tag(x.zeit)}</div> : null}
+              {zeile(x)}
             </div>
           ))}
         </div>
       ) : (
-        <Empty>Noch keine Erzählung.</Empty>
+        <Empty>Hier stehen Erzählung und Würfe, sobald etwas passiert.</Empty>
       )}
-      <VerlaufWuerfe />
+      {liste.length > anzahl ? (
+        <Button block kind="secondary" onClick={() => setAnzahl(anzahl + VERLAUF_SEITE)}>
+          Ältere anzeigen ({liste.length - anzahl})
+        </Button>
+      ) : null}
     </Page>
   );
-}
-
-function VerlaufWuerfe() {
-  return <WuerfelBereich nurLog />;
 }
 
 /** Spielleitung sieht auf der Karte dieselbe Gebietskarte wie die Spieler. */
