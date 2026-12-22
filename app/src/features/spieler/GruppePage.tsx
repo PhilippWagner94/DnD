@@ -5,6 +5,7 @@ import { Balken, Button, Chip, ChipAuswahl, Empty, Page, Sheet, useToast } from 
 import { BelohnenSheet, type BelohnenVorgabe } from '../spiel/BelohnenSheet';
 import { STATS } from '../../data/balance';
 import { itemBeschreibung } from '../../data/items';
+import { skillWerte } from '../../data/skills';
 import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
 import { angelegt, gelernteSkills, inventarEintraege, itemSkills, ruestungsWert, SLOT_NAME } from '../../lib/ausruestung';
@@ -441,7 +442,7 @@ function Ansehen({ c, zurueck }: { c: Charakter; zurueck: () => void }) {
       {skills.length ? (
         skills.map((k) => (
           <p key={k.id}>
-            <b>{k.name}</b> <small className="muted">{k.beschreibung}</small>
+            <b>{k.name}</b> <small className="muted">{k.beschreibung} {skillWerte(k)}</small>
           </p>
         ))
       ) : (

@@ -34,9 +34,9 @@ const W: Omit<GegnerWerte, 'name'>[] = [
   // Mission 1 „Die stumme Glocke“ (Zahlen mit lib/simulation.ts abgestimmt)
   { id: 'wurzelwicht', leben: 7, verteidigung: 9, ruestung: 0, angriff: 2, schaden: 'W4', schadenBonus: 0, schadensart: 'schlag', reichweite: 1, bewegung: 4, initiative: 2, ep: 10, resistenzen: ['pflanzen'], schwaechen: ['feuer'] },
   { id: 'nebelwolf', leben: 11, verteidigung: 11, ruestung: 0, angriff: 3, schaden: 'W6', schadenBonus: 0, schadensart: 'stich', reichweite: 1, bewegung: 6, initiative: 4, ep: 15, schwaechen: ['licht'] },
-  { id: 'moosgolem', leben: 38, verteidigung: 10, ruestung: 2, angriff: 6, schaden: 'W8', schadenBonus: 4, schadensart: 'schlag', reichweite: 1, bewegung: 2, initiative: 0, ep: 40, resistenzen: ['wasser', 'pflanzen'], schwaechen: ['feuer'] },
-  { id: 'hollerkoenig', leben: 58, verteidigung: 12, ruestung: 1, angriff: 8, schaden: 'W8', schadenBonus: 6, schadensart: 'pflanzen', reichweite: 2, bewegung: 5, initiative: 4, ep: 80, resistenzen: ['pflanzen'], schwaechen: ['feuer'] },
-  { id: 'glockenschatten', leben: 64, verteidigung: 12, ruestung: 1, angriff: 8, schaden: 'W8', schadenBonus: 6, schadensart: 'dunkelheit', reichweite: 4, bewegung: 4, initiative: 3, ep: 80, resistenzen: ['dunkelheit'], schwaechen: ['licht'] },
+  { id: 'moosgolem', leben: 42, verteidigung: 10, ruestung: 2, angriff: 6, schaden: 'W8', schadenBonus: 4, schadensart: 'schlag', reichweite: 1, bewegung: 2, initiative: 0, ep: 40, resistenzen: ['wasser', 'pflanzen'], schwaechen: ['feuer'] },
+  { id: 'hollerkoenig', leben: 66, verteidigung: 12, ruestung: 1, angriff: 8, schaden: 'W8', schadenBonus: 6, schadensart: 'pflanzen', reichweite: 2, bewegung: 5, initiative: 4, ep: 80, resistenzen: ['pflanzen'], schwaechen: ['feuer'] },
+  { id: 'glockenschatten', leben: 72, verteidigung: 12, ruestung: 1, angriff: 8, schaden: 'W8', schadenBonus: 6, schadensart: 'dunkelheit', reichweite: 4, bewegung: 4, initiative: 3, ep: 80, resistenzen: ['dunkelheit'], schwaechen: ['licht'] },
 ];
 
 export const GEGNER_WERTE: Record<GegnerId, GegnerWerte> = Object.fromEntries(W.map((g) => [g.id, { ...g, name: GEGNER[g.id].name }])) as Record<GegnerId, GegnerWerte>;

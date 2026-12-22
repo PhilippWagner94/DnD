@@ -96,7 +96,7 @@ export default function CharakterPage() {
           <summary>{abg.mana ? 'Wie funktioniert Mana?' : 'Kein Mana?'}</summary>
           {abg.mana ? (
             <p className="muted klein">
-              Dein Mana: {manaRechnung(c, werte)} = <b>{abg.mana}</b>. Es zählt der höhere Wert aus Intelligenz und Glauben, auch mit Boni durch Gegenstände,
+              Dein Mana: {manaRechnung(c, werte)} = <b>{abg.mana}</b>. {klasse.manaStat ? 'Es zählt Charisma' : 'Es zählt der höhere Wert aus Intelligenz und Glauben'}, auch mit Boni durch Gegenstände,
               Skills und Effekte. Skills verbrauchen Mana; zu jedem Kampf startest du wieder mit vollem Mana.
             </p>
           ) : (

@@ -111,7 +111,7 @@ export interface Charakter extends Basis {
   /** Gegenstände: Item-IDs aus data/items.ts oder freier Text (die Grundausstattung der Klasse zählt immer dazu) */
   inventar?: string[];
   /** angelegte Ausrüstung je Platz (Item-ID; '' = bewusst leer); fehlt = Grundausstattung */
-  ausruestung?: Partial<Record<'waffe' | 'schild' | 'kopf' | 'brust' | 'beine', string>>;
+  ausruestung?: Partial<Record<'waffe' | 'schild' | 'kopf' | 'brust' | 'beine' | 'schmuck', string>>;
   /** verschenkte oder benutzte Gegenstände (Instanz-Schlüssel aus dem Inventar) */
   abgegeben?: string[];
   /** Geschenke an Mitspieler; das Handy des Empfängers übernimmt sie als Belohnung (keine fremden Dateien schreiben) */

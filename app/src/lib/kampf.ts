@@ -1,7 +1,7 @@
 import type { SpezialEingabeArt } from './spezial';
 import { BALANCE, ELEMENTE } from '../data/balance';
-import { skillNachId, type Skill } from '../data/skills';
-import { gelernteSkills, itemSkills, resistenzen, ruestungsWert, schwaechen, waffe } from './ausruestung';
+import { skillNachId, zustandText, type Skill, type Zustand } from '../data/skills';
+import { gelernteSkills, itemSkills, passivSumme, resistenzen, ruestungsWert, schwaechen, waffe } from './ausruestung';
 import type { GegnerId } from '../data/bilder';
 import { GEGNER_WERTE } from '../data/gegner';
 import { klasseNachId } from '../data/klassen';
@@ -156,8 +156,12 @@ export interface Teilnehmer {
   schwaechen?: Element[];
   mana?: number;
   manaMax?: number;
+  /** Boni aus passiven Skills, in `angriff` schon enthalten */
+  passiv?: { treffer: number; schaden: number };
   /** aktive Skills (IDs) */
   skills?: string[];
+  /** zeitweise Veränderungen; Verteidigung, Rüstung und Bewegung sind schon eingerechnet */
+  zustaende?: Zustand[];
   /** Werte der Spielerfigur (für Skills) */
   werte?: Record<StatId, number>;
 }
@@ -182,19 +186,25 @@ export function skillAngriff(t: Teilnehmer, sk: Skill): AngriffWerte | undefined
   if (sk.wirkung.typ !== 'angriff') return undefined;
   const w = sk.wirkung;
   const wert = t.werte?.[w.stat] ?? 0;
-  return { name: sk.name, wuerfel: w.wuerfel, reichweite: w.reichweite, stat: w.stat, statWert: wert, bonus: Math.floor(wert / 2), schadenBonus: Math.floor(wert / BALANCE.schadenStatTeiler) + w.bonus, schadensart: w.schadensart, element: w.element };
+  return { name: sk.name, wuerfel: w.wuerfel, reichweite: w.reichweite, stat: w.stat, statWert: wert, bonus: Math.floor(wert / 2) + (w.treffer ?? 0) + (t.passiv?.treffer ?? 0), schadenBonus: Math.floor(wert / BALANCE.schadenStatTeiler) + w.bonus + (t.passiv?.schaden ?? 0), schadensart: w.schadensart, element: w.element };
+}
+
+/** Braucht der Skill hier Mana? Wer kein Mana hat (z. B. Krieger mit Zauberring), setzt ihn stattdessen einmal pro Kampf ein. */
+export function skillMana(t: Teilnehmer, sk: Skill): number {
+  return sk.wirkung.typ === 'passiv' || !t.manaMax ? 0 : sk.wirkung.mana;
 }
 
 /** Kann der Teilnehmer den Skill jetzt einsetzen? (Mana bzw. einmal pro Kampf) */
 export function skillMoeglich(s: KampfStand, t: Teilnehmer, sk: Skill): boolean {
   if (!t.skills?.includes(sk.id) || sk.wirkung.typ === 'passiv') return false;
-  const mana = sk.wirkung.mana;
+  const mana = skillMana(t, sk);
   return mana > 0 ? (t.mana ?? 0) >= mana : !s.genutzt.includes(`${t.id}:${sk.id}`);
 }
 
 function skillVerbrauchen(s: KampfStand, t: Teilnehmer, sk: Skill) {
   if (sk.wirkung.typ === 'passiv') return;
-  if (sk.wirkung.mana > 0) t.mana = (t.mana ?? 0) - sk.wirkung.mana;
+  const mana = skillMana(t, sk);
+  if (mana > 0) t.mana = (t.mana ?? 0) - mana;
   else s.genutzt.push(`${t.id}:${sk.id}`);
 }
 
@@ -205,9 +215,10 @@ export function spielerTeilnehmer(c: Charakter, pos: { x: number; y: number }): 
   const kl = klasseNachId(c.klasse)!;
   const wf = waffe(c);
   const stat = wf?.stat ?? kl.angriff.stat;
+  const passiv = { treffer: passivSumme(c, 'treffer'), schaden: passivSumme(c, 'schaden') };
   const angriff: AngriffWerte = wf
-    ? { name: wf.name, wuerfel: wf.wuerfel, reichweite: wf.reichweite, stat, statWert: w[stat], bonus: Math.floor(w[stat] / 2), schadenBonus: Math.floor(w[stat] / BALANCE.schadenStatTeiler) + wf.bonus, schadensart: wf.schadensart, element: wf.element, nachladen: wf.nachladen }
-    : { name: kl.angriff.name, wuerfel: kl.angriff.wuerfel, reichweite: kl.angriff.reichweite, stat, statWert: w[stat], bonus: Math.floor(w[stat] / 2), schadenBonus: Math.floor(w[stat] / BALANCE.schadenStatTeiler) };
+    ? { name: wf.name, wuerfel: wf.wuerfel, reichweite: wf.reichweite + (wf.reichweite > 2 ? passivSumme(c, 'reichweite') : 0), stat, statWert: w[stat], bonus: Math.floor(w[stat] / 2) + passiv.treffer, schadenBonus: Math.floor(w[stat] / BALANCE.schadenStatTeiler) + wf.bonus + passiv.schaden, schadensart: wf.schadensart, element: wf.element, nachladen: wf.nachladen }
+    : { name: kl.angriff.name, wuerfel: kl.angriff.wuerfel, reichweite: kl.angriff.reichweite, stat, statWert: w[stat], bonus: Math.floor(w[stat] / 2) + passiv.treffer, schadenBonus: Math.floor(w[stat] / BALANCE.schadenStatTeiler) + passiv.schaden };
   const aktive = [...new Set([...gelernteSkills(c), ...itemSkills(c)].filter((x) => x.wirkung.typ !== 'passiv').map((x) => x.id))];
   return {
     id: c.id,
@@ -218,11 +229,12 @@ export function spielerTeilnehmer(c: Charakter, pos: { x: number; y: number }): 
     ...pos,
     lebenMax: abg.leben,
     leben: Math.max(1, Math.min(c.leben ?? abg.leben, abg.leben)),
-    verteidigung: BALANCE.verteidigungBasis + Math.floor(w.geschick / 2),
+    verteidigung: BALANCE.verteidigungBasis + Math.floor(w.geschick / 2) + passivSumme(c, 'verteidigung'),
     ruestung: ruestungsWert(c),
     bewegung: abg.bewegung,
     initiative: w.initiative,
     angriff,
+    passiv,
     heilt: kl.heilt ? { stat: kl.heilt, statWert: w[kl.heilt] } : undefined,
     resistenzen: resistenzen(c),
     schwaechen: schwaechen(c),
@@ -293,7 +305,8 @@ export type KampfEreignis = EreignisBasis &
   (
     | { art: 'start'; titel: string; karte: Karte; teilnehmer: Teilnehmer[]; reihenfolge: string[]; initiative: Record<string, number>; istTest?: boolean }
     | { art: 'bewegen'; wer: string; x: number; y: number }
-    | { art: 'angriff'; wer: string; ziel: string; wurf: number; gesamt: number; treffer: boolean; kritisch: boolean; schadenWurf: number; schaden: number; skill?: string }
+    | { art: 'angriff'; wer: string; ziel: string; wurf: number; gesamt: number; treffer: boolean; kritisch: boolean; schadenWurf: number; schaden: number; skill?: string; /** Flächenschaden */ weitere?: { ziel: string; schaden: number }[] }
+    | { art: 'staerken'; wer: string; ziel: string; skill: string }
     | { art: 'heilen'; wer: string; ziel: string; wurf: number; menge: number; skill?: string }
     | { art: 'leben'; wer: string; delta: number; grund?: string }
     | { art: 'zugEnde'; wer: string }
@@ -327,6 +340,7 @@ export interface LetzterAngriff {
   schadenWurf: number;
   rechnung: string;
   schaden: number;
+  weitere?: string;
 }
 
 export interface KampfStand {
@@ -375,14 +389,19 @@ export function lebt(t: Teilnehmer): boolean {
 
 /** Nächster Teilnehmer, der noch steht; über das Ende der Liste hinaus beginnt eine neue Runde. */
 function weiter(s: KampfStand): void {
-  for (let i = 0; i < s.reihenfolge.length; i++) {
+  // Betäubte werden übersprungen, höchstens einmal je Figur: danach sind sie eine Weile immun
+  for (let i = 0; i < s.reihenfolge.length * 2; i++) {
     s.zug++;
     if (s.zug >= s.reihenfolge.length) {
       s.zug = 0;
       s.runde++;
     }
     const t = amZug(s);
-    if (t && lebt(t)) break;
+    if (!t || !lebt(t) || kampfLage(s) !== 'laeuft') continue;
+    const b = zugBeginn(t);
+    if (b.gift) s.verlauf.push(`☠️ ${t.name}: −${b.gift} Leben (${b.giftName})${lebt(t) ? '' : t.art === 'gegner' ? ' – besiegt!' : ' – am Boden!'}`);
+    if (b.aussetzen && lebt(t)) s.verlauf.push(`💫 ${t.name} setzt aus (${b.aussetzen}).`);
+    if (lebt(t) && !b.aussetzen) break;
   }
   s.bewegt = 0;
   s.aktion = false;
@@ -397,7 +416,7 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
     kampfId: start.kampfId,
     titel: start.titel,
     karte: start.karte,
-    teilnehmer: start.teilnehmer.map((t) => ({ ...t })),
+    teilnehmer: start.teilnehmer.map((t) => ({ ...t, zustaende: [...(t.zustaende ?? [])] })),
     reihenfolge: start.reihenfolge,
     initiative: start.initiative,
     runde: 1,
@@ -442,14 +461,15 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
         if (sk) skillVerbrauchen(s, aktiv, sk);
         else if (ang.nachladen) s.nachladen[aktiv.id] = s.runde + 1;
         const wer = sk ? `${aktiv.name} (${sk.name})` : aktiv.name;
-        const rechnung = e.treffer ? schadenRechnung(ang, ziel, e.schadenWurf, e.kritisch).text : '';
+        const rechnung = e.treffer ? schadenRechnung(mitZustand(aktiv, ang), ziel, e.schadenWurf, e.kritisch).text : '';
+        const weitere = e.treffer && sk ? flaechenZiele(s, aktiv, ziel, sk).flatMap((t) => (e.weitere ?? []).filter((w) => w.ziel === t.id).map((w) => ({ t, schaden: w.schaden }))) : [];
         s.letzterAngriff = {
           id: e.id,
           wer: aktiv.name,
           ziel: ziel.name,
           mit: sk?.name ?? ang.name,
           wurf: e.wurf,
-          bonus: ang.bonus,
+          bonus: mitZustand(aktiv, ang).bonus,
           gesamt: e.gesamt,
           verteidigung: ziel.verteidigung,
           treffer: e.treffer,
@@ -458,10 +478,16 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
           schadenWurf: e.schadenWurf,
           rechnung,
           schaden: e.schaden,
+          weitere: weitere.map((w) => `${w.t.name} −${w.schaden}`).join(', ') || undefined,
         };
         if (e.treffer) {
           ziel.leben = Math.max(0, ziel.leben - e.schaden);
           s.verlauf.push(`${wer} trifft ${ziel.name}${e.kritisch ? ' kritisch' : ''}: −${e.schaden} Leben (${rechnung})${lebt(ziel) ? '' : ziel.art === 'gegner' ? ' – besiegt!' : ' – am Boden!'}`);
+          for (const w of weitere) {
+            w.t.leben = Math.max(0, w.t.leben - w.schaden);
+            s.verlauf.push(`↳ auch ${w.t.name}: −${w.schaden} Leben${lebt(w.t) ? '' : w.t.art === 'gegner' ? ' – besiegt!' : ' – am Boden!'}`);
+          }
+          if (sk) s.verlauf.push(...nachTreffer(aktiv, [ziel, ...weitere.map((w) => w.t)], sk, e.schaden));
         } else {
           s.verlauf.push(`${wer} verfehlt ${ziel.name} (${e.gesamt}).`);
         }
@@ -475,9 +501,23 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
         if (!aktiv || aktiv.id !== e.wer || s.aktion || (!sk && !aktiv.heilt) || !ziel || ziel.art !== aktiv.art || abstand(aktiv, ziel) > rw) break;
         s.aktion = true;
         if (sk) skillVerbrauchen(s, aktiv, sk);
-        const vorher = ziel.leben;
-        ziel.leben = Math.min(ziel.lebenMax, ziel.leben + e.menge);
-        s.verlauf.push(`${aktiv.name} heilt ${ziel.name}: +${ziel.leben - vorher} Leben${vorher <= 0 ? ' – steht wieder auf!' : ''}`);
+        for (const z of sk ? unterstuetzungsZiele(s, aktiv, ziel, sk) : [ziel]) {
+          const vorher = z.leben;
+          z.leben = Math.min(z.lebenMax, z.leben + e.menge);
+          if (z.leben > vorher || z === ziel) s.verlauf.push(`${aktiv.name} heilt ${z.name}: +${z.leben - vorher} Leben${vorher <= 0 ? ' – steht wieder auf!' : ''}`);
+        }
+        break;
+      }
+      case 'staerken': {
+        const ziel = nach(e.ziel);
+        const sk = skillNachId(e.skill);
+        if (!aktiv || aktiv.id !== e.wer || s.aktion || !sk || sk.wirkung.typ !== 'staerken' || !skillMoeglich(s, aktiv, sk)) break;
+        if (!ziel || !lebt(ziel) || ziel.art !== aktiv.art || abstand(aktiv, ziel) > sk.wirkung.reichweite) break;
+        s.aktion = true;
+        skillVerbrauchen(s, aktiv, sk);
+        const wen = unterstuetzungsZiele(s, aktiv, ziel, sk);
+        for (const z of wen) zustandGeben(z, sk.wirkung.zustand);
+        s.verlauf.push(`✨ ${aktiv.name} (${sk.name}): ${wen.map((z) => z.name).join(', ')} – ${zustandText(sk.wirkung.zustand)}`);
         break;
       }
       case 'leben': {
@@ -499,7 +539,7 @@ export function kampfAuswerten(alle: KampfEreignis[]): KampfStand | null {
     }
     // Wer am Zug ist und am Boden liegt, wird übersprungen
     const jetzt = amZug(s);
-    if (jetzt && !lebt(jetzt) && s.teilnehmer.some(lebt)) weiter(s);
+    if (jetzt && !lebt(jetzt) && kampfLage(s) === 'laeuft') weiter(s);
   }
   return s;
 }
@@ -526,6 +566,101 @@ export function waffeBereit(s: KampfStand, a: Teilnehmer): boolean {
   return !a.angriff.nachladen || (s.nachladen[a.id] ?? 0) < s.runde;
 }
 
+// ---------- Zustände, Flächen, Unterstützung (0.14.0) ----------
+
+const summe = (t: Teilnehmer, feld: 'treffer' | 'schaden') => (t.zustaende ?? []).reduce((n, z) => n + (z[feld] ?? 0), 0);
+
+/** Angriffswerte samt zeitweiser Boni und Abzüge des Angreifers. */
+export function mitZustand(t: Teilnehmer, ang: AngriffWerte): AngriffWerte {
+  if (!t.zustaende?.length) return ang;
+  return { ...ang, bonus: ang.bonus + summe(t, 'treffer'), schadenBonus: ang.schadenBonus + summe(t, 'schaden') };
+}
+
+function einrechnen(t: Teilnehmer, z: Zustand, richtung: 1 | -1) {
+  t.verteidigung += richtung * (z.verteidigung ?? 0);
+  t.ruestung += richtung * (z.ruestung ?? 0);
+  t.bewegung += richtung * (z.bewegung ?? 0);
+}
+
+const IMMUN = 'Wieder wach';
+
+/** Zustand geben. Derselbe Zustand stapelt nicht, sondern beginnt neu; wer gerade ausgesetzt hat, ist kurz immun dagegen. */
+export function zustandGeben(t: Teilnehmer, z: Zustand): boolean {
+  const liste = t.zustaende ?? [];
+  if (z.aussetzen && liste.some((x) => x.name === IMMUN || x.aussetzen)) return false;
+  const alt = liste.find((x) => x.name === z.name);
+  if (alt) einrechnen(t, alt, -1);
+  // Werte zählen `runden` volle eigene Züge: abgezogen wird zu Beginn des Zuges, deshalb einer mehr
+  const neu = { ...z, runden: z.runden + (z.gift || z.aussetzen ? 0 : 1) };
+  einrechnen(t, neu, 1);
+  t.zustaende = [...liste.filter((x) => x !== alt), neu];
+  return true;
+}
+
+/** Beginn des eigenen Zuges: Gift wirkt, Dauer läuft ab, Betäubte setzen aus. */
+export function zugBeginn(t: Teilnehmer): { gift: number; giftName: string; aussetzen?: string } {
+  const r: { gift: number; giftName: string; aussetzen?: string } = { gift: 0, giftName: '' };
+  const bleibt: Zustand[] = [];
+  for (const z of t.zustaende ?? []) {
+    if (z.gift) {
+      r.gift += z.gift;
+      r.giftName = z.name;
+    }
+    if (z.aussetzen) r.aussetzen = z.name;
+    if (z.runden > 1) bleibt.push({ ...z, runden: z.runden - 1 });
+    else einrechnen(t, z, -1);
+  }
+  if (r.aussetzen) bleibt.push({ name: IMMUN, runden: 3 });
+  t.zustaende = bleibt;
+  t.leben = Math.max(0, t.leben - r.gift);
+  return r;
+}
+
+/** Weitere Gegner im Umkreis eines Flächenangriffs. */
+export function flaechenZiele(s: Pick<KampfStand, 'teilnehmer'>, a: Teilnehmer, ziel: Teilnehmer, sk: Skill): Teilnehmer[] {
+  const r = sk.wirkung.typ === 'angriff' ? (sk.wirkung.flaeche ?? 0) : 0;
+  return r ? s.teilnehmer.filter((t) => t.id !== ziel.id && t.art !== a.art && lebt(t) && abstand(ziel, t) <= r) : [];
+}
+
+/** Halber Schaden für alle anderen im Umkreis (derselbe Schadenswurf, eigene Rüstung und Resistenzen). */
+export function flaechenSchaden(s: Pick<KampfStand, 'teilnehmer'>, a: Teilnehmer, ziel: Teilnehmer, sk: Skill, schadenWurf: number): { ziel: string; schaden: number }[] {
+  const ang = skillAngriff(a, sk);
+  if (!ang) return [];
+  return flaechenZiele(s, a, ziel, sk).map((t) => ({ ziel: t.id, schaden: Math.max(1, Math.floor(schadenRechnung(mitZustand(a, ang), t, schadenWurf).schaden / 2)) }));
+}
+
+/** Zustand und Lebensraub nach einem Treffer; liefert Zeilen für den Verlauf. */
+export function nachTreffer(a: Teilnehmer, getroffen: Teilnehmer[], sk: Skill, schaden: number): string[] {
+  const w = sk.wirkung;
+  if (w.typ !== 'angriff') return [];
+  const zeilen: string[] = [];
+  if (w.zustand) {
+    for (const t of getroffen.filter(lebt)) zeilen.push(zustandGeben(t, w.zustand) ? `${t.name}: ${w.zustand.name} (${zustandText(w.zustand)})` : `${t.name} ist gerade immun dagegen.`);
+  }
+  if (w.raub) {
+    const plus = Math.min(a.lebenMax - a.leben, Math.floor(schaden / 2));
+    a.leben += plus;
+    if (plus) zeilen.push(`${a.name}: +${plus} Leben`);
+  }
+  return zeilen;
+}
+
+/** Wen ein Heil- oder Stärkungs-Skill trifft: das Ziel oder alle in Reichweite. */
+export function unterstuetzungsZiele(s: Pick<KampfStand, 'teilnehmer'>, a: Teilnehmer, ziel: Teilnehmer, sk: Skill): Teilnehmer[] {
+  const w = sk.wirkung;
+  if ((w.typ !== 'heilen' && w.typ !== 'staerken') || !w.alle) return [ziel];
+  return s.teilnehmer.filter((t) => t.art === a.art && abstand(a, t) <= w.reichweite && (w.typ === 'heilen' || lebt(t)));
+}
+
+/** Figuren, die man für diesen Skill antippen kann. Wirkt er auf alle, genügt ein Tipp auf irgendeine davon. */
+export function skillZiele(s: KampfStand, a: Teilnehmer, sk: Skill): Teilnehmer[] {
+  const w = sk.wirkung;
+  if (w.typ === 'angriff') return ziele(s, a, w.reichweite);
+  if (w.typ === 'heilen') return heilZiele(s, a, w.reichweite);
+  if (w.typ === 'staerken') return s.teilnehmer.filter((t) => t.art === a.art && lebt(t) && abstand(a, t) <= w.reichweite);
+  return [];
+}
+
 /** Mögliche Ziele zum Heilen (eigene Seite, Nachbarfeld oder man selbst). */
 export function heilZiele(s: KampfStand, a: Teilnehmer, reichweite?: number): Teilnehmer[] {
   if (!a.heilt && reichweite === undefined) return [];
@@ -546,6 +681,7 @@ export function angriffAuswerten(
   schadenWurf: number,
   ang: AngriffWerte = a.angriff,
 ): { gesamt: number; treffer: boolean; kritisch: boolean; schaden: number; rechnung: string } {
+  ang = mitZustand(a, ang);
   const gesamt = wurf + ang.bonus;
   const kritisch = wurf === 20;
   const treffer = kritisch || (wurf !== 1 && gesamt >= ziel.verteidigung);
@@ -563,12 +699,12 @@ export function schadenBerechnen(ang: Pick<AngriffWerte, 'schadenBonus' | 'schad
 
 /** Wie `schadenBerechnen`, dazu der Rechenweg, z. B. „W4: 3 +2 Bonus −1 Rüstung“. */
 export function schadenRechnung(ang: Pick<AngriffWerte, 'wuerfel' | 'schadenBonus' | 'schadensart' | 'element'>, ziel: Pick<Teilnehmer, 'ruestung' | 'resistenzen' | 'schwaechen'>, schadenWurf: number, kritisch = false): { schaden: number; text: string } {
-  const ruestung = ang.schadensart === 'schlag' ? 0 : ziel.ruestung;
+  const ruestung = ang.schadensart === 'schlag' ? 0 : Math.max(0, ziel.ruestung);
   const t = [`${ang.wuerfel}: ${schadenWurf}`];
-  if (ang.schadenBonus) t.push(`+${ang.schadenBonus} Bonus`);
+  if (ang.schadenBonus) t.push(`${ang.schadenBonus > 0 ? '+' : '−'}${Math.abs(ang.schadenBonus)} Bonus`);
   if (ruestung) t.push(`−${ruestung} Rüstung`);
   let n = Math.max(1, schadenWurf + ang.schadenBonus - ruestung);
-  if (ang.schadensart === 'schnitt' && ziel.ruestung === 0) {
+  if (ang.schadensart === 'schnitt' && ziel.ruestung <= 0) {
     n *= 2;
     t.push('×2 Schnitt ohne Rüstung');
   }
@@ -605,8 +741,9 @@ export function lebenNachKampf(s: KampfStand, charakterId: string): number | und
 }
 
 /** Trefferchance in Prozent (für die Anzeige). */
-export function trefferChance(a: Teilnehmer, ziel: Teilnehmer): number {
+export function trefferChance(a: Teilnehmer, ziel: Teilnehmer, ang: AngriffWerte = a.angriff): number {
+  const bonus = mitZustand(a, ang).bonus;
   let n = 0;
-  for (let w = 1; w <= 20; w++) if (w === 20 || (w !== 1 && w + a.angriff.bonus >= ziel.verteidigung)) n++;
+  for (let w = 1; w <= 20; w++) if (w === 20 || (w !== 1 && w + bonus >= ziel.verteidigung)) n++;
   return n * 5;
 }

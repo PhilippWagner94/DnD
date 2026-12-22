@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 22.12.2026, Version 0.13.0 (Phase 7 fertig, Mission 1 gebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 22.12.2026, Version 0.14.0 (Phase 7 fertig, Mission 1 gebaut, Skills ausgebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -276,6 +276,19 @@ app/
   Damit abgestimmt: Endgegner brauchen ca. 7 Runden (erste Fassung war mit fast 100 % Siegen zu leicht, die zweite mit 11 Runden zu zäh).
 - **Fehler behoben:** Schneefelder tauchten auch bei Wörtern wie „Reise“ oder „Kreis“ auf; jetzt gilt die feste Bodenart der Szene.
 
+## Skills und Gegenstände (0.14.0, Wunsch Philipp 22.12.)
+- **Start-Skill** je Klasse ab Level 1, zählt nicht als gewählter Skill. Grund: Bis zum ersten Aufstieg gab es nur den Grundangriff.
+- **8 Skills zur Wahl** je Klasse (Level 2/2/2/3/3/4/4/6, Krieger 5 statt 4). Alle alten IDs gibt es noch, bestehende Figuren behalten ihre
+  Skills; einige Werte sind anders (Feuerball und Wirbelklinge treffen jetzt Nachbarn, kosten bzw. reichen aber anders).
+- **Ein Wurf für alles:** Flächenangriffe würfeln einmal gegen das Hauptziel, Nachbarn bekommen den halben Schaden (eigene Rüstung). Weniger Tippen.
+- **Aussetzen** wirkt genau einen Zug, danach ist das Ziel kurz immun – sonst könnte die Gruppe einen Endgegner dauerhaft festhalten.
+- **Zustände** rechnet jedes Handy aus dem Ereignis-Log; Stärken ist ein eigenes Ereignis (`staerken`). Alle Handys brauchen Version 0.14.0.
+- **Barde:** Mana jetzt über Charisma (vorher reichte es kaum für zwei Lieder), trägt anfangs die Laute statt des Dolchs.
+- **Gegenstände:** 44 neue, gewöhnlich/selten/legendär, Platz Schmuck (jede Klasse), Auswahl nach Gruppen beim Belohnen. Mana-Skills aus
+  Gegenständen gehen für Klassen ohne Mana einmal pro Kampf.
+- **Balance:** Klassen in gleicher Gruppe verglichen (Runden bis zum Sieg, Restleben), Barde war deutlich schwächer und wurde angehoben.
+  Endgegner von Mission 1 haben dafür etwas mehr Leben.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -324,3 +337,4 @@ app/
 - **0.11.1 (17.12.2026)** Team-Menü: Helfen (Vorteil auf die nächste Probe) und Ausrüstung ansehen.
 - **0.12.0 (22.12.2026)** Spieltest-Feedback: SL heilt, Konsequenzen, gemischter Verlauf, Würfe je Angriff, Gegenstände anpassen, Labyrinth und Rätsel neu.
 - **0.13.0 (22.12.2026)** Mission 1 „Die stumme Glocke“, Entscheidungen mit Spätfolgen, Sudeki als Tutorial, Neustart auf Level 1, Simulation.
+- **0.14.0 (22.12.2026)** Skills ausgebaut (Start-Skill, 8 je Klasse, neue Wirkungen), 44 neue Gegenstände, Schmuck, Barden-Mana über Charisma.

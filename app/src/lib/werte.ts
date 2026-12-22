@@ -1,7 +1,7 @@
 import { BALANCE, STATS } from '../data/balance';
-import { ausruestungBoni, bewegungsMod, gelernteSkills } from './ausruestung';
+import { ausruestungBoni, bewegungsMod, gelernteSkills, passivSumme } from './ausruestung';
 import { geltendeBelohnungen } from './neustart';
-import { klasseNachId, KLASSEN } from '../data/klassen';
+import { klasseNachId, KLASSEN, type Klasse } from '../data/klassen';
 import { volkNachId, VOELKER } from '../data/voelker';
 import type { Charakter, Effekt, EffektDauer, Geschlecht, KlasseId, StatId, VolkId } from './typen';
 
@@ -78,19 +78,23 @@ export interface Abgeleitet {
   bewegung: number;
 }
 
+function manaStat(k: Klasse, w: Werte): StatId {
+  return k.manaStat ?? (w.glauben > w.intelligenz ? 'glauben' : 'intelligenz');
+}
+
 /** Rechenweg fürs Mana, z. B. „10 (Magier) + 2 × 7 (Intelligenz)“; undefined = Klasse ohne Mana. */
-export function manaRechnung(c: Pick<Charakter, 'klasse'>, w: Werte): string | undefined {
+export function manaRechnung(c: Pick<Charakter, 'klasse' | 'skills'>, w: Werte): string | undefined {
   const k = klasseNachId(c.klasse);
   if (!k?.mana) return undefined;
-  const stat: StatId = w.glauben > w.intelligenz ? 'glauben' : 'intelligenz';
-  return `${k.mana} (${k.name}) + ${BALANCE.manaProStat} × ${w[stat]} (${STATS.find((s) => s.id === stat)?.name})`;
+  const stat = manaStat(k, w);
+  const skills = passivSumme(c, 'mana');
+  return `${k.mana} (${k.name}) + ${BALANCE.manaProStat} × ${w[stat]} (${STATS.find((s) => s.id === stat)?.name})${skills ? ` + ${skills} (Skills)` : ''}`;
 }
 
 export function abgeleitet(c: Charakter, w: Werte): Abgeleitet {
   const k = klasseNachId(c.klasse);
-  const skillLeben = gelernteSkills(c).reduce((n, s) => n + (s.wirkung.typ === 'passiv' ? (s.wirkung.leben ?? 0) : 0), 0);
-  const leben = (k?.leben ?? 8) + w.ausdauer * BALANCE.lebenProAusdauer + skillLeben;
-  const mana = k && k.mana > 0 ? k.mana + Math.max(w.intelligenz, w.glauben) * BALANCE.manaProStat : 0;
+  const leben = (k?.leben ?? 8) + w.ausdauer * BALANCE.lebenProAusdauer + passivSumme(c, 'leben');
+  const mana = k && k.mana > 0 ? k.mana + w[manaStat(k, w)] * BALANCE.manaProStat + passivSumme(c, 'mana') : 0;
   const bewegung = Math.max(1, BALANCE.bewegungBasis + Math.round(w.ausdauer / 3) + bewegungsMod(c));
   return { leben, mana, bewegung };
 }

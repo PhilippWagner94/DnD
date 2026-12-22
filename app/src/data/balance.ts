@@ -8,7 +8,7 @@ export const STATS: { id: StatId; name: string; kurz: string; wofuer: string }[]
   { id: 'geschick', name: 'Geschick', kurz: 'GES', wofuer: 'Bogen, Dolch, Klettern, Rennen' },
   { id: 'intelligenz', name: 'Intelligenz', kurz: 'INT', wofuer: 'Magie, Mana, Wissen, Entdecken' },
   { id: 'glauben', name: 'Glauben', kurz: 'GLA', wofuer: 'Heilung, Segen, Mana' },
-  { id: 'charisma', name: 'Charisma', kurz: 'CHA', wofuer: 'Reden, Handeln, Überzeugen' },
+  { id: 'charisma', name: 'Charisma', kurz: 'CHA', wofuer: 'Reden, Handeln, Mana der Barden' },
   { id: 'ausdauer', name: 'Ausdauer', kurz: 'AUS', wofuer: 'Leben, Bewegung, Kälte' },
   { id: 'wahrnehmung', name: 'Wahrnehmung', kurz: 'WAH', wofuer: 'Fallen, Hinterhalt, Spuren' },
   { id: 'initiative', name: 'Initiative', kurz: 'INI', wofuer: 'Zugreihenfolge, Reaktion' },
@@ -43,7 +43,7 @@ export const BALANCE = {
   epSchritt: 50,
   /** Leben = Klassenleben + Ausdauer × lebenProAusdauer */
   lebenProAusdauer: 3,
-  /** Mana = Klassenmana + max(Intelligenz, Glauben) × manaProStat (nur Klassen mit Mana) */
+  /** Mana = Klassenmana + max(Intelligenz, Glauben) × manaProStat, Barde: Charisma (nur Klassen mit Mana) */
   manaProStat: 2,
   /** Bewegung = bewegungBasis + Ausdauer / 3 (gerundet) */
   bewegungBasis: 3,

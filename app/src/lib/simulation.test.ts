@@ -3,17 +3,17 @@ import { szeneNachId } from '../data/missionen';
 import { GLOCKE } from '../data/missionen/glocke';
 import { SUDEKI } from '../data/missionen/sudeki';
 import { kampfAuswerten, zufallAus } from './kampf';
-import { missionSimulieren, simHeld, szenenKampf } from './simulation';
+import { missionSimulieren, simAufstieg, simHeld, szenenKampf } from './simulation';
 import { stufe } from './werte';
 
 // Spielt Mission 1 automatisch durch. Ausführliche Tabelle: SIM=1 npx vitest run src/lib/simulation.test.ts
 
 describe('Simulation', () => {
   it('das Ereignis-Log der Simulation ergibt mit den echten Kampfregeln denselben Endstand', () => {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 80; i++) {
       const z = zufallAus(i + 1);
       const kaempfe = [...GLOCKE.szenen, ...SUDEKI.szenen].filter((s) => s.typ === 'kampf');
-      const r = szenenKampf(kaempfe[i % kaempfe.length], [0, 1, 2, 3].map((n) => simHeld(`h${n}`, z)), [], z);
+      const r = szenenKampf(kaempfe[i % kaempfe.length], [0, 1, 2, 3].map((n) => simAufstieg({ ...simHeld(`h${n}`, z), level: 1 + (i % 7) })), [], z);
       const echt = kampfAuswerten(r.ereignisse)!;
       expect(echt.teilnehmer.map((t) => [t.id, t.leben, t.x, t.y])).toEqual(r.teilnehmer.map((t) => [t.id, t.leben, t.x, t.y]));
     }

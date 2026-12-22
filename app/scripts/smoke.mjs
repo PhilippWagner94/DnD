@@ -395,6 +395,11 @@ try {
     await page.click('.nav >> text=Pult');
     await page.click('[data-test=belohnen]');
     await page.click('[data-test=belohnen-sheet] >> text=Gegenstand');
+    await page.click('[data-test=item-gruppen] >> text=Schmuck');
+    await page.click('[data-test=item-herzstein]');
+    await sichtbar(page, '[data-test=fester-gegenstand] >> text=/selten.*\\+2 Ausdauer|\\+2 Ausdauer.*selten/');
+    await page.screenshot({ path: SCREENS + '62-items.png', fullPage: true });
+    await page.click('[data-test=item-gruppen] >> text=Waffen');
     await page.click('[data-test=item-schwert]');
     await page.click('[data-test=werte-anpassen]');
     await page.click('[data-test=eigen-item] >> text=+2 Schaden');
@@ -690,7 +695,7 @@ try {
     // Kampf von der Spielleitung (anderes Handy): eigener Zug mit Angriff
     const meinId = await page.evaluate(() => JSON.parse(localStorage.getItem('dnd:geraet:v1')).aktiveRolle.id);
     const angriff = { name: 'Schwerthieb', wuerfel: 'W6', reichweite: 1, stat: 'staerke', statWert: 6, bonus: 3, schadenBonus: 2 };
-    const ich = { id: meinId, art: 'spieler', name: 'Grok', charakterId: meinId, x: 3, y: 5, leben: 20, lebenMax: 20, verteidigung: 9, ruestung: 0, bewegung: 4, initiative: 2, angriff, mana: 10, manaMax: 10, skills: ['feuerball'], werte: { intelligenz: 6 } };
+    const ich = { id: meinId, art: 'spieler', name: 'Grok', charakterId: meinId, x: 3, y: 5, leben: 20, lebenMax: 20, verteidigung: 9, ruestung: 0, bewegung: 4, initiative: 2, angriff, mana: 10, manaMax: 10, skills: ['feuerball', 'kampfruf'], werte: { intelligenz: 6 } };
     const raeuber = { id: 'g-raeuber_nahkampf-1', art: 'gegner', name: 'Räuber 1', gegner: 'raeuber_nahkampf', x: 3, y: 4, leben: 60, lebenMax: 60, verteidigung: 10, ruestung: 0, bewegung: 4, initiative: 2, angriff: { name: 'schnitt', wuerfel: 'W6', reichweite: 1, statWert: 0, bonus: 3, schadenBonus: 0 } };
     kampfLog.ereignisse.push({ id: 'k-start', zeit: new Date().toISOString(), kampfId: 'k1', von: 'fremd', art: 'start', titel: 'Kampf im Laderaum', karte: { breite: 8, hoehe: 10, felder: '.'.repeat(80) }, teilnehmer: [ich, raeuber], reihenfolge: [meinId, raeuber.id], initiative: {} });
     await page.locator('[data-test=du-bist-dran]').waitFor({ state: 'visible', timeout: 15000 });
@@ -711,13 +716,25 @@ try {
     await page.screenshot({ path: SCREENS + '45-angriff-wuerfe.png', fullPage: true });
     await sichtbar(page, '[data-test=kampf-verlauf] >> text=/Feuerball\\) (trifft|verfehlt)/');
     ok('Selbst würfeln: W20 und Schaden per Tipp im Würfelfenster');
-    await sichtbar(page, '[data-test=mana] >> text=6/10');
-    ok('Skill im Kampf: Feuerball gewählt, Ziel angetippt, 4 Mana verbraucht');
+    await sichtbar(page, '[data-test=mana] >> text=3/10');
+    ok('Skill im Kampf: Feuerball gewählt, Ziel angetippt, 7 Mana verbraucht');
     await page.click('[data-test=zug-beenden]');
     await sichtbar(page, '[data-test=kampf-kopf] >> text=Am Zug: Räuber 1');
     await page.waitForTimeout(1500);
     if (!puts.some((u) => u.includes('/missionen/sudeki/kampf.json'))) throw new Error('Kampfzug wurde nicht hochgeladen');
     ok('Angriff gewürfelt, Zug beendet und nach kampf.json hochgeladen');
+    kampfLog.ereignisse.push({ id: 'k-z1', zeit: new Date().toISOString(), kampfId: 'k1', von: 'fremd', art: 'zugEnde', wer: raeuber.id });
+    await page.locator('[data-test=du-bist-dran]').waitFor({ state: 'visible', timeout: 15000 });
+    await page.click('[data-test=modus-skills]');
+    await page.screenshot({ path: SCREENS + '60-skills.png', fullPage: true });
+    await page.click('[data-test=kampf-skill-kampfruf]');
+    await sichtbar(page, '[data-test=modus-hinweis] >> text=wirkt auf alle markierten Figuren');
+    await page.click(`[data-test="ziel-${meinId}"]`);
+    await sichtbar(page, '[data-test=kampf-verlauf] >> text=Kampfruf');
+    await page.click(`[data-test="token-${meinId}"]`);
+    await sichtbar(page, '[data-test=zustaende] >> text=Angefeuert');
+    await page.screenshot({ path: SCREENS + '61-zustand.png', fullPage: true });
+    ok('Stärkungs-Skill: Kampfruf wirkt sofort, Zustand steht an der Figur');
     await ctx.close();
   }
 
@@ -841,7 +858,7 @@ try {
     await sichtbar(page, '[data-test=pult-szene] >> text=statt 16');
     await page.screenshot({ path: SCREENS + '56-pakt.png', fullPage: true });
     await weiter('kampf-schatten', 'nehmen wir zusammen');
-    await kampf('1× Glockenschatten (48 ❤️)');
+    await kampf('1× Glockenschatten (54 ❤️)');
     await page.screenshot({ path: SCREENS + '57-schatten.png', fullPage: true });
     await kampfVorbei();
     await sichtbar(page, '[data-test=weiter-ende-pakt] >> text=passt zu eurem Weg');

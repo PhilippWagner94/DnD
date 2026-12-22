@@ -5,10 +5,12 @@
 > (Entscheidungen je Version, chronologisch) und `docs/KONZEPT.md` (Regelwerk, Ideen) – dort **nur gezielt suchen** (`grep`), nicht ganz lesen.
 
 ## Stand
-- **Version 0.13.0** (22.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#19). App läuft: https://philippwagner94.github.io/DnD/
-- Letzte Änderung: **Mission 1 „Die stumme Glocke“** (26 Szenen, Skript `docs/MISSION-1.md`), Entscheidungen mit Spätfolgen (Merker),
+- **Version 0.14.0** (22.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#20). App läuft: https://philippwagner94.github.io/DnD/
+- Letzte Änderung: **Skills ausgebaut** (Start-Skill + 8 je Klasse, Flächen, Zustände, Stärkungen, Gift, Aussetzen), **44 neue Gegenstände**
+  mit Seltenheit und neuem Platz „Schmuck“, Mana der Barden über Charisma.
+- Davor: **Mission 1 „Die stumme Glocke“** (26 Szenen, Skript `docs/MISSION-1.md`), Entscheidungen mit Spätfolgen (Merker),
   Sudeki ist jetzt das Tutorial, Neustart aller Charaktere auf Level 1, Mission neu beginnen, automatische Simulation.
-- Tests: 224 Unit-Tests (`npm test`), Browser-Smoke-Test 77 Schritte (`npm run smoke`), beide grün.
+- Tests: 236 Unit-Tests (`npm test`), Browser-Smoke-Test 78 Schritte (`npm run smoke`), beide grün.
 
 ## Offen / nächste Schritte
 - **Bilder für 5 neue Gegner** (Wurzelwicht, Nebelwolf, Moosgolem, Hollerkönig, Glockenschatten): Prompts in `docs/MESHY-PROMPTS.md`
@@ -16,10 +18,10 @@
 - Mission 2: Aufhänger „sieben Glocken“, Frau in Grau (Ende von Mission 1). Die drei Enden und Merker könnten dorthin mitgenommen werden.
 - Phase 8: Porträts/Icons (Meshy bzw. Higgsfield, Prompts in `docs/MESHY-PROMPTS.md`), Feinschliff, Backup-Export prüfen.
 - Nach dem nächsten Spieltest prüfen: Schaden (Schnitt zählt ohne Rüstung doppelt), Labyrinth-Länge (Simulation: im Schnitt ca. 23 Züge),
-  Schwierigkeit der Rätsel-Sprüche. Barde: Mana hängt an Intelligenz/Glauben, nicht an seinem Hauptwert Charisma – bewusst nicht geändert.
+  Schwierigkeit der Rätsel-Sprüche.
 - Effekte „bis zur nächsten Rast“ und „bis Missionsende“ laufen nie ab (es gibt keine Rast-Aktion).
 - Initiative-Override durch die Spielleitung.
-- Idee: Skills/Gegenstände, die Würfe verbessern (z. B. Vorteil).
+- Idee: „Vorteil“ von Dietrich, Wurfhaken, Fernrohr und Verkleidung automatisch auf Proben anwenden (bisher nur Hinweistext).
 - NPC-Begleiter der SL (KONZEPT Abschnitt 17; Pfad `dnd/npc/<id>.json` ist in `PFADE` schon vorgesehen), Völker später auf ca. 20 ausbauen.
 - Philipp testet am Handy (bisher nur ein Gerät); seine Rückmeldungen sind die Roadmap. „Ok“/„weiter“ nach einer Meldung = mit dem nächsten Punkt weitermachen.
 
@@ -74,13 +76,16 @@ app/scripts/  smoke.mjs, vorschaubilder.py
 - 8 Völker (Mensch, Elf, Zwerg, Wolfsmensch, Katzenmensch, Dämon, Untoter, Ork; je m/w), 7 Klassen (Krieger, Magier, Bogenschütze,
   Heiler, Schurke, Barde, Beschwörer). Stats: Stärke, Geschick, Intelligenz, Glauben, Charisma, Ausdauer, Wahrnehmung, Initiative.
 - Grundwert 2 + Volk + Klasse, 10 freie Punkte (max. 8 auf Level 1), +3 pro Level. Leben = Klassenleben + Ausdauer×3,
-  Bewegung = 3 + Ausdauer/3. EP-Kurve 100/150/200 … (Mensch +10 %). Ab Level 2 je Level ein Skill (4 je Klasse).
+  Bewegung = 3 + Ausdauer/3. EP-Kurve 100/150/200 … (Mensch +10 %). Start-Skill, ab Level 2 je Level einer dazu (8 je Klasse zur Wahl).
 - Probe: W20 + Stat/2 ≥ 8/12/16/20. 20 gelingt immer, 1 nie. Vorteil/Nachteil = 2 Würfe.
 - Kampf: Karte 8×10, Initiative W6 + Initiative, Zug = Bewegen + eine Aktion (Angriff/Heilen/Skill), Bestätigen per Tipp auf die Karte.
   Aktionsleiste (Philipps Wunsch): Bewegen / Angreifen (Reichweite rot) / Heilen / Skills wählen, dann Feld antippen. Gelände-Kacheln
   farbig (planken, stein, schnee, gras, sand, erde) oder Hintergrundbild. Treffer W20 + Stat/2 ≥ Verteidigung; Schaden Waffe + Stat/3 + Bonus − Rüstung (mind. 1), Schadensarten/Resistenzen. Würfeln
   pro Charakter „schnell“ oder „selbst“.
-- Mana = Klassenmana (Magier 10, Heiler/Beschwörer 8, Barde 4) + 2 × höherer Wert aus Intelligenz/Glauben; zu jedem Kampf voll.
+- Mana = Klassenmana (Magier 10, Heiler/Beschwörer 8, Barde 4) + 2 × höherer Wert aus Intelligenz/Glauben (Barde: Charisma); zu jedem Kampf voll.
+- Skills (`data/skills.ts`): Start-Skill ab Level 1 automatisch, danach einer je Aufstieg. Arten: angriff (mit `flaeche`, `zustand`, `raub`,
+  `treffer`), heilen und staerken (einer oder `alle`), passiv. Zustände stehen am Teilnehmer, zählen in eigenen Zügen, stapeln nicht; nach
+  Aussetzen kurz immun. Ohne Mana (auch Skills aus Gegenständen) einmal pro Kampf. Regeln in `lib/kampf.ts`, die Simulation prüft sie mit.
 - Konsequenzen: `folgen` an Probe oder Minispiel (Leben, Stat bis nach dem nächsten Kampf, Rückstand im Rennen, reine Erzählung). Das Pult
   bietet sie nach einem Misserfolg samt Ideen an; nichts passiert automatisch. SL-Leben-Änderungen immer über `lebenAendern` (Kampf beachtet).
 - Labyrinth: 9×11, reihum führen (W6 + Wahrnehmung/4 Schritte), 3 Siegel öffnen die Mitte, Wächter läuft 2 Felder je Zug und trifft (W6).

@@ -4,7 +4,7 @@ import { geltendeBelohnungen } from './neustart';
 import type { BelohnungEingabe } from './belohnung';
 import type { Charakter, Geschenk, Hilfe, Nachricht } from './typen';
 import { abgeleitet, epFuerAufstieg, gesamtEp, gesamtWerte, punkteGesamt, punkteVerteilt, STAT_IDS, stufe } from './werte';
-import { gelernteSkills } from './ausruestung';
+import { gewaehlteSkills } from './ausruestung';
 
 // Team-Tab: Nachrichten, Heilen außerhalb des Kampfes, Strafen und Löschen durch die Spielleitung.
 // Grundsatz wie beim Handel: Jedes Handy schreibt nur den eigenen Charakter. Nachrichten und Heilungen stehen beim
@@ -99,7 +99,7 @@ export function levelAbzug(c: Charakter, n: number, grund?: string): BelohnungEi
 export function nachAbstiegKorrigieren(c: Charakter): Charakter {
   const lv = stufe(c);
   let neu = c;
-  const gelernt = gelernteSkills(c).map((s) => s.id);
+  const gelernt = gewaehlteSkills(c).map((s) => s.id);
   const erlaubt = Math.max(0, lv - 1);
   if (gelernt.length > erlaubt) {
     const weg = new Set(gelernt.slice(erlaubt));

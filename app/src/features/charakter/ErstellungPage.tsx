@@ -7,6 +7,7 @@ import { WerteTabelle } from '../../components/WerteTabelle';
 import { STATS, ELEMENTE } from '../../data/balance';
 import { bildUrl, figurDatei } from '../../data/bilder';
 import { KLASSEN, klasseNachId } from '../../data/klassen';
+import { skillWerte, startSkill } from '../../data/skills';
 import { VOELKER, volkNachId } from '../../data/voelker';
 import type { Charakter, Geschlecht, StatId } from '../../lib/typen';
 import { abgeleitet, erstellungFehlt, gesamtWerte, punkteKappen, punkteUebrig } from '../../lib/werte';
@@ -125,6 +126,9 @@ export default function ErstellungPage() {
                 <small>
                   {boniText(k.boni)} · {k.waffen}
                 </small>
+                <small>
+                  ⭐ {startSkill(k.id)!.name}: {startSkill(k.id)!.beschreibung}
+                </small>
               </span>
             </button>
           ))}
@@ -158,6 +162,11 @@ export default function ErstellungPage() {
             {abg.mana ? <span>✨ Mana {abg.mana}</span> : null}
             <span>👣 Bewegung {abg.bewegung}</span>
           </div>
+          {startSkill(c.klasse) ? (
+            <p className="muted klein">
+              ⭐ Start-Skill {startSkill(c.klasse)!.name}: {skillWerte(startSkill(c.klasse)!)}
+            </p>
+          ) : null}
           <Button block disabled={!!volk?.freierBonus && !c.freierBonus} onClick={weiter}>
             Weiter zum Namen
           </Button>
