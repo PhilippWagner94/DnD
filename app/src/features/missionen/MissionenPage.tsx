@@ -3,7 +3,7 @@ import { Portraet } from '../../components/Portraet';
 import { kurzInfo } from '../charakter/Charakterwahl';
 import { istFertig } from '../../lib/werte';
 import { Card, Chip, List, Page, Row, Section } from '../../components/ui';
-import { MISSIONEN, missionNachId } from '../../data/missionen';
+import { MISSIONEN, missionName, missionNachId } from '../../data/missionen';
 import { spielleitungStatus } from '../../lib/tisch';
 import { useStand } from '../../store/store';
 import { useSync } from '../../store/sync';
@@ -43,7 +43,7 @@ export default function MissionenPage() {
             <Card>
               <div className="eyebrow">Die Spielleitung hat gewählt</div>
               <h2 className="missionstitel">
-                Mission {gewaehlt.nummer}: {gewaehlt.titel}
+                {missionName(gewaehlt)}: {gewaehlt.titel}
               </h2>
               <p className="muted">{gewaehlt.untertitel}</p>
               <Link className="btn block" to={`/mission/${gewaehlt.id}`}>
@@ -69,7 +69,7 @@ export default function MissionenPage() {
             to={`/mission/${m.id}`}
             title={
               <>
-                Mission {m.nummer}: {m.titel} {m.id === gewaehltId ? <Chip>gewählt</Chip> : null}
+                {missionName(m)}: {m.titel} {m.id === gewaehltId ? <Chip>gewählt</Chip> : null}
               </>
             }
             sub={`${m.untertitel} · ${m.szenen.length} Szenen · ${m.spieler.min}–${m.spieler.max} Spieler`}

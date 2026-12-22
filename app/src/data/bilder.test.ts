@@ -16,9 +16,9 @@ describe('Bilderverzeichnis', () => {
   it('zu jedem Bild gibt es eine kleine Vorschau', () => {
     for (const d of alleBildDateien()) expect(existsSync(new URL(`klein/${d.replace('.png', '.webp')}`, ORDNER)), d).toBe(true);
   });
-  it('8 Völker × 2 Geschlechter und 4 Gegner', () => {
+  it('8 Völker × 2 Geschlechter und 9 Gegner', () => {
     expect(Object.keys(FIGUREN)).toHaveLength(8);
-    expect(Object.keys(GEGNER)).toHaveLength(4);
+    expect(Object.keys(GEGNER)).toHaveLength(9);
     expect(figurDatei('elf', 'w')).toBe('elf_w.png');
   });
 });

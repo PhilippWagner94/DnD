@@ -27,6 +27,7 @@ export interface RennFigur {
 
 export interface Verfolger {
   name: string;
+  symbol?: string;
   /** ab dieser Runde schwimmen/laufen sie mit */
   ab: number;
   /** Bonus auf den W20 je Runde */
@@ -56,14 +57,14 @@ export interface Spruch {
 
 export type SpezialAufbau = { folgen?: Folge[] } & (
   | { typ: 'rennen'; ziel: number; stat: StatId; boostStat: StatId; figuren: RennFigur[]; verfolger?: Verfolger; was: string }
-  | { typ: 'labyrinth'; seed: number; breite: number; hoehe: number; figuren?: LabyrinthFigur[]; siegel?: number; schleifen?: number; waechter?: string }
+  | { typ: 'labyrinth'; seed: number; breite: number; hoehe: number; figuren?: LabyrinthFigur[]; siegel?: number; schleifen?: number; waechter?: string; stil?: 'eis' | 'wurzel' }
   | { typ: 'raetsel'; code: string[]; zeichen: string[]; versuche: number; figuren: { id: string; name: string }[]; frage: string; sprueche?: Spruch[] }
 );
 
 /** Vorgabe in einer Szene (Mission-Daten); fehlende Werte füllt `spezialAufbauen`. */
 export type SpezialVorgabe = { folgen?: Folge[] } & (
   | { typ: 'rennen'; ziel?: number; stat?: StatId; boostStat?: StatId; verfolger?: Partial<Verfolger> & { name: string }; was?: string }
-  | { typ: 'labyrinth'; breite?: number; hoehe?: number; siegel?: number; waechter?: string }
+  | { typ: 'labyrinth'; breite?: number; hoehe?: number; siegel?: number; waechter?: string; stil?: 'eis' | 'wurzel' }
   | { typ: 'raetsel'; versuche?: number; frage?: string }
 );
 
@@ -102,6 +103,7 @@ export function spezialAufbauen(v: SpezialVorgabe, figuren: Charakter[], zufall:
       siegel: v.siegel ?? 3,
       schleifen: 12,
       waechter: v.waechter ?? 'Der Wächter',
+      ...(v.stil ? { stil: v.stil } : {}),
       figuren: figuren.map((c) => ({ id: c.id, name: c.name, bonus: Math.floor(gesamtWerte(c).wahrnehmung / 4), istTest: c.istTest || undefined })),
     };
   const zeichen = Object.keys(ZEICHEN);
@@ -339,7 +341,7 @@ function rennenSchritt(a: Extract<SpezialAufbau, { typ: 'rennen' }>, r: RennStan
 
 function labyrinthSchritt(l: LabyrinthStand, s: SpezialStand, e: SpezialEreignis) {
   if (e.art === 'spHinweis') {
-    if (!l.hinweis) s.verlauf.push('❄️ Eisblaue Markierungen leuchten auf.');
+    if (!l.hinweis) s.verlauf.push('✨ Markierungen leuchten auf und zeigen den Weg.');
     l.hinweis = true;
     return;
   }

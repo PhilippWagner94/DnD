@@ -1,5 +1,6 @@
 import { BALANCE } from '../data/balance';
 import { klasseNachId } from '../data/klassen';
+import { geltendeBelohnungen } from './neustart';
 import type { BelohnungEingabe } from './belohnung';
 import type { Charakter, Geschenk, Hilfe, Nachricht } from './typen';
 import { abgeleitet, epFuerAufstieg, gesamtEp, gesamtWerte, punkteGesamt, punkteVerteilt, STAT_IDS, stufe } from './werte';
@@ -69,7 +70,7 @@ export function heilen(c: Charakter, ziel: Charakter, wurf: number, szene: strin
 
 /** Leben-Einträge (Heilung von Mitspielern, Schaden/Heilung der Spielleitung) aufs Leben anrechnen – je Eintrag einmal. */
 export function lebenAnrechnen(c: Charakter): Charakter {
-  const offen = (c.belohnungen ?? []).filter((b) => b.art === 'leben' && !c.lebenAngerechnet?.includes(b.id));
+  const offen = geltendeBelohnungen(c).filter((b) => b.art === 'leben' && !c.lebenAngerechnet?.includes(b.id));
   if (!offen.length) return c;
   const max = abgeleitet(c, gesamtWerte(c)).leben;
   let leben = Math.min(c.leben ?? max, max);

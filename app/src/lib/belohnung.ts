@@ -1,5 +1,6 @@
 import type { Item } from '../data/items';
 import { STATS } from '../data/balance';
+import { geltendeBelohnungen } from './neustart';
 import type { Belohnung, Charakter, EffektDauer, StatId } from './typen';
 import { epGutschrift } from './werte';
 
@@ -19,6 +20,7 @@ export type BelohnungEingabe =
   | { art: 'stat'; stat: StatId; wert: number; dauer: EffektDauer | 'dauerhaft'; grund?: string }
   | { art: 'gegenstand'; gegenstand: string; item?: Item; grund?: string }
   | { art: 'leben'; wert: number; grund?: string }
+  | { art: 'neustart'; grund?: string }
   | { art: 'loeschung'; grund?: string };
 
 export class BelohnungFehler extends Error {}
@@ -37,7 +39,7 @@ export function belohnungErstellen(e: BelohnungEingabe, id: string, von: string,
     if (!Number.isFinite(e.wert) || e.wert === 0) throw new BelohnungFehler('Bitte angeben, wie viel Leben.');
     return { ...basis, art: 'leben', wert: Math.round(e.wert) };
   }
-  if (e.art === 'loeschung') return { ...basis, art: 'loeschung' };
+  if (e.art === 'loeschung' || e.art === 'neustart') return { ...basis, art: e.art };
   if (!e.gegenstand.trim()) throw new BelohnungFehler('Bitte den Gegenstand benennen.');
   return { ...basis, art: 'gegenstand', gegenstand: e.gegenstand.trim(), ...(e.item ? { item: e.item } : {}) };
 }
@@ -60,10 +62,11 @@ export function belohnungText(b: Belohnung, c?: Pick<Charakter, 'volk'>): string
   }
   if (b.art === 'leben') return `${(b.wert ?? 0) > 0 ? '+' : ''}${b.wert ?? 0} Leben`;
   if (b.art === 'loeschung') return 'Charakter gelöscht';
+  if (b.art === 'neustart') return 'Neues Abenteuer: Level 1';
   return `🎁 ${b.gegenstand ?? 'Gegenstand'}`;
 }
 
 /** Neue Belohnungen, die der Spieler noch nicht gesehen hat (für die Einblendung). */
 export function neueBelohnungen(c: Charakter | undefined, gesehen: Set<string>): Belohnung[] {
-  return (c?.belohnungen ?? []).filter((b) => !gesehen.has(b.id) && b.art !== 'loeschung');
+  return (c ? geltendeBelohnungen(c, true) : []).filter((b) => !gesehen.has(b.id) && b.art !== 'loeschung');
 }

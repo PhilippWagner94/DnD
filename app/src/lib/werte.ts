@@ -1,5 +1,6 @@
 import { BALANCE, STATS } from '../data/balance';
 import { ausruestungBoni, bewegungsMod, gelernteSkills } from './ausruestung';
+import { geltendeBelohnungen } from './neustart';
 import { klasseNachId, KLASSEN } from '../data/klassen';
 import { volkNachId, VOELKER } from '../data/voelker';
 import type { Charakter, Effekt, EffektDauer, Geschlecht, KlasseId, StatId, VolkId } from './typen';
@@ -32,7 +33,7 @@ export function basisWerte(volk: VolkId | undefined, klasse: KlasseId | undefine
 /** Dauerhafte Stat-Boni aus Belohnungen der Spielleitung (KONZEPT Abschnitt 25). */
 function belohnungsBoni(c: Charakter): Werte {
   let w = leer();
-  for (const b of c.belohnungen ?? []) if (b.art === 'stat' && b.stat && (b.dauer ?? 'dauerhaft') === 'dauerhaft') w = addiere(w, { [b.stat]: b.wert ?? 0 });
+  for (const b of geltendeBelohnungen(c)) if (b.art === 'stat' && b.stat && (b.dauer ?? 'dauerhaft') === 'dauerhaft') w = addiere(w, { [b.stat]: b.wert ?? 0 });
   return w;
 }
 
@@ -44,7 +45,7 @@ export function grundWerte(c: Charakter): Werte {
 /** Temporäre Effekte: eigene Effekte plus zeitlich begrenzte Stat-Belohnungen; abgelaufene zählen nicht. */
 export function aktiveEffekte(c: Charakter): Effekt[] {
   const abgelaufen = new Set((c.effekte ?? []).filter((e) => e.abgelaufen).map((e) => e.id));
-  const ausBelohnung: Effekt[] = (c.belohnungen ?? [])
+  const ausBelohnung: Effekt[] = geltendeBelohnungen(c)
     .filter((b) => b.art === 'stat' && b.stat && b.dauer && b.dauer !== 'dauerhaft')
     .map((b) => ({ id: b.id, stat: b.stat!, wert: b.wert ?? 0, dauer: b.dauer as EffektDauer, grund: b.grund, zeit: b.zeit }));
   return [...(c.effekte ?? []), ...ausBelohnung].filter((e) => !e.abgelaufen && !abgelaufen.has(e.id));
@@ -119,7 +120,7 @@ export function epGutschrift(volk: VolkId | undefined, ep: number): number {
 
 /** Alle EP: eigene plus Belohnungen (mit Volksbonus). */
 export function gesamtEp(c: Pick<Charakter, 'ep' | 'belohnungen' | 'volk'>): number {
-  return c.ep + (c.belohnungen ?? []).reduce((s, b) => s + (b.art === 'ep' ? epGutschrift(c.volk, b.wert ?? 0) : 0), 0);
+  return c.ep + geltendeBelohnungen(c).reduce((s, b) => s + (b.art === 'ep' ? epGutschrift(c.volk, b.wert ?? 0) : 0), 0);
 }
 
 /** Aktuelles Level aus den EP (nie unter dem gespeicherten Level). */
@@ -129,7 +130,7 @@ export function stufe(c: Pick<Charakter, 'ep' | 'belohnungen' | 'volk' | 'level'
 
 /** Inventar inklusive geschenkter Gegenstände. */
 export function inventarListe(c: Charakter): string[] {
-  return [...(c.inventar ?? []), ...(c.belohnungen ?? []).filter((b) => b.art === 'gegenstand' && b.gegenstand).map((b) => b.gegenstand!)];
+  return [...(c.inventar ?? []), ...geltendeBelohnungen(c).filter((b) => b.art === 'gegenstand' && b.gegenstand).map((b) => b.gegenstand!)];
 }
 
 // ---------- Skillpunkte ----------

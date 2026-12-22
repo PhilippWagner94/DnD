@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 22.12.2026, Version 0.12.0 (Phase 7 fertig, Wünsche vom 16./17./22.12.). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 22.12.2026, Version 0.13.0 (Phase 7 fertig, Mission 1 gebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -262,6 +262,20 @@ app/
   keinem der beiden passt – per Test für alle Spielerzahlen eindeutig lösbar. SL sieht die Auflösung, kann Tipp (`spTipp`) und Versuch (`spVersuch`) geben.
 - Schon laufende Labyrinthe und Rätsel aus älteren Versionen funktionieren weiter nach alten Regeln.
 
+## Mission 1 „Die stumme Glocke“ (0.13.0, Wunsch Philipp 22.12.)
+- **Tutorial:** Sudeki hat `tutorial: true` und Nummer 0, bleibt spielbar. Mission 1 hat keine Verbindung zu Sudeki.
+- **Neustart:** Beim Start von Mission 1 ist „Alle Charaktere beginnen bei Level 1“ vorausgewählt. Die SL hängt je Figur einen Eintrag `neustart`
+  an; weil Belohnungen beim Abgleich vereinigt werden, wird nichts gelöscht, sondern alles Ältere zählt nicht mehr (`lib/neustart.ts`). Das
+  Besitzer-Handy räumt Skills, Ausrüstung, Leben und Effekte auf, überzählige Punkte werden gekürzt. Auf Level 1 lassen sich Punkte jetzt
+  immer umverteilen („Punkte ändern“). Im Testmodus trifft es nur Testspieler.
+- **Mission neu beginnen** (Pult): neuer Durchgang mit `start`-Zeit; beim Abgleich gilt der spätere Durchgang ganz, der Verlauf zeigt nur ihn.
+- **Entscheidungen:** Merker statt freier Notizen, damit die App die Folgen selbst rechnet. Einmal gewählt ist fest (sonst doppelte Belohnung).
+  Spieler sehen Frage und Möglichkeiten, die Folgen (🔒) nur die SL. Der Prüftest findet doppelte oder nie gesetzte Merker.
+- **Kämpfe:** 6 gebaut, 3–4 je Durchgang („ca. 3–5“). Gegnerzahl wächst mit der Spielerzahl.
+- **Simulation** (`lib/simulation.ts`): spielt Kämpfe und ganze Missionen; das erzeugte Ereignis-Log wird mit den echten Kampfregeln verglichen.
+  Damit abgestimmt: Endgegner brauchen ca. 7 Runden (erste Fassung war mit fast 100 % Siegen zu leicht, die zweite mit 11 Runden zu zäh).
+- **Fehler behoben:** Schneefelder tauchten auch bei Wörtern wie „Reise“ oder „Kreis“ auf; jetzt gilt die feste Bodenart der Szene.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -309,3 +323,4 @@ app/
 - **0.11.0 (17.12.2026)** Team-Menü (Nachricht, Handeln, Heilen, SL-Karte), Strafen und Löschen durch die SL, Pult ohne Verlauf.
 - **0.11.1 (17.12.2026)** Team-Menü: Helfen (Vorteil auf die nächste Probe) und Ausrüstung ansehen.
 - **0.12.0 (22.12.2026)** Spieltest-Feedback: SL heilt, Konsequenzen, gemischter Verlauf, Würfe je Angriff, Gegenstände anpassen, Labyrinth und Rätsel neu.
+- **0.13.0 (22.12.2026)** Mission 1 „Die stumme Glocke“, Entscheidungen mit Spätfolgen, Sudeki als Tutorial, Neustart auf Level 1, Simulation.

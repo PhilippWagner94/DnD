@@ -1752,3 +1752,23 @@ button.mitglied { width: 100%; text-align: left; color: inherit; font: inherit; 
 .bonus-zeile { margin: 6px 0; }
 .folgen { margin: 6px 0 10px; }
 .sheet .chips + .chips { margin-top: 8px; }
+/* ---------- Mission 1: Entscheidungen, Platzhalter, Wurzelhallen (0.13.0) ---------- */
+.platzhalter {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+.vorlesen { white-space: pre-line; }
+.auswahl-text { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.auswahl-text ul { margin: 6px 0 0; padding-left: 20px; }
+.auswahl-text li { margin: 4px 0; }
+.wahl-vorschau { display: block; margin-top: 4px; font-weight: 400; }
+.labyrinth.wurzel { background: #14170d; }
+.labyrinth.wurzel .lab { background: linear-gradient(135deg, #8d7a55, #6d5f3f); border-color: #2c2413; }
+.labyrinth.wurzel .lab.nebel { background: #14170d; border-color: #14170d !important; }
+.labyrinth.wurzel .lab.geht { background: linear-gradient(135deg, #b7a97b, #97885a); }
+.labyrinth.wurzel .lab.markiert { background: radial-gradient(circle, #b6ff7a 0 18%, transparent 20%), linear-gradient(135deg, #8d7a55, #6d5f3f); }

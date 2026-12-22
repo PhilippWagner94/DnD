@@ -10,7 +10,6 @@ import {
   anfrageErgebnisse,
   anfrageSchliessen,
   erzaehlen,
-  neuerSpielstand,
   offeneWuensche,
   szeneFreigeben,
   wunschErledigen,
@@ -18,6 +17,7 @@ import {
 import type { Aktionswunsch, Spielstand } from '../../lib/typen';
 import { aufstellen, bodenRaten, karteErzeugen, reihenfolgeBestimmen } from '../../lib/kampf';
 import { offeneFolgen, rueckstandLoeschen } from '../../lib/folgen';
+import { kampfGruppen, probeSchwierigkeit, szenenText, wahlPasst, wennAktiv } from '../../lib/mission';
 import { cryptoZufall } from '../../lib/wuerfel';
 import { kampfAktion, useKampf } from '../../store/kampf';
 import { SPEZIAL_NAME, spezialAufbauen, type SpezialVorgabe } from '../../lib/spezial';
@@ -26,6 +26,7 @@ import { holeStand, neueId, useStand } from '../../store/store';
 import { useWuerfe } from '../../store/wuerfe';
 import { BelohnenSheet, type BelohnenVorgabe } from '../spiel/BelohnenSheet';
 import { Empfaenger, uhrzeit, useAktuelleMission, useMitspieler } from '../spiel/gemeinsam';
+import { EntscheidungenBereich, MissionStart } from './Entscheidungen';
 import { OffeneFolgenBereich } from '../spiel/FolgenKarte';
 import { ProbeSheet, type ProbeVorgabe } from '../spiel/ProbeSheet';
 import { WurfZeile } from '../wuerfel/WurfZeile';
@@ -34,7 +35,6 @@ import { WurfZeile } from '../wuerfel/WurfZeile';
 export default function PultPage() {
   const m = useAktuelleMission();
   const { spielstand } = useSpiel();
-  const { geraet } = useStand();
   const [toast, zeige] = useToast();
 
   const laeuft = m && spielstand?.missionId === m.id ? spielstand : null;
@@ -49,14 +49,7 @@ export default function PultPage() {
           </Link>
         </Card>
       ) : !laeuft ? (
-        <Card>
-          <div className="eyebrow">Mission {m.nummer}</div>
-          <h2 className="missionstitel">{m.titel}</h2>
-          <p className="muted">Beim Start sehen alle die erste Szene und können Aktionen vorschlagen.</p>
-          <Button block onClick={() => spielAendern(() => neuerSpielstand(m, geraet.id, neueId, new Date(), geraet.testmodus))}>
-            <span data-test="mission-starten">▶ Mission starten</span>
-          </Button>
-        </Card>
+        <MissionStart key={m.id} m={m} />
       ) : (
         <Laufend m={m} s={laeuft} zeige={zeige} />
       )}
@@ -97,17 +90,21 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
       <SpezialHinweis />
       <OffeneFolgenBereich offen={offeneFolgen(s, log)} zeige={zeige} />
       <Section title="Aktuelle Szene" />
-      <SzenenKarte szene={szene} m={m} onProbe={(p) => setProbe(p)} onBelohnen={(v) => setBelohnen(v)} />
+      <SzenenKarte szene={szene} m={m} merker={s.merker} onProbe={(p) => setProbe(p)} onBelohnen={(v) => setBelohnen(v)} />
+      <EntscheidungenBereich key={szene.id} szene={szene} merker={s.merker} zeige={zeige} />
       {szene.folgeszenen.length ? (
         <div className="weiter-knoepfe">
           {szene.folgeszenen.map((id) => {
             const ziel = szeneNachId(m, id);
             const wahl = szene.wahl?.find((w) => w.ziel === id);
+            const passt = wahlPasst(wahl, s.merker);
             return (
               <Button key={id} kind="secondary" block onClick={() => freigeben(id)}>
                 <span data-test={`weiter-${id}`}>
                   ➡ {ziel?.titel ?? id}
                   {wahl ? <small className="muted"> ({wahl.text})</small> : null}
+                  {wahl?.nur ? <small>{passt ? ' ⭐ passt zu eurem Weg' : ' – passt nicht zu eurem Weg'}</small> : null}
+                  {wahl?.vorschau ? <small className="muted wahl-vorschau">🔒 {wahl.vorschau}</small> : null}
                 </span>
               </Button>
             );
@@ -126,6 +123,10 @@ function Laufend({ m, s, zeige }: { m: Mission; s: Spielstand; zeige: (t: string
           onChange={(id) => freigeben(id)}
           options={szenenReihenfolge(m).map((x) => ({ value: x.id, label: `${SZENEN_TYPEN[x.typ].symbol} ${x.titel}` }))}
         />
+      </details>
+      <details className="klein-details" data-test="mission-neu">
+        <summary>Mission neu beginnen …</summary>
+        <MissionStart key={s.start} m={m} neu />
       </details>
 
       <div className="knopfreihe gross">
@@ -293,24 +294,25 @@ function FreiesMinispiel({ titel }: { titel: string }) {
   );
 }
 
-function KampfStarten({ szene }: { szene: Szene }) {
+function KampfStarten({ szene, merker = [] }: { szene: Szene; merker?: string[] }) {
   const { stand } = useKampf();
   const { geraet } = useStand();
   const mitspieler = useMitspieler();
   const navigate = useNavigate();
   const laeuft = stand && !stand.ende;
+  const gruppen = kampfGruppen(szene, merker, mitspieler.length);
   function starten() {
-    const gelaende = /schnee|eis|frost|kälte/i.test(szene.vorlesetext + (szene.regeln ?? []).join(' ')) ? 'schnee' : 'normal';
+    const gelaende = szene.boden ? (szene.boden === 'schnee' ? 'schnee' : 'normal') : /schnee|eis|frost|kälte/i.test(szene.vorlesetext + (szene.regeln ?? []).join(' ')) ? 'schnee' : 'normal';
     const boden = szene.boden ?? (gelaende === 'schnee' ? 'schnee' : bodenRaten(`${szene.titel} ${szene.vorlesetext}`));
     const karte = karteErzeugen(Math.floor(cryptoZufall() * 1e9), gelaende, 8, 10, boden);
-    const teilnehmer = aufstellen(karte, mitspieler, szene.gegner ?? []);
+    const teilnehmer = aufstellen(karte, mitspieler, gruppen);
     const { reihenfolge, wuerfe } = reihenfolgeBestimmen(teilnehmer, () => 1 + Math.floor(cryptoZufall() * 6));
     kampfAktion({ art: 'start', kampfId: neueId(), titel: szene.titel, karte, teilnehmer, reihenfolge, initiative: wuerfe, istTest: geraet.testmodus || undefined });
     navigate('/spielfeld');
   }
   return (
     <div className="probe-vorschlag">
-      <span>⚔️ {(szene.gegner ?? []).map((g) => `${g.anzahl}× ${GEGNER[g.gegner].name}`).join(', ')}</span>
+      <span>⚔️ {gruppen.map((g) => `${g.anzahl}× ${GEGNER[g.gegner].name} (${g.leben} ❤️)`).join(', ')}</span>
       {laeuft ? (
         <Button small kind="secondary" onClick={() => navigate('/spielfeld')}>
           Zum Kampf
@@ -324,8 +326,10 @@ function KampfStarten({ szene }: { szene: Szene }) {
   );
 }
 
-function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Mission; onProbe: (p: ProbeVorgabe) => void; onBelohnen: (v: BelohnenVorgabe) => void }) {
+function SzenenKarte({ szene, m, merker, onProbe, onBelohnen }: { szene: Szene; m: Mission; merker?: string[]; onProbe: (p: ProbeVorgabe) => void; onBelohnen: (v: BelohnenVorgabe) => void }) {
   const typ = SZENEN_TYPEN[szene.typ];
+  const aktiv = wennAktiv(szene, merker);
+  const b = szene.belohnung;
   return (
     <Card>
       <div data-test="pult-szene">
@@ -333,7 +337,20 @@ function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Missi
           {m.titel} · {typ.symbol} {typ.name}
         </div>
         <h2>{szene.titel}</h2>
-        <p className="vorlesen">{szene.vorlesetext}</p>
+        <p className="vorlesen">{szenenText(szene, merker)}</p>
+        {aktiv.filter((w) => w.nurSL).map((w) => (
+          <p key={w.text} className="geheim">
+            🔗 {w.text}
+          </p>
+        ))}
+        {aktiv.flatMap((w) => w.gegenstaende ?? []).map((g, i) => (
+          <div key={`${g}-${i}`} className="probe-vorschlag">
+            <span>🎁 {g}</span>
+            <Button small kind="secondary" onClick={() => onBelohnen({ gegenstand: g, grund: szene.titel })}>
+              Vergeben
+            </Button>
+          </div>
+        ))}
         {szene.geheim ? <p className="geheim">🔒 {szene.geheim}</p> : null}
         {szene.regeln?.length ? (
           <ul className="regeln">
@@ -342,35 +359,47 @@ function SzenenKarte({ szene, m, onProbe, onBelohnen }: { szene: Szene; m: Missi
             ))}
           </ul>
         ) : null}
-        {szene.proben?.map((p) => (
+        {szene.proben?.map((p) => {
+          const schwer = probeSchwierigkeit(p, merker);
+          return (
           <div key={p.wofuer} className="probe-vorschlag">
             <div>
-              <b>{p.wofuer}</b> · {STATS.find((x) => x.id === p.stat)?.name} {p.schwierigkeit}
+              <b>{p.wofuer}</b> · {STATS.find((x) => x.id === p.stat)?.name} {schwer.wert}
+              {schwer.gruende.length ? <small className="muted"> (statt {p.schwierigkeit}: {schwer.gruende.join(', ')})</small> : null}
               <small className="muted">
                 <br />✔ {p.erfolg}
                 <br />✘ {p.misserfolg}
               </small>
             </div>
-            <Button small kind="secondary" onClick={() => onProbe({ stat: p.stat, schwierigkeit: p.schwierigkeit, anlass: p.wofuer, folgen: p.folgen })}>
+            <Button small kind="secondary" onClick={() => onProbe({ stat: p.stat, schwierigkeit: schwer.wert, anlass: p.wofuer, folgen: p.folgen })}>
               Anfordern
             </Button>
           </div>
-        ))}
-        {szene.spezial ? <SpezialStarten titel={szene.titel} vorgabe={szene.spezial} /> : szene.gegner?.length ? <KampfStarten szene={szene} /> : null}
+          );
+        })}
+        {szene.spezial ? <SpezialStarten titel={szene.titel} vorgabe={szene.spezial} /> : szene.gegner?.length ? <KampfStarten szene={szene} merker={merker} /> : null}
         {!szene.spezial ? <FreiesMinispiel titel={szene.titel} /> : null}
-        {szene.belohnung ? (
-          <div className="probe-vorschlag">
-            <span>
-              🏆 {[szene.belohnung.ep ? `${szene.belohnung.ep} EP` : '', ...(szene.belohnung.gegenstaende ?? []), szene.belohnung.text ?? ''].filter(Boolean).join(' · ')}
-            </span>
-            <Button
-              small
-              kind="secondary"
-              onClick={() => onBelohnen(szene.belohnung?.ep ? { ep: szene.belohnung.ep, grund: szene.titel } : { gegenstand: szene.belohnung?.gegenstaende?.[0], grund: szene.titel })}
-            >
-              Vergeben
-            </Button>
-          </div>
+        {szene.niederlage ? <p className="geheim">💀 Falls ihr verliert: {szene.niederlage}</p> : null}
+        {b ? (
+          <>
+            {b.text ? <p className="muted klein">🏆 {b.text}</p> : null}
+            {b.ep ? (
+              <div className="probe-vorschlag">
+                <span>⭐ {b.ep} EP</span>
+                <Button small kind="secondary" onClick={() => onBelohnen({ ep: b.ep, grund: szene.titel })}>
+                  <span data-test="szene-ep">Vergeben</span>
+                </Button>
+              </div>
+            ) : null}
+            {(b.gegenstaende ?? []).map((g) => (
+              <div key={g} className="probe-vorschlag">
+                <span>🎁 {g}</span>
+                <Button small kind="secondary" onClick={() => onBelohnen({ gegenstand: g, grund: szene.titel })}>
+                  Vergeben
+                </Button>
+              </div>
+            ))}
+          </>
         ) : null}
       </div>
     </Card>

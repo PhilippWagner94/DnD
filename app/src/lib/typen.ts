@@ -40,8 +40,8 @@ export interface Effekt {
 export interface Belohnung {
   id: string;
   zeit: string;
-  /** leben: Heilung (+) oder Schaden (−), vom Besitzer-Handy übernommen; loeschung: Spielleitung hat den Charakter gelöscht */
-  art: 'ep' | 'stat' | 'gegenstand' | 'leben' | 'loeschung';
+  /** leben: Heilung (+) oder Schaden (−), vom Besitzer-Handy übernommen; neustart: alles davor zählt nicht mehr (lib/neustart.ts); loeschung: Spielleitung hat den Charakter gelöscht */
+  art: 'ep' | 'stat' | 'gegenstand' | 'leben' | 'neustart' | 'loeschung';
   wert?: number;
   stat?: StatId;
   /** bei Stat: dauerhaft oder temporär */
@@ -118,6 +118,8 @@ export interface Charakter extends Basis {
   geschenke?: Geschenk[];
   /** private Nachrichten an Mitspieler (der Empfänger liest sie aus dieser Datei) */
   nachrichten?: Nachricht[];
+  /** zuletzt ausgeführter Neustart (Belohnungs-ID) */
+  neustart?: string;
   /** IDs der Leben-Belohnungen, die schon aufs Leben angerechnet sind */
   lebenAngerechnet?: string[];
   /** angebotene Hilfen (Vorteil auf die nächste Probe des anderen) */
@@ -239,6 +241,10 @@ export interface Spielstand extends Basis {
   erledigt: string[];
   /** misslungene Proben („Anfrage:Charakter“), über deren Konsequenz entschieden ist */
   folgenErledigt?: string[];
+  /** Entscheidungen der Gruppe (IDs aus den Missionsdaten) */
+  merker?: string[];
+  /** Beginn dieses Durchgangs; ein neuer Durchgang ersetzt den alten ganz */
+  start?: string;
   /** Rückstand im nächsten Rennen je Charakter */
   rueckstand?: Record<string, number>;
   istTest?: boolean;

@@ -1,4 +1,5 @@
 import type { Mission, Szene } from '../data/missionen/typen';
+import { merkerSetzen, szenenText } from './mission';
 import { istNeuer } from './merge';
 import type { Aktionswunsch, ErzaehlEintrag, Folge, ProbeAnfrage, Spielstand, StatId, Wurf } from './typen';
 
@@ -14,8 +15,8 @@ export const AKTIONEN: { art: Aktionswunsch['art']; name: string; symbol: string
   { art: 'nachricht', name: 'Nachricht / Frage', symbol: '✉️' },
 ];
 
-function szeneEintrag(s: Szene, id: string, zeit: string): ErzaehlEintrag {
-  return { id, zeit, art: 'szene', text: s.vorlesetext, szeneId: s.id };
+function szeneEintrag(s: Szene, id: string, zeit: string, merker?: string[]): ErzaehlEintrag {
+  return { id, zeit, art: 'szene', text: szenenText(s, merker), szeneId: s.id };
 }
 
 /** Startet die Mission mit der Startszene. */
@@ -34,6 +35,7 @@ export function neuerSpielstand(m: Mission, von: string, id: () => string, jetzt
     erzaehlung: [szeneEintrag(start, id(), zeit)],
     anfragen: [],
     erledigt: [],
+    start: zeit,
     istTest: istTest || undefined,
   };
 }
@@ -47,12 +49,15 @@ export function szeneFreigeben(s: Spielstand, m: Mission, szeneId: string, von: 
   const szene = m.szenen.find((x) => x.id === szeneId);
   if (!szene) throw new Error(`Szene ${szeneId} gibt es nicht.`);
   if (s.szeneId === szeneId) return s;
+  // Der gewählte Weg kann selbst ein Merker sein (z. B. „Der Pakt gelingt“)
+  const m0 = m.szenen.find((x) => x.id === s.szeneId)?.wahl?.find((w) => w.ziel === szeneId)?.merker;
+  if (m0) s = merkerSetzen(s, m0, von, jetzt);
   return stempel(
     {
       ...s,
       szeneId,
       verlauf: [...s.verlauf, szeneId],
-      erzaehlung: [...s.erzaehlung, szeneEintrag(szene, id, jetzt.toISOString())],
+      erzaehlung: [...s.erzaehlung, szeneEintrag(szene, id, jetzt.toISOString(), s.merker)],
       anfragen: s.anfragen.map((a) => (a.geschlossen ? a : { ...a, geschlossen: true as const })),
     },
     von,
@@ -95,6 +100,8 @@ export function anfrageSchliessen(s: Spielstand, anfrageId: string, von: string,
 export function spielstandZusammenfuehren(a: Spielstand | null, b: Spielstand | null): Spielstand | null {
   if (!a) return b;
   if (!b) return a;
+  // anderer Durchgang der Mission: nicht mischen, der spätere gilt
+  if ((a.start ?? '') !== (b.start ?? '')) return (a.start ?? '') > (b.start ?? '') ? a : b;
   const neuer = istNeuer(b, a) ? b : a;
   const vereint = <T extends { id: string; zeit: string }>(x: T[], y: T[], besser = (p: T, _q: T) => p) => {
     const m = new Map<string, T>();
@@ -106,6 +113,7 @@ export function spielstandZusammenfuehren(a: Spielstand | null, b: Spielstand | 
     erzaehlung: vereint(a.erzaehlung, b.erzaehlung),
     anfragen: vereint(a.anfragen, b.anfragen, (p, q) => (p.geschlossen ? p : q)),
     erledigt: [...new Set([...a.erledigt, ...b.erledigt])],
+    ...(a.merker || b.merker ? { merker: [...new Set([...(a.merker ?? []), ...(b.merker ?? [])])] } : {}),
     ...(a.folgenErledigt || b.folgenErledigt ? { folgenErledigt: [...new Set([...(a.folgenErledigt ?? []), ...(b.folgenErledigt ?? [])])] } : {}),
   };
 }

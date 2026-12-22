@@ -40,7 +40,7 @@ export default function Rollenwahl() {
   return (
     <div className="start" data-test="rollenwahl">
       <div className="wappen">🎲</div>
-      <h1>Sudeki</h1>
+      <h1>DnD</h1>
       <p className="untertitel">Unsere Pen-and-Paper-Runde</p>
 
       {schritt === 'wahl' ? (

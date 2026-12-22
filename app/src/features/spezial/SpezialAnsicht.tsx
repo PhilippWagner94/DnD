@@ -138,7 +138,7 @@ function Rennen({ s, a }: { s: SpezialStand; a: Extract<SpezialAufbau, { typ: 'r
         {a.verfolger ? (
           <div className="row verfolger">
             <div className="main">
-              <div className="title">🦈 {a.verfolger.name}</div>
+              <div className="title">{a.verfolger.symbol ?? '👹'} {a.verfolger.name}</div>
               <div className="leiste">
                 <Balken wert={r.verfolger} max={a.ziel} ueber />
                 <small>{r.verfolger}</small>
@@ -242,7 +242,7 @@ function LabyrinthFeld({ s }: { s: SpezialStand }) {
         </Card>
       ) : null}
       <div className="karte-rahmen">
-        <div className={`labyrinth ${k.breite > 7 ? 'gross' : ''}`} style={{ gridTemplateColumns: `repeat(${k.breite}, var(--zelle))` }} data-test="labyrinth">
+        <div className={`labyrinth ${k.breite > 7 ? 'gross' : ''} ${s.aufbau.typ === 'labyrinth' && s.aufbau.stil === 'wurzel' ? 'wurzel' : ''}`} style={{ gridTemplateColumns: `repeat(${k.breite}, var(--zelle))` }} data-test="labyrinth">
           {Array.from({ length: k.hoehe }, (_, y) =>
             Array.from({ length: k.breite }, (_, x) => {
               const key = `${x},${y}`;
@@ -287,7 +287,7 @@ function LabyrinthFeld({ s }: { s: SpezialStand }) {
       {sl && !l.hinweis && !s.ende ? (
         <div className="knopfreihe">
           <Button small kind="secondary" onClick={() => kampfAktion({ art: 'spHinweis', kampfId: s.id })}>
-            ❄️ Markierungen zeigen (Zeichen gedeutet)
+            ✨ Markierungen zeigen (Hilfe)
           </Button>
         </div>
       ) : null}

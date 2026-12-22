@@ -5,7 +5,7 @@ Diese Datei wird nach jeder Änderung an der App mit aktualisiert (Zeile „Stan
 
 ```
 Projekt: meine DnD-PWA, Repo PhilippWagner94/DnD (App in app/), Daten-Repo PhilippWagner94/Apps_privat (Ordner dnd/).
-Stand: v0.12.0 vom 22.12.2026 – Phasen 1–7 fertig, zuletzt Spieltest-Feedback (Konsequenzen, SL-Heilen, Verlauf, Labyrinth, Rätsel).
+Stand: v0.13.0 vom 22.12.2026 – Phasen 1–7 fertig, zuletzt Mission 1 „Die stumme Glocke“ (Skript docs/MISSION-1.md), Sudeki ist das Tutorial.
 
 Lies zuerst nur UEBERGABE.md im Repo-Root, das reicht als Einstieg. PROJEKT-BACKUP.md und docs/KONZEPT.md nur gezielt
 durchsuchen, wenn du ein Detail brauchst, nicht komplett lesen. Antworte auf Deutsch, kurz, ohne unnötige Rückfragen

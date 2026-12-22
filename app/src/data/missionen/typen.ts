@@ -25,11 +25,17 @@ export interface Probe {
   misserfolg: string;
   /** Konsequenz, die der Misserfolg-Text ankündigt; die Spielleitung wendet sie mit einem Tipp an */
   folgen?: Folge[];
+  /** Schwierigkeit ändert sich durch frühere Entscheidungen (um > 0 = leichter) */
+  leichter?: { merker: string; um: number; weil: string }[];
 }
 
 export interface GegnerGruppe {
   gegner: GegnerId;
   anzahl: number;
+  /** zusätzliche Gegner ab 4 und ab 5 Spielern (Gesamtzahl der zusätzlichen) */
+  mehrAb?: [number, number];
+  /** mehr Leben in Prozent für jeden Spieler über 3 */
+  lebenProSpieler?: number;
   hinweis?: string;
 }
 
@@ -42,6 +48,48 @@ export interface Belohnung {
 export interface Wahl {
   text: string;
   ziel: string;
+  /** was dann passiert (nur Spielleitung) */
+  vorschau?: string;
+  /** wird beim Weitergehen gesetzt */
+  merker?: string;
+  /** passt nur, wenn dieser Merker gesetzt ist */
+  nur?: string;
+}
+
+/** Entscheidung innerhalb einer Szene: Die Spielleitung tippt an, was die Gruppe tut. */
+export interface Entscheidung {
+  id: string;
+  frage: string;
+  optionen: Option[];
+}
+
+export interface Option {
+  /** eindeutig in der Mission; spätere Szenen reagieren darauf */
+  merker: string;
+  text: string;
+  /** wird allen erzählt */
+  ergebnis: string;
+  /** Kurzfassung der Folgen (nur Spielleitung) */
+  vorschau: string;
+  /** Wirkung für jede Figur */
+  ep?: number;
+  heilen?: number;
+  gegenstaende?: string[];
+  folgen?: Folge[];
+}
+
+/** Was sich in dieser Szene ändert, wenn die Gruppe früher so entschieden hat. */
+export interface Wenn {
+  merker: string;
+  /** für alle, außer mit nurSL */
+  text: string;
+  nurSL?: true;
+  /** Gegner dazu oder weg */
+  gegner?: { gegner: GegnerId; plus: number }[];
+  /** Startleben aller Gegner in Prozent, z. B. −20 */
+  gegnerLeben?: number;
+  /** kann die Spielleitung hier vergeben */
+  gegenstaende?: string[];
 }
 
 export interface Szene {
@@ -59,6 +107,10 @@ export interface Szene {
   /** Sonderregeln (Rennen, Kälte …) */
   regeln?: string[];
   belohnung?: Belohnung;
+  entscheidungen?: Entscheidung[];
+  wenn?: Wenn[];
+  /** Kampf verloren: So geht es weiter (nur Spielleitung) */
+  niederlage?: string;
   /** nur für die Spielleitung */
   geheim?: string;
   /** Spezialfeld (Rennen, Labyrinth, Rätsel), das die Spielleitung in dieser Szene starten kann */
@@ -78,5 +130,9 @@ export interface Mission {
   beschreibung: string;
   spieler: { min: number; max: number };
   startSzene: string;
+  /** Tutorial: zählt nicht zur Kampagne */
+  tutorial?: true;
+  /** beim Start bietet das Pult an, alle Charaktere auf Level 1 zurückzusetzen */
+  neustart?: true;
   szenen: Szene[];
 }

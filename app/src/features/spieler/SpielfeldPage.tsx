@@ -5,6 +5,7 @@ import { szeneNachId } from '../../data/missionen';
 import { SZENEN_TYPEN, type Mission } from '../../data/missionen/typen';
 import { AKTIONEN, eigeneWuensche, offeneAnfragen, sichtbareErzaehlung, wunschErstellen } from '../../lib/spielstand';
 import type { Aktionswunsch, Charakter, ProbeAnfrage, Spielstand } from '../../lib/typen';
+import { gewaehlteOption, szenenText } from '../../lib/mission';
 import { verlaufMischen, type VerlaufEintrag } from '../../lib/verlauf';
 import { istFertig } from '../../lib/werte';
 import { sichtbareWuerfe } from '../../lib/wuerfel';
@@ -139,7 +140,34 @@ function Szene({ m, s, figur }: { m: Mission; s: Spielstand; figur?: Charakter }
               {m.titel} · {SZENEN_TYPEN[szene.typ].symbol} {SZENEN_TYPEN[szene.typ].name}
             </div>
             <h2>{szene.titel}</h2>
-            <p className="vorlesen">{szene.vorlesetext}</p>
+            <p className="vorlesen">{szenenText(szene, s.merker)}</p>
+            {(szene.entscheidungen ?? []).map((e) => {
+              const wahl = gewaehlteOption(e.optionen, s.merker);
+              return (
+                <div key={e.id} className="auswahl-text" data-test="spieler-entscheidung">
+                  <b>⚖️ {e.frage}</b>
+                  {wahl ? (
+                    <p>✔ {wahl.text}</p>
+                  ) : (
+                    <ul>
+                      {e.optionen.map((o) => (
+                        <li key={o.merker}>{o.text}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+            {szene.wahl?.length && !szene.wahl.some((w) => w.nur || /gelingt|scheitert|klappt|schief/.test(w.text)) ? (
+              <div className="auswahl-text">
+                <b>🧭 Wohin?</b>
+                <ul>
+                  {szene.wahl.map((w) => (
+                    <li key={w.ziel}>{w.text}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </Card>
       ) : null}
@@ -249,7 +277,7 @@ export function VerlaufPage() {
   const s = m && spielstand?.missionId === m.id ? spielstand : null;
   const wer = geraet.aktiveRolle.art === 'spielleitung' ? 'spielleitung' : (geraet.aktiveRolle.id ?? '');
   const alleWuerfe = istSL ? [...log, ...verdeckt.filter((w) => w.missionId === missionId)] : log;
-  const wuerfe = sichtbareWuerfe(alleWuerfe, { istSpielleitung: istSL, anzahl: alleWuerfe.length });
+  const wuerfe = sichtbareWuerfe(alleWuerfe, { istSpielleitung: istSL, anzahl: alleWuerfe.length }).filter((w) => !s?.start || w.zeit >= s.start);
   const liste = verlaufMischen(sichtbareErzaehlung(s, wer), wuerfe).filter((x) => filter === 'alles' || x.art === filter);
   const tag = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const sicht = liste.slice(0, anzahl);
