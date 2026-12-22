@@ -47,6 +47,7 @@ let offen: Wurf[] = lies<Wurf[]>(KEY_OFFEN, []);
 const gesehen = new Set<string>(zustand.log.map((w) => w.id));
 let etag: string | undefined;
 let geladen = false;
+let letzteZeit = 0;
 const hoerer = new Set<() => void>();
 
 function setze(teil: Partial<WuerfeZustand>) {
@@ -76,7 +77,9 @@ export function missionFuerWuerfe(missionId: string | undefined) {
 
 /** Würfelt und trägt den Wurf sofort ins lokale Log ein. Offene Würfe lädt `wuerfeHochladen` hoch. */
 export function wurfAusfuehren(e: Omit<WurfEingabe, 'missionId'>): Wurf {
-  const w = wuerfeln({ ...e, missionId: zustand.missionId }, neueId());
+  // Zwei Würfe im selben Moment (Angriff + Schaden) behalten ihre Reihenfolge im Verlauf
+  letzteZeit = Math.max(Date.now(), letzteZeit + 1);
+  const w = wuerfeln({ ...e, missionId: zustand.missionId }, neueId(), new Date(letzteZeit));
   gesehen.add(w.id);
   if (w.verdeckt) {
     const verdeckt = [...zustand.verdeckt, w].slice(-200);

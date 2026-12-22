@@ -1,6 +1,6 @@
 import type { Mission, Szene } from '../data/missionen/typen';
 import { istNeuer } from './merge';
-import type { Aktionswunsch, ErzaehlEintrag, ProbeAnfrage, Spielstand, StatId, Wurf } from './typen';
+import type { Aktionswunsch, ErzaehlEintrag, Folge, ProbeAnfrage, Spielstand, StatId, Wurf } from './typen';
 
 // Erkundung (docs/KONZEPT.md Abschnitte 5, 8, 11): Die Spielleitung gibt Szenen frei, erzählt, beantwortet
 // Aktionswünsche und fordert Proben an. Spielstand: dnd/missionen/<id>/spiel.json (nur Spielleitung schreibt).
@@ -78,12 +78,12 @@ export function wunschErledigen(s: Spielstand, wunschId: string, von: string, je
 
 export function probeAnfordern(
   s: Spielstand,
-  p: { stat: StatId; schwierigkeit: number; anlass: string; an: string[] },
+  p: { stat: StatId; schwierigkeit: number; anlass: string; an: string[]; folgen?: Folge[] },
   von: string,
   id: string,
   jetzt = new Date(),
 ): Spielstand {
-  const a: ProbeAnfrage = { id, zeit: jetzt.toISOString(), stat: p.stat, schwierigkeit: p.schwierigkeit, anlass: p.anlass.trim() || 'Probe', an: p.an };
+  const a: ProbeAnfrage = { id, zeit: jetzt.toISOString(), stat: p.stat, schwierigkeit: p.schwierigkeit, anlass: p.anlass.trim() || 'Probe', an: p.an, ...(p.folgen?.length ? { folgen: p.folgen } : {}) };
   return stempel({ ...s, anfragen: [...s.anfragen, a] }, von, jetzt);
 }
 
@@ -106,6 +106,7 @@ export function spielstandZusammenfuehren(a: Spielstand | null, b: Spielstand | 
     erzaehlung: vereint(a.erzaehlung, b.erzaehlung),
     anfragen: vereint(a.anfragen, b.anfragen, (p, q) => (p.geschlossen ? p : q)),
     erledigt: [...new Set([...a.erledigt, ...b.erledigt])],
+    ...(a.folgenErledigt || b.folgenErledigt ? { folgenErledigt: [...new Set([...(a.folgenErledigt ?? []), ...(b.folgenErledigt ?? [])])] } : {}),
   };
 }
 

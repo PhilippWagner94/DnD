@@ -77,6 +77,14 @@ export interface Abgeleitet {
   bewegung: number;
 }
 
+/** Rechenweg fürs Mana, z. B. „10 (Magier) + 2 × 7 (Intelligenz)“; undefined = Klasse ohne Mana. */
+export function manaRechnung(c: Pick<Charakter, 'klasse'>, w: Werte): string | undefined {
+  const k = klasseNachId(c.klasse);
+  if (!k?.mana) return undefined;
+  const stat: StatId = w.glauben > w.intelligenz ? 'glauben' : 'intelligenz';
+  return `${k.mana} (${k.name}) + ${BALANCE.manaProStat} × ${w[stat]} (${STATS.find((s) => s.id === stat)?.name})`;
+}
+
 export function abgeleitet(c: Charakter, w: Werte): Abgeleitet {
   const k = klasseNachId(c.klasse);
   const skillLeben = gelernteSkills(c).reduce((n, s) => n + (s.wirkung.typ === 'passiv' ? (s.wirkung.leben ?? 0) : 0), 0);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { angelegt, anlegen, inventarEintraege, passendFuer, ruestungsWert, skillsOffen } from './ausruestung';
-import { kampfAuswerten, schadenBerechnen, skillAngriff, skillMoeglich, spielerTeilnehmer, gegnerTeilnehmer, type KampfEreignis } from './kampf';
+import { angriffAuswerten, kampfAuswerten, schadenBerechnen, schadenRechnung, skillAngriff, skillMoeglich, spielerTeilnehmer, gegnerTeilnehmer, type KampfEreignis } from './kampf';
 import { skillNachId } from '../data/skills';
 import type { Charakter } from './typen';
 import { abgeleitet, gesamtWerte } from './werte';
@@ -92,5 +92,19 @@ describe('Skills und Nachladen im Kampf', () => {
     const k2 = kampfAuswerten([...basis, schuss({ skill: 'wurfmesser' }), ...runde(), schuss({ skill: 'wurfmesser' })])!;
     expect(k2.teilnehmer[1].leben).toBe(39);
     expect(skillMoeglich(k2, k2.teilnehmer[0], skillNachId('wurfmesser')!)).toBe(false);
+  });
+});
+
+describe('Zwei Würfe pro Angriff', () => {
+  it('Schaden kommt vom Waffenwürfel, nicht vom W20, und der Rechenweg steht dabei', () => {
+    const a = spielerTeilnehmer(held({ id: 's', klasse: 'schurke' }), { x: 0, y: 0 });
+    const g = gegnerTeilnehmer('yeti', 1, { x: 1, y: 0 });
+    expect(a.angriff.wuerfel).toBe('W4');
+    const kleiner = angriffAuswerten(a, g, 15, 3);
+    expect(angriffAuswerten(a, g, 19, 3).schaden).toBe(kleiner.schaden);
+    expect(kleiner.schaden).toBe(3 + a.angriff.schadenBonus - g.ruestung);
+    expect(kleiner.rechnung).toContain('W4: 3');
+    expect(angriffAuswerten(a, g, 1, 3)).toMatchObject({ treffer: false, schaden: 0, rechnung: '' });
+    expect(schadenRechnung({ wuerfel: 'W6', schadenBonus: 2, schadensart: 'schnitt' }, { ruestung: 0 }, 4, true)).toEqual({ schaden: 24, text: 'W6: 4 +2 Bonus ×2 Schnitt ohne Rüstung ×2 kritisch' });
   });
 });

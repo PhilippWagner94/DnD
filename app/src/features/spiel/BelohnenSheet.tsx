@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Button, ChipAuswahl, SelectField, Sheet, TextField } from '../../components/ui';
 import { STATS } from '../../data/balance';
-import { ITEMS, itemBeschreibung, itemSuchen } from '../../data/items';
+import { ITEMS, itemBeschreibung, itemSuchen, type Item } from '../../data/items';
 import { ELEMENTE } from '../../data/balance';
 import { SKILLS } from '../../data/skills';
-import { EIGEN_START, eigenesItemBauen, PLATZ_NAME, type EigenAuswahl, type Platz } from '../../lib/eigenesItem';
+import { auswahlAusItem, EIGEN_START, eigenesItemBauen, PLATZ_NAME, type EigenAuswahl, type Platz } from '../../lib/eigenesItem';
 import { belohnungErstellen, BelohnungFehler, belohnungText, DAUER_TEXT, type BelohnungEingabe } from '../../lib/belohnung';
 import { erzaehlen } from '../../lib/spielstand';
 import type { EffektDauer, Element, StatId, WuerfelArt } from '../../lib/typen';
@@ -31,6 +31,8 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
   const [dauer, setDauer] = useState<EffektDauer | 'dauerhaft'>('naechsterKampf');
   const [gegenstand, setGegenstand] = useState('');
   const [eigen, setEigen] = useState<EigenAuswahl>(EIGEN_START);
+  /** vorhandener Gegenstand, dessen Werte gerade angepasst werden */
+  const [vorlage, setVorlage] = useState<Item | undefined>();
   const [grund, setGrund] = useState('');
   const [an, setAn] = useState<string[]>([]);
   const [fehler, setFehler] = useState('');
@@ -49,6 +51,17 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
     }
   }, [offen, vorgabe]);
 
+  const bekannt = itemSuchen(gegenstand);
+  const editor = !!gegenstand.trim() && (!!vorlage || !bekannt);
+  function gegenstandSetzen(name: string) {
+    setGegenstand(name);
+    // Feld geleert: Vorlage vergessen
+    if (!name.trim() && vorlage) {
+      setVorlage(undefined);
+      setEigen(EIGEN_START);
+    }
+  }
+
   function vergeben() {
     const empfaenger = an.length ? liste.filter((c) => an.includes(c.id)) : liste;
     if (!empfaenger.length) {
@@ -60,7 +73,7 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
         ? { art, wert: Number(ep), grund }
         : art === 'stat'
           ? { art, stat, wert, dauer, grund }
-          : { art, gegenstand, grund, item: itemSuchen(gegenstand) ? undefined : eigenesItemBauen(gegenstand, eigen, `eigen-${neueId()}`) };
+          : { art, gegenstand, grund, item: editor ? eigenesItemBauen(gegenstand, eigen, `eigen-${neueId()}`, vorlage) : undefined };
     const von = holeStand().geraet.id;
     const texte: string[] = [];
     try {
@@ -77,6 +90,7 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
     spielAendern((s) => (s ? erzaehlen(s, zeile, [], von, neueId(), new Date(), 'belohnung') : s));
     setGegenstand('');
     setEigen(EIGEN_START);
+    setVorlage(undefined);
     fertig?.(empfaenger.length === 1 ? texte[0] : `Belohnung an ${empfaenger.length} vergeben.`);
     onClose();
   }
@@ -117,17 +131,28 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
         ) : null}
         {art === 'gegenstand' ? (
           <>
-            <TextField label="Gegenstand, Waffe oder Rüstung" value={gegenstand} onChange={setGegenstand} placeholder="z. B. Seil, Frostdolch, Lederhelm" />
+            <TextField label="Gegenstand, Waffe oder Rüstung" value={gegenstand} onChange={gegenstandSetzen} placeholder="z. B. Seil, Frostdolch, Lederhelm" />
             <div className="item-vorschlaege" data-test="item-vorschlaege">
               {ITEMS.filter((i) => !gegenstand || i.name.toLowerCase().includes(gegenstand.toLowerCase()))
                 .slice(0, 12)
                 .map((i) => (
-                  <button key={i.id} type="button" className={`chip ${gegenstand === i.name ? 'on' : ''}`} onClick={() => setGegenstand(i.name)} data-test={`item-${i.id}`}>
+                  <button key={i.id} type="button" className={`chip ${gegenstand === i.name ? 'on' : ''}`} onClick={() => (setGegenstand(i.name), setVorlage(undefined))} data-test={`item-${i.id}`}>
                     {i.name}
                   </button>
                 ))}
             </div>
-            {gegenstand.trim() && !itemSuchen(gegenstand) ? <EigenerGegenstand name={gegenstand} a={eigen} onChange={setEigen} /> : null}
+            {bekannt && !vorlage ? (
+              <div className="eigen-item" data-test="fester-gegenstand">
+                <p className="muted klein">
+                  {bekannt.name}: {itemBeschreibung(bekannt) || 'ohne Wirkung'}
+                </p>
+                <Button small kind="secondary" onClick={() => (setVorlage(bekannt), setEigen(auswahlAusItem(bekannt)))}>
+                  <span data-test="werte-anpassen">✏️ Werte und Effekte anpassen</span>
+                </Button>
+              </div>
+            ) : null}
+            {!gegenstand.trim() ? <p className="muted klein">Wähle einen Vorschlag oder tippe einen eigenen Namen. Werte und Effekte kannst du bei beiden frei verteilen.</p> : null}
+            {editor ? <EigenerGegenstand name={gegenstand} a={eigen} onChange={setEigen} vorlage={vorlage} /> : null}
           </>
         ) : null}
         <TextField label="Grund (optional)" value={grund} onChange={setGrund} placeholder="z. B. kluge Idee am Eisberg" />
@@ -144,28 +169,51 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
 
 const ELEMENT_OPTIONEN = (Object.keys(ELEMENTE) as Element[]).map((e) => ({ value: e, label: ELEMENTE[e] }));
 
-/** Platz und Wirkung für einen selbst erfundenen Gegenstand. */
-function EigenerGegenstand({ name, a, onChange }: { name: string; a: EigenAuswahl; onChange: (a: EigenAuswahl) => void }) {
+/** Stat-Boni frei verteilen: Werte antippen, dann Höhe je Wert wählen. */
+function StatBoni({ boni, onChange }: { boni: Partial<Record<StatId, number>>; onChange: (b: Partial<Record<StatId, number>>) => void }) {
+  return (
+    <div data-test="stat-boni">
+      <span className="feldname">Stat-Boni, solange angelegt (mehrere möglich)</span>
+      <div className="chips">
+        {STATS.map((x) => (
+          <button key={x.id} className={`chip-btn ${boni[x.id] ? 'on' : ''}`} onClick={() => onChange({ ...boni, [x.id]: boni[x.id] ? undefined : 1 })}>
+            {x.name}
+          </button>
+        ))}
+      </div>
+      {STATS.filter((x) => boni[x.id]).map((x) => (
+        <div key={x.id} className="bonus-zeile" data-test={`bonus-${x.id}`}>
+          <small>{x.name}</small>
+          <ChipAuswahl<number> optionen={[-2, -1, 1, 2, 3].map((r) => ({ value: r, label: r > 0 ? `+${r}` : `−${-r}` }))} wert={boni[x.id]!} onChange={(r) => onChange({ ...boni, [x.id]: r })} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Platz und Wirkung für einen selbst erfundenen oder angepassten Gegenstand. */
+function EigenerGegenstand({ name, a, onChange, vorlage }: { name: string; a: EigenAuswahl; onChange: (a: EigenAuswahl) => void; vorlage?: Item }) {
   const set = (t: Partial<EigenAuswahl>) => onChange({ ...a, ...t });
-  const item = eigenesItemBauen(name, a, 'vorschau');
+  const item = eigenesItemBauen(name, a, 'vorschau', vorlage);
   const ruestung = a.platz === 'schild' || a.platz === 'kopf' || a.platz === 'brust' || a.platz === 'beine';
   return (
     <div className="eigen-item" data-test="eigen-item">
-      <span className="feldname">Eigener Gegenstand: Platz</span>
+      <span className="feldname">{vorlage ? `${vorlage.name} anpassen` : 'Eigener Gegenstand'}: Platz</span>
       <ChipAuswahl<Platz> optionen={(Object.keys(PLATZ_NAME) as Platz[]).map((p) => ({ value: p, label: PLATZ_NAME[p] }))} wert={a.platz} onChange={(platz) => set({ platz })} />
       {a.platz === 'waffe' ? (
         <>
           <span className="feldname">Schaden</span>
           <ChipAuswahl<WuerfelArt> optionen={(['W4', 'W6', 'W8'] as WuerfelArt[]).map((w) => ({ value: w, label: w }))} wert={a.wuerfel} onChange={(wuerfel) => set({ wuerfel })} />
-          <ChipAuswahl<number> optionen={[1, 2, 4, 6].map((r) => ({ value: r, label: `Reichweite ${r}` }))} wert={a.reichweite} onChange={(reichweite) => set({ reichweite })} />
-          <ChipAuswahl<Element> optionen={ELEMENT_OPTIONEN.slice(0, 4)} wert={a.schadensart} onChange={(schadensart) => set({ schadensart })} />
+          <ChipAuswahl<number> optionen={[0, 1, 2, 3, 4].map((r) => ({ value: r, label: `+${r} Schaden` }))} wert={a.schadenBonus} onChange={(schadenBonus) => set({ schadenBonus })} />
+          <ChipAuswahl<number> optionen={[...new Set([1, 2, 4, 6, a.reichweite])].sort((x, y) => x - y).map((r) => ({ value: r, label: `Reichweite ${r}` }))} wert={a.reichweite} onChange={(reichweite) => set({ reichweite })} />
+          <ChipAuswahl<Element> optionen={ELEMENT_OPTIONEN.filter((o, i) => i < 4 || o.value === a.schadensart)} wert={a.schadensart} onChange={(schadensart) => set({ schadensart })} />
           <ChipAuswahl<StatId> optionen={STATS.filter((x) => ['staerke', 'geschick', 'intelligenz', 'glauben', 'charisma'].includes(x.id)).map((x) => ({ value: x.id, label: x.name }))} wert={a.waffenStat} onChange={(waffenStat) => set({ waffenStat })} />
         </>
       ) : null}
       {ruestung ? (
         <>
           <span className="feldname">Rüstung</span>
-          <ChipAuswahl<number> optionen={[0, 1, 2, 3].map((r) => ({ value: r, label: String(r) }))} wert={a.ruestung} onChange={(r) => set({ ruestung: r })} />
+          <ChipAuswahl<number> optionen={[0, 1, 2, 3, 4].map((r) => ({ value: r, label: String(r) }))} wert={a.ruestung} onChange={(r) => set({ ruestung: r })} />
         </>
       ) : null}
       {a.platz === 'verbrauch' ? (
@@ -174,9 +222,10 @@ function EigenerGegenstand({ name, a, onChange }: { name: string; a: EigenAuswah
           <ChipAuswahl<number> optionen={[0, 4, 8, 12].map((r) => ({ value: r, label: r ? `+${r} Leben` : 'nichts' }))} wert={a.leben} onChange={(leben) => set({ leben })} />
         </>
       ) : null}
-      {a.platz !== 'sonstiges' ? (
+      {a.platz === 'waffe' || ruestung ? <StatBoni boni={a.boni} onChange={(boni) => set({ boni })} /> : null}
+      {a.platz === 'verbrauch' ? (
         <>
-          <span className="feldname">{a.platz === 'verbrauch' ? 'Stat-Bonus bis nach dem nächsten Kampf' : 'Wirkung: Stat-Bonus, solange angelegt'}</span>
+          <span className="feldname">Stat-Bonus bis nach dem nächsten Kampf</span>
           <ChipAuswahl<StatId | ''> optionen={[{ value: '', label: 'keiner' }, ...STATS.map((x) => ({ value: x.id, label: x.name }))]} wert={a.bonusStat ?? ''} onChange={(v) => set({ bonusStat: v || undefined })} />
           {a.bonusStat ? <ChipAuswahl<number> optionen={[1, 2, 3].map((r) => ({ value: r, label: `+${r}` }))} wert={a.bonusWert} onChange={(bonusWert) => set({ bonusWert })} /> : null}
         </>
@@ -187,7 +236,7 @@ function EigenerGegenstand({ name, a, onChange }: { name: string; a: EigenAuswah
             label={a.platz === 'waffe' ? 'Element (Aura der Waffe)' : 'Resistenz (Aura)'}
             value={a.element ?? ''}
             onChange={(v) => set({ element: v || undefined })}
-            options={[{ value: '', label: 'keins' }, ...ELEMENT_OPTIONEN.slice(4)]}
+            options={[{ value: '', label: 'keins' }, ...(a.platz === 'waffe' ? ELEMENT_OPTIONEN.slice(4) : ELEMENT_OPTIONEN)]}
           />
           <SelectField<string>
             label="Skill, solange angelegt"

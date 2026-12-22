@@ -10,6 +10,7 @@ import {
   gesamtWerte,
   grundWerte,
   kannErhoehen,
+  manaRechnung,
   kannSenken,
   levelAusEp,
   punktAendern,
@@ -142,5 +143,16 @@ describe('Erstellung', () => {
       expect(punkteUebrig(c)).toBe(0);
       for (const s of STAT_IDS) expect(grundWerte(c)[s]).toBeLessThanOrEqual(BALANCE.maxStart);
     }
+  });
+});
+
+describe('Mana erklärt', () => {
+  it('Rechenweg nennt den höheren Wert und stimmt mit dem Mana überein', () => {
+    const c = held({ klasse: 'heiler' });
+    const w = gesamtWerte(c);
+    const stat = Math.max(w.intelligenz, w.glauben);
+    expect(manaRechnung(c, w)).toBe(`8 (Heiler) + 2 × ${stat} (Glauben)`);
+    expect(abgeleitet(c, w).mana).toBe(8 + 2 * stat);
+    expect(manaRechnung(held({ klasse: 'krieger' }), w)).toBeUndefined();
   });
 });

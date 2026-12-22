@@ -1,6 +1,6 @@
 import type { SpezialVorgabe } from '../../lib/spezial';
 import type { GebietArt } from '../../lib/gebiet';
-import type { StatId } from '../../lib/typen';
+import type { Folge, StatId } from '../../lib/typen';
 import type { GegnerId } from '../bilder';
 
 // Datenformat einer Mission (Szenenbaum). Spiellogik folgt ab Phase 4; hier nur die Struktur.
@@ -23,6 +23,8 @@ export interface Probe {
   wofuer: string;
   erfolg: string;
   misserfolg: string;
+  /** Konsequenz, die der Misserfolg-Text ankündigt; die Spielleitung wendet sie mit einem Tipp an */
+  folgen?: Folge[];
 }
 
 export interface GegnerGruppe {

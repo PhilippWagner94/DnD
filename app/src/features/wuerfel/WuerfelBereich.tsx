@@ -13,8 +13,8 @@ import { WurfZeile } from './WurfZeile';
 type Modus = 'normal' | 'vorteil' | 'nachteil';
 
 /** Würfel auf dem eigenen Handy; das Ergebnis erscheint bei allen (KONZEPT Abschnitte 9 und 20). */
-/** Würfel mit Proben-Optionen; `logMax` begrenzt die Liste der Würfe (ganzer Verlauf im Tab „Verlauf“). */
-export function WuerfelBereich({ anfragen = [], logMax, nurLog }: { anfragen?: ProbeAnfrage[]; logMax?: number; nurLog?: boolean }) {
+/** `logMax` begrenzt die Liste der Würfe (ganzer Verlauf im Tab „Verlauf“). */
+export function WuerfelBereich({ anfragen = [], logMax }: { anfragen?: ProbeAnfrage[]; logMax?: number }) {
   const { geraet, daten } = useStand();
   const sync = useSync();
   const { log, verdeckt } = useWuerfe();
@@ -100,7 +100,6 @@ export function WuerfelBereich({ anfragen = [], logMax, nurLog }: { anfragen?: P
       )}
     </>
   );
-  if (nurLog) return logListe;
 
   return (
     <>

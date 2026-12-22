@@ -1705,3 +1705,50 @@ button.mitglied { width: 100%; text-align: left; color: inherit; font: inherit; 
 .chat p { margin: 0; padding: 6px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); align-self: flex-start; max-width: 85%; }
 .chat p.ich { align-self: flex-end; background: rgba(232, 185, 74, 0.15); border-color: var(--primary); }
 .row:disabled { opacity: 0.5; }
+/* ---------- Spieltest-Feedback (0.12.0) ---------- */
+.labyrinth.gross { --zelle: min(42px, calc((100vw - 42px) / 9)); }
+.labyrinth.gross .lab { border-width: 2px; }
+.lab-lage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.lab-lage .gefahr { color: var(--danger); font-weight: 700; }
+.spruch {
+  margin: 8px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--primary);
+}
+.spruch b { display: block; font-size: 13px; }
+.aufloesung { line-height: 1.6; }
+.angriff-wuerfe {
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.angriff-wuerfe .schritt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.angriff-wuerfe .schritt > :last-child { min-width: 0; }
+.verlauf-liste .wurfzeile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.verlauf-tag {
+  margin: 6px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bonus-zeile { margin: 6px 0; }
+.folgen { margin: 6px 0 10px; }
+.sheet .chips + .chips { margin-top: 8px; }

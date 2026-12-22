@@ -18,6 +18,8 @@ import type { Charakter, StatId } from '../../lib/typen';
 import { augen } from '../../lib/wuerfel';
 import { abgeleitet, gesamtWerte, istFertig, stufe } from '../../lib/werte';
 import { belohnungVergeben, spielAendern, useSpiel } from '../../store/spiel';
+import { lebenAendern } from '../../store/folgen';
+import { useKampf } from '../../store/kampf';
 import { charakterSpeichern, holeStand, neueId, useStand } from '../../store/store';
 import { uhrzeit, useAktuelleMission } from '../spiel/gemeinsam';
 import { AktionsWunsch } from './SpielfeldPage';
@@ -27,7 +29,7 @@ import { AktionsWunsch } from './SpielfeldPage';
 // Spielleitung: Flüstern, Belohnen, Bestrafen (EP, Level, Leben, Stat), Löschen mit Sicherheitsabfrage.
 
 type Menue = { art: 'mitglied'; id: string } | { art: 'spielleitung' } | null;
-type Unter = 'nachricht' | 'geben' | 'fluestern' | 'strafe' | 'loeschen' | 'ansehen' | null;
+type Unter = 'nachricht' | 'geben' | 'fluestern' | 'strafe' | 'slheilen' | 'loeschen' | 'ansehen' | null;
 
 function lebenVon(c: Charakter) {
   const max = abgeleitet(c, gesamtWerte(c)).leben;
@@ -343,6 +345,7 @@ function SlMenue({
     );
   if (unter === 'ansehen') return <Ansehen c={ziel} zurueck={() => setUnter(null)} />;
   if (unter === 'strafe') return <Strafe ziel={ziel} zurueck={() => setUnter(null)} fertig={fertig} />;
+  if (unter === 'slheilen') return <SlHeilen ziel={ziel} zurueck={() => setUnter(null)} fertig={fertig} />;
   if (unter === 'loeschen')
     return (
       <div data-test="loeschen-abfrage">
@@ -384,6 +387,14 @@ function SlMenue({
           <div className="main">
             <div className="title">👁️ Ausrüstung ansehen</div>
             <div className="sub">Angelegtes und Skills</div>
+          </div>
+        </button>
+        <button className="row" data-test="menue-slheilen" onClick={() => setUnter('slheilen')}>
+          <div className="main">
+            <div className="title">✚ Heilen</div>
+            <div className="sub">
+              {lebenVon(ziel).leben}/{lebenVon(ziel).max} Leben · auch die ganze Gruppe
+            </div>
           </div>
         </button>
         <button className="row" data-test="menue-strafe" onClick={() => setUnter('strafe')}>
@@ -440,6 +451,68 @@ function Ansehen({ c, zurueck }: { c: Charakter; zurueck: () => void }) {
   );
 }
 
+/** Leben jetzt: im laufenden Kampf zählt der Stand auf der Kampfkarte. */
+function useLeben() {
+  const { stand } = useKampf();
+  return (c: Charakter) => {
+    const t = stand && !stand.ende ? stand.teilnehmer.find((x) => x.charakterId === c.id) : undefined;
+    return t ? { leben: t.leben, max: t.lebenMax } : lebenVon(c);
+  };
+}
+
+const VOLL = 0;
+
+/** Spielleitung heilt eine Figur oder alle, im Kampf und außerhalb. */
+function SlHeilen({ ziel, zurueck, fertig }: { ziel: Charakter; zurueck: () => void; fertig: (t: string) => void }) {
+  const { geraet, daten } = useStand();
+  const lebenJetzt = useLeben();
+  const [menge, setMenge] = useState(5);
+  const [alle, setAlle] = useState(0);
+  const [grund, setGrund] = useState('');
+  const gruppe = sichtbareCharaktere(daten.charaktere, geraet.testmodus).filter(istFertig);
+  const heilung = (alle ? gruppe : [ziel])
+    .map((c) => {
+      const { leben, max } = lebenJetzt(c);
+      return { c, plus: menge === VOLL ? max - leben : Math.min(menge, max - leben) };
+    })
+    .filter((h) => h.plus > 0);
+
+  function anwenden() {
+    const g = grund.trim();
+    for (const h of heilung) lebenAendern(h.c.id, h.plus, g || 'Heilung');
+    const text = heilung.map((h) => `${h.c.name}: +${h.plus} Leben`).join(' · ');
+    spielAendern((s) => (s ? erzaehlen(s, `✚ ${text}${g ? ` – ${g}` : ''}`, [], geraet.id, neueId(), new Date(), 'belohnung') : s));
+    fertig(text);
+  }
+
+  return (
+    <div data-test="sl-heilen">
+      <button className="link-btn" onClick={zurueck}>
+        ‹ zurück
+      </button>
+      <ChipAuswahl<number> optionen={[...[1, 3, 5, 10].map((v) => ({ value: v, label: `+${v} ❤️` })), { value: VOLL, label: 'voll heilen' }]} wert={menge} onChange={setMenge} />
+      <ChipAuswahl<number>
+        optionen={[
+          { value: 0, label: `nur ${ziel.name}` },
+          { value: 1, label: 'ganze Gruppe' },
+        ]}
+        wert={alle}
+        onChange={setAlle}
+      />
+      <label className="field">
+        <span>Grund (optional)</span>
+        <input value={grund} onChange={(e) => setGrund(e.target.value)} placeholder="z. B. Rast am Feuer" />
+      </label>
+      <p className="muted" data-test="heil-vorschau">
+        {heilung.length ? heilung.map((h) => `${h.c.name} +${h.plus}`).join(' · ') : 'Niemand ist verletzt.'}
+      </p>
+      <Button block disabled={!heilung.length} onClick={anwenden}>
+        <span data-test="sl-heilen-anwenden">✚ Heilen</span>
+      </Button>
+    </div>
+  );
+}
+
 type StrafArt = 'ep' | 'level' | 'reset' | 'leben' | 'stat';
 
 function Strafe({ ziel, zurueck, fertig }: { ziel: Charakter; zurueck: () => void; fertig: (t: string) => void }) {
@@ -467,7 +540,8 @@ function Strafe({ ziel, zurueck, fertig }: { ziel: Charakter; zurueck: () => voi
     }
     const von = holeStand().geraet.id;
     const b = belohnungErstellen(e, neueId(), von);
-    belohnungVergeben(ziel.id, b, (neu) => charakterSpeichern(neu));
+    if (e.art === 'leben') lebenAendern(ziel.id, e.wert, e.grund ?? 'Strafe');
+    else belohnungVergeben(ziel.id, b, (neu) => charakterSpeichern(neu));
     const zeile = `⚖️ ${ziel.name}: ${art === 'level' ? `Level ${lv} → ${lv - 1}` : art === 'reset' ? 'zurück auf Level 1' : belohnungText(b, ziel)}${grund.trim() ? ` – ${grund.trim()}` : ''}`;
     spielAendern((s) => (s ? erzaehlen(s, zeile, [ziel.id], von, neueId(), new Date(), 'belohnung') : s));
     fertig(zeile.slice(3));
