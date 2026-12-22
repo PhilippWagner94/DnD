@@ -1,13 +1,13 @@
 import { darfTragen, itemNachId, itemSuchen, SLOT_NAME, STARTAUSRUESTUNG, type Item, type Ruestung, type Slot, type Waffe } from '../data/items';
 import { geltendeBelohnungen } from './neustart';
-import { skillNachId, type Skill } from '../data/skills';
+import { skillNachId, startSkill, type Skill } from '../data/skills';
 import { volkNachId } from '../data/voelker';
 import type { Charakter, Element, StatId } from './typen';
 
 // Inventar und Ausrüstung (KONZEPT Abschnitt 12). Die Grundausstattung der Klasse ist immer im Inventar,
 // geschenkte Gegenstände kommen als Belohnung dazu. Angelegt wird nur, was die Klasse tragen darf.
 
-export const SLOTS: Slot[] = ['waffe', 'schild', 'kopf', 'brust', 'beine'];
+export const SLOTS: Slot[] = ['waffe', 'schild', 'kopf', 'brust', 'beine', 'schmuck'];
 export { SLOT_NAME };
 
 export interface InventarEintrag {
@@ -90,23 +90,33 @@ export function itemSkills(c: Charakter): Skill[] {
     .filter((s): s is Skill => !!s);
 }
 
+/** Beim Aufstieg gewählte Skills (ohne den Start-Skill). */
+export function gewaehlteSkills(c: Pick<Charakter, 'skills' | 'klasse'>): Skill[] {
+  return (c.skills ?? []).map(skillNachId).filter((s): s is Skill => !!s && s.klasse === c.klasse && !s.start);
+}
+
+/** Alle Skills der Figur: Start-Skill der Klasse und gewählte. */
 export function gelernteSkills(c: Pick<Charakter, 'skills' | 'klasse'>): Skill[] {
-  return (c.skills ?? []).map(skillNachId).filter((s): s is Skill => !!s && s.klasse === c.klasse);
+  const start = startSkill(c.klasse);
+  return [...(start ? [start] : []), ...gewaehlteSkills(c)];
+}
+
+/** Summe eines passiven Skill-Bonus. */
+export function passivSumme(c: Pick<Charakter, 'skills' | 'klasse'>, feld: 'ruestung' | 'bewegung' | 'leben' | 'mana' | 'verteidigung' | 'treffer' | 'schaden' | 'reichweite'): number {
+  return gelernteSkills(c).reduce((n, s) => n + (s.wirkung.typ === 'passiv' ? (s.wirkung[feld] ?? 0) : 0), 0);
 }
 
 /** Rüstungswert: Ausrüstung + Zwerg (+1) + passive Skills. */
 export function ruestungsWert(c: Charakter): number {
   const items = Object.values(angelegt(c)).filter((i): i is Ruestung => i?.typ === 'ruestung');
   const zwerg = c.volk === 'zwerg' ? 1 : 0;
-  const skills = gelernteSkills(c).reduce((n, s) => n + (s.wirkung.typ === 'passiv' ? (s.wirkung.ruestung ?? 0) : 0), 0);
-  return items.reduce((n, i) => n + i.ruestung, 0) + zwerg + skills;
+  return items.reduce((n, i) => n + i.ruestung, 0) + zwerg + passivSumme(c, 'ruestung');
 }
 
 /** Bewegungsänderung durch schwere Teile und Skills. */
 export function bewegungsMod(c: Charakter): number {
   const items = Object.values(angelegt(c)).filter((i): i is Ruestung => i?.typ === 'ruestung');
-  const skills = gelernteSkills(c).reduce((n, s) => n + (s.wirkung.typ === 'passiv' ? (s.wirkung.bewegung ?? 0) : 0), 0);
-  return items.reduce((n, i) => n + (i.bewegung ?? 0), 0) + skills;
+  return items.reduce((n, i) => n + (i.bewegung ?? 0), 0) + passivSumme(c, 'bewegung');
 }
 
 export function resistenzen(c: Charakter): Element[] {
@@ -121,5 +131,5 @@ export function schwaechen(c: Charakter): Element[] {
 
 /** Skills, die beim nächsten Levelaufstieg … bzw. jetzt wählbar sind. */
 export function skillsOffen(c: Pick<Charakter, 'skills' | 'klasse'>, stufe: number): number {
-  return Math.max(0, stufe - 1 - gelernteSkills(c).length);
+  return Math.max(0, stufe - 1 - gewaehlteSkills(c).length);
 }

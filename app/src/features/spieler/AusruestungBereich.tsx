@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Card, Chip, Section, Sheet } from '../../components/ui';
 import { ELEMENTE } from '../../data/balance';
 import { itemBeschreibung, SLOT_NAME, type Slot } from '../../data/items';
-import { klassenSkills, type Skill } from '../../data/skills';
+import { klassenSkills, skillWerte } from '../../data/skills';
 import { angelegt, anlegen, gelernteSkills, inventarEintraege, passendFuer, resistenzen, ruestungsWert, skillsOffen, SLOTS, type InventarEintrag } from '../../lib/ausruestung';
 import { gegenstandBenutzen, verschenken } from '../../lib/inventar';
 import { holeStand, neueId } from '../../store/store';
@@ -10,13 +10,6 @@ import { useMitspieler } from '../spiel/gemeinsam';
 import type { Charakter } from '../../lib/typen';
 import { stufe } from '../../lib/werte';
 import { charakterSpeichern } from '../../store/store';
-
-function skillText(s: Skill): string {
-  const w = s.wirkung;
-  if (w.typ === 'angriff') return `${w.wuerfel}+${w.bonus} · Reichweite ${w.reichweite}${w.element ? ` · ${ELEMENTE[w.element]}` : ''} · ${w.mana ? `${w.mana} Mana` : '1× pro Kampf'}`;
-  if (w.typ === 'heilen') return `heilt ${w.wuerfel}+${w.bonus} · Reichweite ${w.reichweite} · ${w.mana ? `${w.mana} Mana` : '1× pro Kampf'}`;
-  return 'immer aktiv';
-}
 
 /** Ausrüstung, Inventar und Skills auf dem Charakterblatt (KONZEPT Abschnitte 10 und 12). */
 export function AusruestungBereich({ c, steuerbar }: { c: Charakter; steuerbar: boolean }) {
@@ -136,13 +129,14 @@ export function AusruestungBereich({ c, steuerbar }: { c: Charakter; steuerbar: 
               <p key={s.id}>
                 <b>{s.name}</b> – {s.beschreibung}
                 <br />
-                <small className="muted">{skillText(s)}</small>
+                <small className="muted">{skillWerte(s)}</small>
               </p>
             ))
           ) : (
-            <p className="muted">Ab Level 2 wählst du bei jedem Aufstieg einen Skill deiner Klasse.</p>
+            <p className="muted">Wähle zuerst eine Klasse.</p>
           )}
         </div>
+        {lv === 1 ? <p className="muted klein">Das ist dein Start-Skill. Ab Level 2 wählst du bei jedem Aufstieg einen weiteren dazu.</p> : null}
         {steuerbar && offen > 0 && waehlbar.length ? (
           <Button block onClick={() => setSkillWahl(true)}>
             <span data-test="skill-waehlen">✨ Neuen Skill wählen ({offen} offen)</span>
@@ -200,7 +194,7 @@ export function AusruestungBereich({ c, steuerbar }: { c: Charakter; steuerbar: 
                   {s.name} <small className="muted">ab Level {s.abLevel}</small>
                 </div>
                 <div className="sub">
-                  {s.beschreibung} · {skillText(s)}
+                  {s.beschreibung} · {skillWerte(s)}
                 </div>
               </div>
             </button>

@@ -4,7 +4,7 @@ import type { Element, StatId, WuerfelArt } from './typen';
 // Gegenstände der Spielleitung beim Belohnen: selbst erfunden (Wunsch Philipp 16.12.) oder ein vorhandener
 // Gegenstand mit angepassten Werten (22.12.). Platz, Werte und Wirkung sind frei wählbar.
 
-export type Platz = 'sonstiges' | 'verbrauch' | 'waffe' | 'schild' | 'kopf' | 'brust' | 'beine';
+export type Platz = 'sonstiges' | 'verbrauch' | 'waffe' | 'schild' | 'kopf' | 'brust' | 'beine' | 'schmuck';
 
 export const PLATZ_NAME: Record<Platz, string> = {
   sonstiges: 'Sonstiges (ohne Wirkung)',
@@ -14,6 +14,7 @@ export const PLATZ_NAME: Record<Platz, string> = {
   kopf: 'Kopf',
   brust: 'Brust',
   beine: 'Beine',
+  schmuck: 'Schmuck',
 };
 
 export interface EigenAuswahl {
@@ -71,6 +72,7 @@ export function eigenesItemBauen(name: string, a: EigenAuswahl, id: string, vorl
   const n = name.trim();
   if (!n || a.platz === 'sonstiges') return undefined;
   const basis = { id, name: n, eigen: true as const };
+  const merkmal = vorlage?.seltenheit ? { seltenheit: vorlage.seltenheit } : {};
   if (a.platz === 'verbrauch') {
     return { ...basis, typ: 'sonstiges', verbrauch: { ...(a.leben ? { leben: a.leben } : {}), ...(a.bonusStat && a.bonusWert ? { stat: a.bonusStat, wert: a.bonusWert } : {}) } };
   }
@@ -80,7 +82,7 @@ export function eigenesItemBauen(name: string, a: EigenAuswahl, id: string, vorl
   if (a.platz === 'waffe') {
     const alt = v?.typ === 'waffe' ? v : undefined;
     return {
-      ...(alt ? { id, name: n, ...(alt.nachladen ? { nachladen: true } : {}) } : basis),
+      ...(alt ? { id, name: n, ...merkmal, ...(alt.nachladen ? { nachladen: true } : {}) } : basis),
       ...wirkung,
       typ: 'waffe',
       art: alt?.art ?? (a.reichweite > 2 ? 'fern' : 'einhand'),
@@ -94,11 +96,12 @@ export function eigenesItemBauen(name: string, a: EigenAuswahl, id: string, vorl
   }
   const alt = v?.typ === 'ruestung' ? v : undefined;
   return {
-    ...(alt ? { id, name: n, ...(alt.bewegung ? { bewegung: alt.bewegung } : {}) } : basis),
+    ...(alt ? { id, name: n, ...merkmal, ...(alt.bewegung ? { bewegung: alt.bewegung } : {}) } : basis),
     ...wirkung,
     typ: 'ruestung',
     slot: a.platz,
-    ruestung: a.ruestung,
-    ...(a.element ? { resistenzen: [a.element] } : {}),
+    ruestung: a.platz === 'schmuck' ? (alt?.ruestung ?? 0) : a.ruestung,
+    // unveränderte erste Resistenz: weitere der Vorlage bleiben auch
+    ...(a.element ? { resistenzen: alt?.resistenzen?.[0] === a.element ? alt.resistenzen : [a.element] } : {}),
   };
 }

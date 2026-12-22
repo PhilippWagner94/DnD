@@ -96,18 +96,22 @@ Gegnerzahlen für 3 / 4 / 5 Spieler, ohne Änderungen durch Entscheidungen.
 
 | Kampf | Gegner | Siege (Simulation) | Runden |
 |---|---|---|---|
-| 1 Rübenfeld | 4 / 5 / 7 Wurzelwichte | 100 % | 4 |
-| 2a Mühle | 2+1 / 3+2 / 3+3 Räuber (Nah + Fern) | 95–99 % | 4–5 |
-| 2b Nebelwölfe | 3 / 5 / 6 Nebelwölfe | 99–100 % | 3–4 |
-| 3 Moosgolem | Golem + 3 / 5 / 7 Wichte | 95–100 % | 6–7 |
-| 4a Hollerkönig | König + 3 / 5 / 7 Wichte | 84 / 93 / 98 % | 7 |
-| 4b Glockenschatten | Schatten + 3 / 5 / 7 Wichte | 80 / 92 / 97 % | 7 |
+| 1 Rübenfeld | 4 / 5 / 7 Wurzelwichte | 100 % | 3 |
+| 2a Mühle | 2+1 / 3+2 / 3+3 Räuber (Nah + Fern) | 98–100 % | 4–5 |
+| 2b Nebelwölfe | 3 / 5 / 6 Nebelwölfe | 100 % | 3 |
+| 3 Moosgolem | Golem + 3 / 5 / 7 Wichte | 98–100 % | 6–7 |
+| 4a Hollerkönig | König + 3 / 5 / 7 Wichte | 83 / 93 / 99 % | 6–8 |
+| 4b Glockenschatten | Schatten + 3 / 5 / 7 Wichte | 88 / 95 / 99 % | 6–8 |
 
 Golem, König und Schatten haben je Spieler über drei 30 % mehr Leben. Simulation: je 1000 Durchgänge mit zufälligen Helden und Entscheidungen
 (`SIM=1 npx vitest run src/lib/simulation.test.ts` in `app/`). Die simulierten Helden nutzen weder Umgebung noch Absprachen, dafür stimmen
 Labyrinth und Rätsel dort nur ungefähr. Verlieren ist nie das Ende: Im Pult steht bei jedem Kampf, wie es weitergeht.
 
 **Zu leicht oder zu schwer?** Im Kampf eine Figur antippen und ihr Leben ändern, oder über Team → Heilen helfen.
+
+## Beute
+Mühle: Wurfaxt, Dietrich · Wölfe: Wolfshaube · Wurzelhallen: Falkenamulett, Buch der Ranken · Golem: Herzstein · dazu die Beute der Enden.
+Vergibst du im Pult mit „Vergeben“; mehr fertige Gegenstände findest du unter Belohnen → Gegenstand.
 
 ## Level
 Vor Kampf 2 Level 1, beim Golem Level 2–3, im Finale Level 3, am Ende etwa Level 4. Die EP der Szenen vergibst du mit „Vergeben“.

@@ -69,7 +69,7 @@ describe('Skills und Nachladen im Kampf', () => {
   it('Mana-Skill: Reichweite des Skills, Mana wird verbraucht', () => {
     const m = spielerTeilnehmer(held({ id: 'm', klasse: 'magier', skills: ['feuerball'] }), { x: 2, y: 4 });
     const g = gegnerTeilnehmer('yeti', 1, { x: 2, y: 0 });
-    expect(m.skills).toEqual(['feuerball']);
+    expect(m.skills).toEqual(['funkenschlag', 'feuerball']);
     const fb = skillNachId('feuerball')!;
     expect(skillAngriff(m, fb)?.element).toBe('feuer');
     const k = kampfAuswerten([
@@ -77,7 +77,7 @@ describe('Skills und Nachladen im Kampf', () => {
       ev({ art: 'angriff', wer: m.id, ziel: g.id, wurf: 15, gesamt: 18, treffer: true, kritisch: false, schadenWurf: 5, schaden: 20, skill: 'feuerball' }),
     ])!;
     expect(k.teilnehmer[1].leben).toBe(20);
-    expect(k.teilnehmer[0].mana).toBe(m.mana! - 4);
+    expect(k.teilnehmer[0].mana).toBe(m.mana! - 7);
     expect(k.verlauf.at(-1)).toContain('Feuerball');
   });
   it('Skill ohne Mana nur einmal pro Kampf; Armbrust muss nachladen', () => {

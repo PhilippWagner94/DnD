@@ -14,6 +14,8 @@ export interface Klasse {
   /** Grundleben und Grundmana der Klasse */
   leben: number;
   mana: number;
+  /** Wert, der das Mana bestimmt; ohne Angabe der höhere aus Intelligenz und Glauben */
+  manaStat?: StatId;
   /** Grundangriff im Kampf (bis Waffen in Phase 6 kommen): Trefferwurf über `stat`, Schaden = Würfel + Stat/3 */
   angriff: { name: string; stat: StatId; wuerfel: WuerfelArt; reichweite: number };
   /** kann im Kampf heilen (W6 + Stat/3) */
@@ -26,7 +28,7 @@ export const KLASSEN: Klasse[] = [
   { id: 'bogenschuetze', name: 'Bogenschütze', rolle: 'Fernkampf, Spähen', haupt: ['geschick', 'wahrnehmung'], boni: { geschick: 2, wahrnehmung: 1 }, waffen: 'Bogen, Armbrust, Schleuder', farbe: '#27ae60', leben: 10, mana: 0, angriff: { name: 'Pfeil', stat: 'geschick', wuerfel: 'W6', reichweite: 6 } },
   { id: 'heiler', name: 'Heiler', rolle: 'Heilung, Wiederbeleben', haupt: ['glauben'], boni: { glauben: 3 }, waffen: 'Stab, Buch, leichte Rüstung', farbe: '#e8d9a8', leben: 8, mana: 8, angriff: { name: 'Stabschlag', stat: 'staerke', wuerfel: 'W4', reichweite: 1 }, heilt: 'glauben' },
   { id: 'schurke', name: 'Schurke', rolle: 'Überraschungsangriff, Fallen, Schlösser', haupt: ['geschick', 'initiative'], boni: { geschick: 2, initiative: 1 }, waffen: 'Dolch, Pistole', farbe: '#5d6168', leben: 9, mana: 0, angriff: { name: 'Dolchstich', stat: 'geschick', wuerfel: 'W4', reichweite: 1 } },
-  { id: 'barde', name: 'Barde', rolle: 'Buffs, Reden, Rätsel helfen', haupt: ['charisma'], boni: { charisma: 3 }, waffen: 'Dolch, Instrument', farbe: '#e67e22', leben: 8, mana: 4, angriff: { name: 'Dolch', stat: 'geschick', wuerfel: 'W4', reichweite: 1 } },
+  { id: 'barde', name: 'Barde', rolle: 'Buffs, Reden, Rätsel helfen', haupt: ['charisma'], boni: { charisma: 3 }, waffen: 'Dolch, Instrument', farbe: '#e67e22', leben: 8, mana: 4, manaStat: 'charisma', angriff: { name: 'Dolch', stat: 'geschick', wuerfel: 'W4', reichweite: 1 } },
   { id: 'beschwoerer', name: 'Beschwörer', rolle: 'Ruft Verbündete und Fallen, nutzt die Umgebung', haupt: ['intelligenz', 'glauben'], boni: { intelligenz: 2, glauben: 1 }, waffen: 'Stab, Buch', farbe: '#16a085', leben: 7, mana: 8, angriff: { name: 'Beschworener Geist', stat: 'intelligenz', wuerfel: 'W4', reichweite: 4 } },
 ];
 

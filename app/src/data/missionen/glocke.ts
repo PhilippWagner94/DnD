@@ -320,6 +320,7 @@ export const GLOCKE: Mission = {
         { gegner: 'raeuber_nahkampf', anzahl: 2, mehrAb: [1, 1], hinweis: 'gehen direkt drauf' },
         { gegner: 'raeuber_fernkampf', anzahl: 1, mehrAb: [1, 2], hinweis: 'bleibt in Deckung und schießt' },
       ],
+      belohnung: { gegenstaende: ['Wurfaxt', 'Dietrich'], text: 'Beute der Krähen' },
       wenn: [{ merker: 'list-gescheitert', text: 'Sie haben auf euch gewartet. Alle.', gegner: [{ gegner: 'raeuber_nahkampf', plus: 1 }] }],
       regeln: ['Umgebung: Mehlsack zerschlagen (Geschick 12) → alle Räuber haben bis zum nächsten Zug Nachteil. Mahlstein lösen (Stärke 16) → 8 Schaden an einem Räuber.'],
       niederlage: 'Die Krähen nehmen euch die Tränke ab und verschwinden. Ihr wacht mit je 5 Leben auf, die Kornkiste steht noch da. Weiter mit „Runa“.',
@@ -387,6 +388,7 @@ export const GLOCKE: Mission = {
         { merker: 'woelfe-feuer', text: 'Eure Fackeln brennen Löcher in sie hinein.', gegnerLeben: -20 },
       ],
       regeln: ['Umgebung: Auf einen Baum klettern (Geschick 12) → Wölfe erreichen dich erst, wenn du angreifst. Fackel schwenken (Glauben 12) → ein Wolf weicht 2 Felder zurück.'],
+      belohnung: { gegenstaende: ['Wolfshaube'], text: 'Bleibt im Laub liegen, als der Nebel verweht' },
       niederlage: 'Runa springt vom Baum und singt. Die Wölfe lösen sich auf, sie hat euch gerettet. Jede Figur steht mit 5 Leben auf. Weiter mit „Runa“.',
     },
     {
@@ -565,7 +567,7 @@ export const GLOCKE: Mission = {
         'Drei Siegel öffnen die Mitte. Sackgassen beenden den Zug.',
         'Der Moosgolem streift umher und trifft, wer gerade geführt hat (W6).',
       ],
-      belohnung: { ep: 30 },
+      belohnung: { ep: 30, gegenstaende: ['Falkenamulett', 'Buch der Ranken'], text: 'Verlorene Dinge zwischen den Wurzeln' },
     },
     {
       id: 'kampf-golem',
@@ -585,6 +587,7 @@ export const GLOCKE: Mission = {
         { merker: 'krall-zurueck', text: 'Neben dem Golem tritt noch jemand aus der Wand. Krall. Seine Augen sind grün, und in seinen Armen stecken Wurzeln statt Knochen.', gegner: [{ gegner: 'raeuber_nahkampf', plus: 1 }] },
       ],
       regeln: ['Umgebung: Leuchtmoos ins Gesicht (Geschick 12) → Golem verliert seinen nächsten Angriff. Wurzelsäule umreißen (Stärke 16) → 8 Schaden.', 'Taktik: Der Golem ist langsam (2 Felder). Abstand halten hilft.'],
+      belohnung: { gegenstaende: ['Herzstein'], text: 'Der pochende Klumpen aus seiner Brust' },
       niederlage: 'Der Golem trägt euch vorsichtig vor das Tor zurück und legt euch ab. Jede Figur steht mit 5 Leben auf. Ihr dürft es noch einmal versuchen oder euch für −3 Leben an ihm vorbeischleichen (Geschick 16).',
     },
     {

@@ -1772,3 +1772,15 @@ button.mitglied { width: 100%; text-align: left; color: inherit; font: inherit; 
 .labyrinth.wurzel .lab.nebel { background: #14170d; border-color: #14170d !important; }
 .labyrinth.wurzel .lab.geht { background: linear-gradient(135deg, #b7a97b, #97885a); }
 .labyrinth.wurzel .lab.markiert { background: radial-gradient(circle, #b6ff7a 0 18%, transparent 20%), linear-gradient(135deg, #8d7a55, #6d5f3f); }
+/* ---------- Skills und Gegenstände (0.14.0) ---------- */
+.zelle { position: relative; }
+.zustand-zeichen {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 2;
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+}
+.zustaende { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }

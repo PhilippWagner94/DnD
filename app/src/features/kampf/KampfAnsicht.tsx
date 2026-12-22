@@ -3,7 +3,7 @@ import { Balken, Button, Card, Chip, Section } from '../../components/ui';
 import { PlatzhalterBild } from '../../components/Figur';
 import { bildUrl, figurDatei, GEGNER } from '../../data/bilder';
 import { klasseNachId } from '../../data/klassen';
-import { skillNachId, type Skill } from '../../data/skills';
+import { skillNachId, skillWerte, zustandText, type Skill, type Zustand } from '../../data/skills';
 import {
   abstand,
   amZug,
@@ -16,9 +16,13 @@ import {
   kampfLage,
   lebt,
   siegEp,
+  flaechenSchaden,
+  mitZustand,
   skillAngriff,
   skillHeilMenge,
+  skillMana,
   skillMoeglich,
+  skillZiele as moeglicheSkillZiele,
   trefferChance,
   waffeBereit,
   ziele,
@@ -38,12 +42,6 @@ import { wurfSenden } from '../../store/sync';
 import { wurfAusfuehren } from '../../store/wuerfe';
 
 type Modus = 'bewegen' | 'angreifen' | 'heilen' | 'skills';
-
-function skillInfo(sk: Skill): string {
-  const w = sk.wirkung;
-  if (w.typ === 'passiv') return '';
-  return `${w.typ === 'heilen' ? 'heilt' : 'Schaden'} ${w.wuerfel}+${w.bonus} · Reichweite ${w.reichweite} · ${w.mana ? `${w.mana} Mana` : '1× pro Kampf'}`;
-}
 
 /** Darf dieses Gerät den Teilnehmer steuern? Gegner und Testspieler: Spielleitung; Spielerfiguren: das Handy, das sie spielt. */
 export function steuert(g: Geraet, t: Teilnehmer): boolean {
@@ -79,6 +77,14 @@ function Token({ t, chars, klein }: { t: Teilnehmer; chars: Charakter[]; klein?:
   );
 }
 
+/** Kleines Zeichen für einen Zustand: Gift, Aussetzen, Vorteil oder Nachteil. */
+function zustandSymbol(z: Zustand): string {
+  if (z.aussetzen) return '💫';
+  if (z.gift) return '☠️';
+  const n = (z.treffer ?? 0) + (z.schaden ?? 0) + (z.verteidigung ?? 0) + (z.ruestung ?? 0) + (z.bewegung ?? 0);
+  return n < 0 ? '🔻' : n > 0 ? '✨' : '👁️';
+}
+
 /** Kampfkarte für alle (KONZEPT Abschnitt 6): Reihenfolge, Raster mit erreichbaren Feldern, Angriff, Heilen, Zug beenden. */
 export function KampfAnsicht({ s }: { s: KampfStand }) {
   const { geraet, daten } = useStand();
@@ -99,9 +105,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   const skill = modus === 'skills' && skillId ? meineSkills.find((k) => k.id === skillId) : undefined;
   const skillReichweite = skill && skill.wirkung.typ !== 'passiv' ? skill.wirkung.reichweite : 0;
   const skillZiele = new Set(
-    aktiv && skill && !s.aktion && skillMoeglich(s, aktiv, skill)
-      ? (skill.wirkung.typ === 'heilen' ? heilZiele(s, aktiv, skillReichweite) : ziele(s, aktiv, skillReichweite)).map((t) => t.id)
-      : [],
+    aktiv && skill && !s.aktion && skillMoeglich(s, aktiv, skill) ? moeglicheSkillZiele(s, aktiv, skill).map((t) => t.id) : [],
   );
   const alleHeil = new Set(aktiv && ichDran && !s.aktion ? heilZiele(s, aktiv).map((t) => t.id) : []);
   // Zu Beginn jedes Zuges: Bewegen
@@ -111,7 +115,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   }, [aktiv?.id, s.runde]);
   const felder = modus === 'bewegen' ? alleFelder : new Map<string, number>();
   const zielIds = modus === 'angreifen' ? alleZiele : skill?.wirkung.typ === 'angriff' ? skillZiele : new Set<string>();
-  const heilIds = modus === 'heilen' ? alleHeil : skill?.wirkung.typ === 'heilen' ? skillZiele : new Set<string>();
+  const heilIds = modus === 'heilen' ? alleHeil : skill?.wirkung.typ === 'heilen' || skill?.wirkung.typ === 'staerken' ? skillZiele : new Set<string>();
   const reichweite = !ichDran || !aktiv ? 0 : modus === 'angreifen' ? aktiv.angriff.reichweite : modus === 'heilen' ? 1 : skillReichweite;
   const gewaehlt = s.teilnehmer.find((t) => t.id === auswahl);
 
@@ -165,7 +169,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
       ...wurfBasis(a),
       wuerfel: 'W20',
       anlass: `${ang.name} auf ${ziel.name}`,
-      probe: ang.stat ? { stat: ang.stat, statWert: ang.statWert, schwierigkeit: ziel.verteidigung } : undefined,
+      probe: ang.stat ? { stat: ang.stat, statWert: ang.statWert, schwierigkeit: ziel.verteidigung - (mitZustand(a, ang).bonus - Math.floor(ang.statWert / 2)) } : undefined,
     });
   }
   function angriffTrifft(a: Teilnehmer, ziel: Teilnehmer, sk: Skill | undefined, w: Wurf): boolean {
@@ -176,13 +180,19 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
   }
   function angriffAbschliessen(a: Teilnehmer, ziel: Teilnehmer, sk: Skill | undefined, w: Wurf, d?: Wurf) {
     const r = angriffAuswerten(a, ziel, w.ergebnis, d?.ergebnis ?? 0, angriffWerte(a, sk));
-    kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: a.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden, skill: sk?.id });
+    kampfAktion({ art: 'angriff', kampfId: s.kampfId, wer: a.id, ziel: ziel.id, wurf: w.ergebnis, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d?.ergebnis ?? 0, schaden: r.schaden, skill: sk?.id, ...(sk && r.treffer ? { weitere: flaechenSchaden(s, a, ziel, sk, d?.ergebnis ?? 0) } : {}) });
     void wurfSenden();
     return r;
   }
 
   function heilen(ziel: Teilnehmer) {
     if (!aktiv) return;
+    if (skill?.wirkung.typ === 'staerken') {
+      kampfAktion({ art: 'staerken', kampfId: s.kampfId, wer: aktiv.id, ziel: ziel.id, skill: skill.id });
+      setModus('bewegen');
+      setSkillId(null);
+      return;
+    }
     const sk = skill?.wirkung.typ === 'heilen' ? skill : undefined;
     setModus('bewegen');
     setSkillId(null);
@@ -269,7 +279,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
             return (
               <button key={k.id} className={`row ${skillId === k.id ? 'aktiv' : ''}`} disabled={!geht} onClick={() => setSkillId(k.id)} data-test={`kampf-skill-${k.id}`}>
                 <b>{k.name}</b>
-                <small className="muted">{geht ? skillInfo(k) : k.wirkung.typ !== 'passiv' && k.wirkung.mana ? 'zu wenig Mana' : 'schon eingesetzt'}</small>
+                <small className="muted">{geht ? '' : `${skillMana(aktiv, k) ? 'zu wenig Mana' : 'schon eingesetzt'} · `}{skillWerte(k)}</small>
               </button>
             );
           })}
@@ -292,7 +302,14 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
                 ? !skill
                   ? 'Wähle einen Skill.'
                   : skillZiele.size
-                    ? `${skill.name}: Tippe auf ein markiertes Ziel.`
+                    ? skill.wirkung.typ === 'angriff'
+                      ? `${skill.name}: Tippe auf ein Ziel: ${s.teilnehmer
+                          .filter((t) => skillZiele.has(t.id))
+                          .map((t) => `${t.name} ${trefferChance(aktiv, t, skillAngriff(aktiv, skill))} %`)
+                          .join(', ')}`
+                      : skill.wirkung.typ !== 'passiv' && skill.wirkung.alle
+                        ? `${skill.name} wirkt auf alle markierten Figuren. Tippe auf eine davon.`
+                        : `${skill.name}: Tippe auf eine markierte Figur.`
                     : 'Kein passendes Ziel in Reichweite.'
                 : alleHeil.size
                   ? 'Tippe auf eine markierte Figur, um sie zu heilen.'
@@ -319,6 +336,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
                   onClick={() => tippe(x, y)}
                 >
                   {hier ? <Token t={hier} chars={chars} /> : null}
+                  {hier && lebt(hier) && hier.zustaende?.length ? <span className="zustand-zeichen">{[...new Set(hier.zustaende.map(zustandSymbol))].slice(0, 2).join('')}</span> : null}
                 </button>
               );
             }),
@@ -332,7 +350,7 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
         <WurfDialog
           d={dialog}
           aktiv={aktiv}
-          chance={dialog.art === 'angriff' ? trefferChance(aktiv, dialog.ziel) : undefined}
+          chance={dialog.art === 'angriff' ? trefferChance(aktiv, dialog.ziel, angriffWerte(aktiv, dialog.sk)) : undefined}
           onW20={() => angriffW20(aktiv, dialog.ziel, dialog.sk)}
           trifft={(w) => angriffTrifft(aktiv, dialog.ziel, dialog.sk, w)}
           onSchaden={() => schadenWurf(aktiv, dialog.ziel, dialog.sk)}
@@ -362,6 +380,16 @@ export function KampfAnsicht({ s }: { s: KampfStand }) {
                 Verteidigung {gewaehlt.verteidigung}
                 {gewaehlt.ruestung ? ` · Rüstung ${gewaehlt.ruestung}` : ''} · 👣 {gewaehlt.bewegung} · Reichweite {gewaehlt.angriff.reichweite}
               </small>
+              {gewaehlt.zustaende?.length ? (
+                <small className="zustaende" data-test="zustaende">
+                  {gewaehlt.zustaende.map((z) => (
+                    <span key={z.name}>
+                      {zustandSymbol(z)} {z.name}
+                      {zustandText(z) ? `: ${zustandText(z)}` : ''} (noch {z.runden})
+                    </span>
+                  ))}
+                </small>
+              ) : null}
             </div>
           </div>
           <div className="knopfreihe">
@@ -427,6 +455,7 @@ function AngriffWuerfe({ a }: { a: LetzterAngriff }) {
           <span className="wurfzahl">{a.schadenWurf}</span>
           <span>
             <b>2. Schaden</b> {a.rechnung} → <b>−{a.schaden} Leben</b>
+            {a.weitere ? <><br />Umkreis: {a.weitere}</> : null}
           </span>
         </div>
       ) : null}

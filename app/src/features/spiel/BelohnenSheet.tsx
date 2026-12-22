@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, ChipAuswahl, SelectField, Sheet, TextField } from '../../components/ui';
 import { STATS } from '../../data/balance';
-import { ITEMS, itemBeschreibung, itemSuchen, type Item } from '../../data/items';
+import { ITEM_GRUPPEN, itemGruppe, ITEMS, itemBeschreibung, itemSuchen, SELTENHEIT, type Item, type ItemGruppe } from '../../data/items';
 import { ELEMENTE } from '../../data/balance';
 import { SKILLS } from '../../data/skills';
 import { auswahlAusItem, EIGEN_START, eigenesItemBauen, PLATZ_NAME, type EigenAuswahl, type Platz } from '../../lib/eigenesItem';
@@ -32,6 +32,7 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
   const [gegenstand, setGegenstand] = useState('');
   const [eigen, setEigen] = useState<EigenAuswahl>(EIGEN_START);
   /** vorhandener Gegenstand, dessen Werte gerade angepasst werden */
+  const [gruppe, setGruppe] = useState<ItemGruppe>('waffen');
   const [vorlage, setVorlage] = useState<Item | undefined>();
   const [grund, setGrund] = useState('');
   const [an, setAn] = useState<string[]>([]);
@@ -132,11 +133,13 @@ export function BelohnenSheet({ offen, onClose, vorgabe, fertig }: { offen: bool
         {art === 'gegenstand' ? (
           <>
             <TextField label="Gegenstand, Waffe oder Rüstung" value={gegenstand} onChange={gegenstandSetzen} placeholder="z. B. Seil, Frostdolch, Lederhelm" />
+            <div data-test="item-gruppen">
+              <ChipAuswahl<ItemGruppe> optionen={(Object.keys(ITEM_GRUPPEN) as ItemGruppe[]).map((g) => ({ value: g, label: ITEM_GRUPPEN[g] }))} wert={gruppe} onChange={setGruppe} />
+            </div>
             <div className="item-vorschlaege" data-test="item-vorschlaege">
-              {ITEMS.filter((i) => !gegenstand || i.name.toLowerCase().includes(gegenstand.toLowerCase()))
-                .slice(0, 12)
-                .map((i) => (
+              {ITEMS.filter((i) => (gegenstand.trim() && !bekannt ? i.name.toLowerCase().includes(gegenstand.trim().toLowerCase()) : itemGruppe(i) === gruppe)).map((i) => (
                   <button key={i.id} type="button" className={`chip ${gegenstand === i.name ? 'on' : ''}`} onClick={() => (setGegenstand(i.name), setVorlage(undefined))} data-test={`item-${i.id}`}>
+                    {i.seltenheit ? `${SELTENHEIT[i.seltenheit].symbol} ` : ''}
                     {i.name}
                   </button>
                 ))}
@@ -195,7 +198,7 @@ function StatBoni({ boni, onChange }: { boni: Partial<Record<StatId, number>>; o
 function EigenerGegenstand({ name, a, onChange, vorlage }: { name: string; a: EigenAuswahl; onChange: (a: EigenAuswahl) => void; vorlage?: Item }) {
   const set = (t: Partial<EigenAuswahl>) => onChange({ ...a, ...t });
   const item = eigenesItemBauen(name, a, 'vorschau', vorlage);
-  const ruestung = a.platz === 'schild' || a.platz === 'kopf' || a.platz === 'brust' || a.platz === 'beine';
+  const ruestung = a.platz === 'schild' || a.platz === 'kopf' || a.platz === 'brust' || a.platz === 'beine' || a.platz === 'schmuck';
   return (
     <div className="eigen-item" data-test="eigen-item">
       <span className="feldname">{vorlage ? `${vorlage.name} anpassen` : 'Eigener Gegenstand'}: Platz</span>
@@ -210,7 +213,7 @@ function EigenerGegenstand({ name, a, onChange, vorlage }: { name: string; a: Ei
           <ChipAuswahl<StatId> optionen={STATS.filter((x) => ['staerke', 'geschick', 'intelligenz', 'glauben', 'charisma'].includes(x.id)).map((x) => ({ value: x.id, label: x.name }))} wert={a.waffenStat} onChange={(waffenStat) => set({ waffenStat })} />
         </>
       ) : null}
-      {ruestung ? (
+      {ruestung && a.platz !== 'schmuck' ? (
         <>
           <span className="feldname">Rüstung</span>
           <ChipAuswahl<number> optionen={[0, 1, 2, 3, 4].map((r) => ({ value: r, label: String(r) }))} wert={a.ruestung} onChange={(r) => set({ ruestung: r })} />

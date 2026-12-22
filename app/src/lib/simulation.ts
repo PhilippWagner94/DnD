@@ -15,6 +15,13 @@ import {
   reihenfolgeBestimmen,
   skillAngriff,
   skillHeilMenge,
+  flaechenSchaden,
+  flaechenZiele,
+  nachTreffer,
+  skillMana,
+  unterstuetzungsZiele,
+  zugBeginn,
+  zustandGeben,
   type AngriffWerte,
   type Boden,
   type KampfEreignis,
@@ -52,7 +59,9 @@ export function simAufstieg(c: Charakter): Charakter {
   for (let i = 0; punkteUebrig(neu) > 0 && i < 100; i++) neu = punktAendern(neu, reihe[i % reihe.length], 1);
   const lv = stufe(neu);
   const offen = klassenSkills(c.klasse).filter((s) => s.abLevel <= lv && !neu.skills?.includes(s.id));
-  while ((neu.skills?.length ?? 0) < lv - 1 && offen.length) neu = { ...neu, skills: [...(neu.skills ?? []), offen.shift()!.id] };
+  // reihum durch die Liste, damit in vielen Läufen alle Skills vorkommen
+  let n = neu.id.length + (neu.punkte?.ausdauer ?? 0) + lv + (neu.volk?.length ?? 0);
+  while ((neu.skills?.length ?? 0) < lv - 1 && offen.length) neu = { ...neu, skills: [...(neu.skills ?? []), offen.splice(n++ % offen.length, 1)[0].id] };
   return neu;
 }
 
@@ -65,7 +74,7 @@ export interface KampfErgebnis {
 
 /** Ein Kampf bis zum Ende (höchstens 40 Runden). Liefert auch das Ereignis-Log, wie es die App schreiben würde. */
 export function kampfSimulieren(karte: Karte, start: Teilnehmer[], z: Zufall): KampfErgebnis {
-  const t = start.map((x) => ({ ...x }));
+  const t: Teilnehmer[] = start.map((x) => ({ ...x, zustaende: [] }));
   const { reihenfolge, wuerfe } = reihenfolgeBestimmen(t, () => wuerfel(z, 'W6'));
   let n = 0;
   const ereignisse: KampfEreignis[] = [];
@@ -81,6 +90,8 @@ export function kampfSimulieren(karte: Karte, start: Teilnehmer[], z: Zufall): K
       const a = t.find((x) => x.id === id)!;
       if (!lebt(a)) continue;
       if (vorbei()) break;
+      const b = zugBeginn(a);
+      if (!lebt(a) || b.aussetzen) continue;
       zug(a);
       if (!vorbei()) log({ art: 'zugEnde', wer: a.id });
     }
@@ -104,10 +115,10 @@ export function kampfSimulieren(karte: Karte, start: Teilnehmer[], z: Zufall): K
     };
     const feinde = t.filter((x) => x.art !== a.art && lebt(x));
     const skills = (a.skills ?? []).map(skillNachId).filter((s): s is Skill => !!s && s.wirkung.typ !== 'passiv');
-    const frei = (s: Skill) => s.wirkung.typ !== 'passiv' && (s.wirkung.mana > 0 ? (a.mana ?? 0) >= s.wirkung.mana : !genutzt.has(`${a.id}:${s.id}`));
+    const frei = (s: Skill) => s.wirkung.typ !== 'passiv' && (skillMana(a, s) > 0 ? (a.mana ?? 0) >= skillMana(a, s) : !genutzt.has(`${a.id}:${s.id}`));
     const verbrauchen = (s: Skill) => {
       if (s.wirkung.typ === 'passiv') return;
-      if (s.wirkung.mana > 0) a.mana = (a.mana ?? 0) - s.wirkung.mana;
+      if (skillMana(a, s) > 0) a.mana = (a.mana ?? 0) - skillMana(a, s);
       else genutzt.add(`${a.id}:${s.id}`);
     };
 
@@ -120,8 +131,23 @@ export function kampfSimulieren(karte: Karte, start: Teilnehmer[], z: Zufall): K
       const w = wuerfel(z, s && s.wirkung.typ === 'heilen' ? s.wirkung.wuerfel : 'W6');
       const menge = s ? skillHeilMenge(a, s, w) : heilMenge(a, w);
       if (s) verbrauchen(s);
-      v.leben = Math.min(v.lebenMax, v.leben + menge);
+      for (const h of s ? unterstuetzungsZiele({ teilnehmer: t }, a, v, s) : [v]) h.leben = Math.min(h.lebenMax, h.leben + menge);
       log({ art: 'heilen', wer: a.id, ziel: v.id, wurf: w, menge, skill: s?.id });
+      return;
+    }
+
+    // Stärken, wenn es gleich losgeht und noch niemand gestärkt ist
+    const nah = Math.min(...feinde.map((g) => abstand(a, g)));
+    for (const s of skills) {
+      if (s.wirkung.typ !== 'staerken' || !frei(s) || nah > 5) continue;
+      const w = s.wirkung;
+      const wen = t.filter((x) => x.art === a.art && lebt(x) && abstand(a, x) <= w.reichweite);
+      if (wen.some((x) => x.zustaende?.some((y) => y.name === w.zustand.name)) || (w.alle && wen.length < 2)) continue;
+      // einzelne Figur: wer am nächsten am Gegner steht
+      const ziel = wen.reduce((p, q) => (Math.min(...feinde.map((g) => abstand(q, g))) < Math.min(...feinde.map((g) => abstand(p, g))) ? q : p));
+      for (const x of unterstuetzungsZiele({ teilnehmer: t }, a, ziel, s)) zustandGeben(x, w.zustand);
+      verbrauchen(s);
+      log({ art: 'staerken', wer: a.id, ziel: ziel.id, skill: s.id });
       return;
     }
 
@@ -130,8 +156,13 @@ export function kampfSimulieren(karte: Karte, start: Teilnehmer[], z: Zufall): K
       ...skills.filter((s) => s.wirkung.typ === 'angriff' && frei(s)).map((s) => ({ ang: skillAngriff(a, s)!, skill: s })),
       ...(a.angriff.nachladen && (nachladen[a.id] ?? 0) >= runde ? [] : [{ ang: a.angriff }]),
     ];
-    const wert = (x: AngriffWerte) => (seiten(x.wuerfel) + 1) / 2 + x.schadenBonus;
-    angriffe.sort((p, q) => wert(q.ang) - wert(p.ang));
+    // Fläche lohnt sich nur, wenn mehrere Gegner da sind; Aussetzen und Gift zählen wie zusätzlicher Schaden
+    const wert = ({ ang, skill: k }: { ang: AngriffWerte; skill?: Skill }) => {
+      const d = (seiten(ang.wuerfel) + 1) / 2 + ang.schadenBonus;
+      const w = k?.wirkung.typ === 'angriff' ? k.wirkung : undefined;
+      return d + (w?.flaeche && feinde.length > 2 ? d * 0.6 : 0) + (w?.zustand?.aussetzen ? 4 : 0) + (w?.zustand?.gift ?? 0) * 2;
+    };
+    angriffe.sort((p, q) => wert(q) - wert(p));
     const ziele = [...feinde].sort((p, q) => (a.art === 'gegner' ? abstand(a, p) - abstand(a, q) || p.leben - q.leben : p.leben - q.leben));
     for (const { ang, skill } of angriffe) {
       const ziel = ziele.find((g) => felder.some((f) => abstand(f, g) <= ang.reichweite));
@@ -143,8 +174,12 @@ export function kampfSimulieren(karte: Karte, start: Teilnehmer[], z: Zufall): K
       const r = angriffAuswerten(a, ziel, w, d, ang);
       if (skill) verbrauchen(skill);
       else if (ang.nachladen) nachladen[a.id] = runde + 1;
+      const weitere = skill && treffer ? flaechenSchaden({ teilnehmer: t }, a, ziel, skill, d) : [];
+      const nachbarn = skill && treffer ? flaechenZiele({ teilnehmer: t }, a, ziel, skill) : [];
       ziel.leben = Math.max(0, ziel.leben - r.schaden);
-      log({ art: 'angriff', wer: a.id, ziel: ziel.id, wurf: w, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d, schaden: r.schaden, skill: skill?.id });
+      for (const g of nachbarn) g.leben = Math.max(0, g.leben - (weitere.find((x) => x.ziel === g.id)?.schaden ?? 0));
+      if (skill && treffer) nachTreffer(a, [ziel, ...nachbarn], skill, r.schaden);
+      log({ art: 'angriff', wer: a.id, ziel: ziel.id, wurf: w, gesamt: r.gesamt, treffer: r.treffer, kritisch: r.kritisch, schadenWurf: d, schaden: r.schaden, skill: skill?.id, weitere });
       return;
     }
     // Niemand erreichbar: näher heran
