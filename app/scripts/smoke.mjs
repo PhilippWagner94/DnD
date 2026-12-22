@@ -120,10 +120,10 @@ try {
     await page.fill('[data-test=pin]', '4711');
     await page.click('text=PIN speichern');
     await sichtbar(page, 'text=Mission für alle wählen');
-    await sichtbar(page, 'text=Mission 1: Sudeki');
+    await sichtbar(page, 'text=Tutorial: Sudeki');
     await page.screenshot({ path: SCREENS + '3-missionen-sl.png' });
     ok('Nach PIN: Missionsauswahl mit Sudeki');
-    await page.click('text=Mission 1: Sudeki');
+    await page.click('text=Tutorial: Sudeki');
     await sichtbar(page, '[data-test=mission-waehlen]');
     await page.click('[data-test=mission-waehlen]');
     await sichtbar(page, '[data-test=mission-gewaehlt]');
@@ -721,6 +721,144 @@ try {
     await ctx.close();
   }
 
+  // 3b) Mission 1 „Die stumme Glocke“ komplett im Testmodus: nach dem Tutorial zurück auf Level 1, jede Szene eines Weges, Pakt-Ende
+  {
+    const { ctx, page } = await neuerKontext();
+    await page.goto(URL_APP);
+    await page.fill('[data-test=name]', 'Philipp');
+    await page.click('[data-test=rolle-spielleitung]');
+    await page.click('text=Ja, ich leite');
+    await page.fill('[data-test=pin]', '4711');
+    await page.click('text=Weiter');
+    await page.fill('[data-test=pin]', '4711');
+    await page.click('text=PIN speichern');
+    await page.click('text=Mission 1: Die stumme Glocke');
+    await page.click('[data-test=mission-waehlen]');
+    await sichtbar(page, '[data-test=mission-gewaehlt]');
+    await page.click('.nav >> text=Mehr');
+    await page.click('[data-test=testmodus] input');
+    await page.click('text=Testspieler zufällig erstellen');
+    // so tun, als käme die Gruppe aus dem Tutorial
+    await page.click('.nav >> text=Team');
+    await page.click('text=Gruppe belohnen');
+    await page.fill('[data-test=belohnung-ep]', '300');
+    await page.click('[data-test=belohnung-vergeben]');
+    await sichtbar(page, '[data-test=gruppe] >> text=Level 3');
+    await page.click('.nav >> text=Pult');
+    await sichtbar(page, '[data-test=auf-anfang] >> text=Level 1');
+    await page.screenshot({ path: SCREENS + '50-mission1-start.png' });
+    await page.click('[data-test=mission-starten]');
+    await sichtbar(page, '[data-test=pult-szene] >> text=Der Karren im Hohlweg');
+    await page.click('.nav >> text=Team');
+    await page.waitForTimeout(300);
+    if (await page.locator('[data-test=gruppe] >> text=Level 3').count()) throw new Error('Nach dem Neustart sollte niemand mehr Level 3 sein');
+    await sichtbar(page, '[data-test=gruppe] >> text=Level 1');
+    ok('Mission 1 startet: Alle Charaktere sind wieder Level 1');
+
+    await page.click('.nav >> text=Pult');
+    const waehle = async (merker) => {
+      await page.click(`[data-test=option-${merker}]`);
+      await sichtbar(page, '[data-test=entschieden]');
+    };
+    const weiter = async (id, text) => {
+      await page.click(`[data-test=weiter-${id}]`);
+      await sichtbar(page, `[data-test=pult-szene] >> text=${text}`);
+    };
+    const kampf = async (gegner) => {
+      await sichtbar(page, `[data-test=pult-szene] >> text=${gegner}`);
+      await page.click('[data-test=kampf-starten]');
+      await sichtbar(page, '[data-test=karte]');
+      await page.waitForTimeout(150);
+    };
+    const kampfVorbei = async () => {
+      await page.click('[data-test=kampf-sieg]');
+      await page.locator('[data-test=kampf]').waitFor({ state: 'detached', timeout: 5000 });
+      await page.click('.nav >> text=Pult');
+    };
+    const spiel = async (sel) => {
+      await page.click('[data-test=spezial-starten]');
+      await sichtbar(page, sel);
+      await page.waitForTimeout(150);
+    };
+    const spielVorbei = async () => {
+      await page.click('[data-test=spezial-ende-geschafft]');
+      await page.locator('[data-test=spezial]').waitFor({ state: 'detached', timeout: 5000 });
+      await page.click('.nav >> text=Pult');
+    };
+    await page.screenshot({ path: SCREENS + '51-entscheidung.png', fullPage: true });
+    await waehle('josk-geholfen');
+    await weiter('fest', 'Das Erntefest');
+    await weiter('stille', 'Die Stille');
+    await page.click('[data-test=rollenleiste] >> text=Testspieler 1');
+    for (let i = 0; i < 6 && (await page.locator('.einblendung').count()); i++) await page.locator('.einblendung').first().click({ position: { x: 20, y: 20 } });
+    await page.click('.nav >> text=Karte');
+    await sichtbar(page, '[data-test=spieler-entscheidung] >> text=Erst alle in den Turm bringen');
+    if ((await page.textContent('[data-test=szene]')).includes('vertraut euch')) throw new Error('Spieler sieht die Vorschau der Spielleitung');
+    await page.screenshot({ path: SCREENS + '52-spieler-szene.png', fullPage: true });
+    ok('Spieler sieht Szene und Entscheidung, aber nicht die Folgen');
+    await page.click('[data-test=rollenleiste] >> text=Spielleitung');
+    await page.click('.nav >> text=Pult');
+    await waehle('leute-gerettet');
+    await weiter('kampf-feld', 'Kampf im Rübenfeld');
+    await kampf('5× Wurzelwicht');
+    await page.screenshot({ path: SCREENS + '53-kampf-feld.png', fullPage: true });
+    if ((await page.locator('[data-test=reihenfolge] .rf').count()) !== 8) throw new Error('3 Spieler und 5 Wichte erwartet');
+    await kampfVorbei();
+    await weiter('auftrag', 'Josk und drückt');
+    await waehle('lohn-ehre');
+    await weiter('glockenturm', 'Im Glockenturm');
+    await waehle('odo-gut');
+    ok('Akt 1: Entscheidungen verändern Kampf (ein Wicht mehr) und Texte (Josk kommt zurück)');
+    await weiter('waldpfad', 'Der Pfad im Nebel');
+    await waehle('woelfe-gelockt');
+    await weiter('kampf-woelfe', 'Die Nebelwölfe');
+    await kampf('2× Nebelwolf');
+    await kampfVorbei();
+    await weiter('runa', 'Großvater hat es euch erzählt');
+    await waehle('runa-vertraut');
+    await weiter('verfolgung', 'Der Nebel holt auf');
+    await spiel('[data-test=rennbahn] >> text=Die Nebelranken');
+    await spielVorbei();
+    await weiter('krall', 'Krall');
+    await waehle('krall-zurueck');
+    ok('Akt 2: Wölfe, Runa, Rennen gegen den Nebel und Krall');
+    await weiter('tor', 'Das Tor der Stimmen');
+    await sichtbar(page, '[data-test=pult-szene] >> text=Runas Hilfe');
+    await spiel('[data-test=schloss]');
+    await spielVorbei();
+    await weiter('wurzelhallen', 'Die Wurzelhallen');
+    await spiel('.labyrinth.wurzel');
+    await page.screenshot({ path: SCREENS + '54-wurzelhallen.png', fullPage: true });
+    await spielVorbei();
+    await weiter('kampf-golem', 'Der Moosgolem');
+    await kampf('1× Räuber');
+    await kampfVorbei();
+    await weiter('quelle', 'Die Quelle');
+    await waehle('quelle-opfer');
+    await weiter('herz', 'Der Hollerkönig');
+    await page.screenshot({ path: SCREENS + '55-herz.png', fullPage: true });
+    await weiter('pakt', 'Ein neuer Vertrag');
+    await sichtbar(page, '[data-test=pult-szene] >> text=statt 16');
+    await page.screenshot({ path: SCREENS + '56-pakt.png', fullPage: true });
+    await weiter('kampf-schatten', 'nehmen wir zusammen');
+    await kampf('1× Glockenschatten (48 ❤️)');
+    await page.screenshot({ path: SCREENS + '57-schatten.png', fullPage: true });
+    await kampfVorbei();
+    await sichtbar(page, '[data-test=weiter-ende-pakt] >> text=passt zu eurem Weg');
+    ok('Akt 3: Tor, Wurzelhallen, Golem mit Krall, Quelle, Pakt mit leichterer Probe, geschwächter Schatten');
+    await weiter('ende-pakt', 'Der zweite Vertrag');
+    await weiter('heimkehr', 'Runa packt ihre Tasche');
+    await page.screenshot({ path: SCREENS + '58-heimkehr.png', fullPage: true });
+    await sichtbar(page, 'text=Letzte Szene der Mission');
+    ok('Ende „Pakt“: Nachspiel nennt die Entscheidungen der Gruppe');
+    await page.click('[data-test=mission-neu] summary');
+    await page.click('[data-test=mission-neu-starten]');
+    await sichtbar(page, '[data-test=pult-szene] >> text=Der Karren im Hohlweg');
+    await sichtbar(page, '[data-test=option-josk-geholfen]');
+    ok('Mission neu beginnen: wieder erste Szene, Entscheidungen offen');
+    await ctx.close();
+  }
+
   // 4) WLAN-Modus: Spielleitung ist Host, ein Spieler verbindet sich per WebRTC
   {
     const repo = fakeRepo();
@@ -735,7 +873,7 @@ try {
     await sl.page.click('text=Weiter');
     await sl.page.fill('[data-test=pin]', '1234');
     await sl.page.click('text=PIN speichern');
-    await sl.page.click('text=Mission 1: Sudeki');
+    await sl.page.click('text=Tutorial: Sudeki');
     await sl.page.click('[data-test=mission-waehlen]');
     await sichtbar(sl.page, '[data-test=mission-gewaehlt]');
     await sl.page.click('.nav >> text=Mehr');

@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Figur } from '../../components/Figur';
 import { Button, Card, Chip, Empty, Page, Section, useToast } from '../../components/ui';
 import { GEGNER } from '../../data/bilder';
-import { missionNachId, szenenReihenfolge } from '../../data/missionen';
+import { missionName, missionNachId, szenenReihenfolge } from '../../data/missionen';
 import { SZENEN_TYPEN } from '../../data/missionen/typen';
 import { setzeGeraet, useStand } from '../../store/store';
 import { missionFuerAlle, useSync } from '../../store/sync';
@@ -43,7 +43,7 @@ export default function MissionPage() {
   const szenen = szenenReihenfolge(m);
 
   return (
-    <Page title={`Mission ${m.nummer}`} zurueck="/">
+    <Page title={missionName(m)} zurueck="/">
       <Card>
         <div className="eyebrow">{m.untertitel}</div>
         <h2 className="missionstitel">{m.titel}</h2>
@@ -67,7 +67,7 @@ export default function MissionPage() {
             </Button>
           )
         ) : istGewaehlt ? (
-          <p className="muted">Die Spielleitung hat diese Mission gewählt. Das Spielfeld folgt in Phase 4.</p>
+          <p className="muted">Die Spielleitung hat diese Mission gewählt. Weiter geht es auf der Karte.</p>
         ) : (
           <p className="muted">Die Spielleitung wählt die Mission.</p>
         )}
@@ -86,14 +86,33 @@ export default function MissionPage() {
                   </span>
                   <span className="titel">{s.titel}</span>
                   {s.gegner?.map((g) => (
-                    <Figur key={g.gegner} datei={GEGNER[g.gegner].datei} groesse={28} titel={`${g.anzahl}× ${GEGNER[g.gegner].name}`} />
+                    <Figur key={g.gegner} datei={GEGNER[g.gegner].datei} ohneBild={GEGNER[g.gegner].ohneBild} groesse={28} titel={`${g.anzahl}× ${GEGNER[g.gegner].name}`} />
                   ))}
                 </summary>
                 <p className="vorlesen">{s.vorlesetext}</p>
+                {s.wenn?.map((w) => (
+                  <p key={w.merker + w.text} className="muted">
+                    🔗 {w.text}
+                  </p>
+                ))}
+                {s.entscheidungen?.map((e) => (
+                  <div key={e.id}>
+                    <b>⚖️ {e.frage}</b>
+                    <ul>
+                      {e.optionen.map((o) => (
+                        <li key={o.merker}>
+                          {o.text} <small className="muted">{o.vorschau}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
                 {s.wahl ? (
                   <ul>
                     {s.wahl.map((w) => (
-                      <li key={w.ziel}>Wahl: {w.text}</li>
+                      <li key={w.ziel}>
+                        Wahl: {w.text} {w.vorschau ? <small className="muted">{w.vorschau}</small> : null}
+                      </li>
                     ))}
                   </ul>
                 ) : null}

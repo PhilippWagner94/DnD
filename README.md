@@ -5,6 +5,7 @@ App: https://philippwagner94.github.io/DnD/
 
 - Neuer Chat: [`START-PROMPT.md`](START-PROMPT.md) kopieren, Einstieg [`UEBERGABE.md`](UEBERGABE.md)
 - Konzept: [`docs/KONZEPT.md`](docs/KONZEPT.md)
+- Skript Mission 1 (Spoiler, nur Spielleitung): [`docs/MISSION-1.md`](docs/MISSION-1.md)
 - Stand, Entscheidungen, Konventionen: [`PROJEKT-BACKUP.md`](PROJEKT-BACKUP.md)
 
 ## Entwickeln

@@ -5,20 +5,22 @@
 > (Entscheidungen je Version, chronologisch) und `docs/KONZEPT.md` (Regelwerk, Ideen) – dort **nur gezielt suchen** (`grep`), nicht ganz lesen.
 
 ## Stand
-- **Version 0.12.0** (22.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#18). App läuft: https://philippwagner94.github.io/DnD/
-- Letzte Änderung (Spieltest-Feedback): SL heilt Spieler, Konsequenzen bei Misserfolg, gemischter Verlauf, beide Würfe je Angriff sichtbar,
-  Gegenstände frei anpassbar, Mana erklärt, Labyrinth mit Zügen/Siegeln/Wächter, Rätsel mit Sprüchen und einer Lüge.
-- Tests: 208 Unit-Tests (`npm test`), Browser-Smoke-Test 70 Schritte (`npm run smoke`), beide grün.
+- **Version 0.13.0** (22.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#19). App läuft: https://philippwagner94.github.io/DnD/
+- Letzte Änderung: **Mission 1 „Die stumme Glocke“** (26 Szenen, Skript `docs/MISSION-1.md`), Entscheidungen mit Spätfolgen (Merker),
+  Sudeki ist jetzt das Tutorial, Neustart aller Charaktere auf Level 1, Mission neu beginnen, automatische Simulation.
+- Tests: 224 Unit-Tests (`npm test`), Browser-Smoke-Test 77 Schritte (`npm run smoke`), beide grün.
 
 ## Offen / nächste Schritte
+- **Bilder für 5 neue Gegner** (Wurzelwicht, Nebelwolf, Moosgolem, Hollerkönig, Glockenschatten): Prompts in `docs/MESHY-PROMPTS.md`
+  Abschnitt E. Bis dahin Symbole (`ohneBild` in `data/bilder.ts`).
+- Mission 2: Aufhänger „sieben Glocken“, Frau in Grau (Ende von Mission 1). Die drei Enden und Merker könnten dorthin mitgenommen werden.
 - Phase 8: Porträts/Icons (Meshy bzw. Higgsfield, Prompts in `docs/MESHY-PROMPTS.md`), Feinschliff, Backup-Export prüfen.
 - Nach dem nächsten Spieltest prüfen: Schaden (Schnitt zählt ohne Rüstung doppelt), Labyrinth-Länge (Simulation: im Schnitt ca. 23 Züge),
   Schwierigkeit der Rätsel-Sprüche. Barde: Mana hängt an Intelligenz/Glauben, nicht an seinem Hauptwert Charisma – bewusst nicht geändert.
 - Effekte „bis zur nächsten Rast“ und „bis Missionsende“ laufen nie ab (es gibt keine Rast-Aktion).
 - Initiative-Override durch die Spielleitung.
 - Idee: Skills/Gegenstände, die Würfe verbessern (z. B. Vorteil).
-- NPC-Begleiter der SL (KONZEPT Abschnitt 17; Pfad `dnd/npc/<id>.json` ist in `PFADE` schon vorgesehen), weitere Missionen
-  (Sudeki endet mit dem Frostdolch als Brücke zu Mission 2), Völker später auf ca. 20 ausbauen.
+- NPC-Begleiter der SL (KONZEPT Abschnitt 17; Pfad `dnd/npc/<id>.json` ist in `PFADE` schon vorgesehen), Völker später auf ca. 20 ausbauen.
 - Philipp testet am Handy (bisher nur ein Gerät); seine Rückmeldungen sind die Roadmap. „Ok“/„weiter“ nach einer Meldung = mit dem nächsten Punkt weitermachen.
 
 ## Was die App ist
@@ -47,9 +49,9 @@ React 18, TypeScript strict, Vite 5, vite-plugin-pwa, Vitest, HashRouter. Speich
 app/src/
   lib/        reine Fachlogik + Tests: typen, werte (Stats/Leben/Mana/EP/Level), wuerfel, kampf, spezial (Minispiele),
               charaktere, merge, githubSync (REPO + PFADE), takt (Abfrage/Rate-Limit), lan (WebRTC), tisch, rolle, pin,
-              belohnung, folgen (Konsequenzen), verlauf, inventar, ausruestung, eigenesItem, team, hinweise, gebiet, spielstand, backup
-  data/       voelker, klassen, balance (ALLE Zahlen), items, skills, gegner, bilder, folgen (Ideen bei Misserfolg), raetsel (Zeichen + Sprüche), missionen/ (sudeki.ts, index.ts + Prüftest)
-  store/      store (localStorage), sync (Abfrage-Schleife, Aktionen), spiel, kampf, folgen, wuerfe, lan
+              belohnung, folgen (Konsequenzen), mission (Merker), neustart, simulation (nur Tests), verlauf, inventar, ausruestung, eigenesItem, team, hinweise, gebiet, spielstand, backup
+  data/       voelker, klassen, balance (ALLE Zahlen), items, skills, gegner, bilder, folgen (Ideen bei Misserfolg), raetsel (Zeichen + Sprüche), missionen/ (sudeki.ts, glocke.ts, index.ts + Prüftest)
+  store/      store (localStorage), sync (Abfrage-Schleife, Aktionen), spiel, kampf, folgen, entscheidung, wuerfe, lan
   features/   start, charakter, spieler, leitung, missionen, kampf, spezial, spiel (Sheets/Einblendungen), wuerfel, einstellungen
   components/ ui.tsx, Fehlergrenze, Figur, Portraet, PinFeld, RollenLeiste, WerteTabelle
 app/public/   icons/ (Figuren, klein/*.webp vorab gecacht), karten/ (kampf-<boden>.webp, gebiet-<art>.webp)
@@ -83,7 +85,10 @@ app/scripts/  smoke.mjs, vorschaubilder.py
   bietet sie nach einem Misserfolg samt Ideen an; nichts passiert automatisch. SL-Leben-Änderungen immer über `lebenAendern` (Kampf beachtet).
 - Labyrinth: 9×11, reihum führen (W6 + Wahrnehmung/4 Schritte), 3 Siegel öffnen die Mitte, Wächter läuft 2 Felder je Zug und trifft (W6).
 - Rätsel: je Stelle zwei wahre Sprüche, verteilt auf die Figuren, dazu eine Lüge; 3 Versuche, SL kann Tipp und Zusatzversuch geben.
-- Minispiele: Rennen, Labyrinth, Rätsel. Mission 1 „Sudeki“ (21 Szenen, Szenenbaum in `data/missionen/sudeki.ts`).
+- Minispiele: Rennen, Labyrinth, Rätsel. Tutorial „Sudeki“ (21 Szenen), Mission 1 „Die stumme Glocke“ (26 Szenen).
+- Entscheidungen: `entscheidungen` in der Szene, SL tippt die Wahl der Gruppe an → Merker im Spielstand + feste Folgen für alle. Spätere Szenen
+  reagieren mit `wenn` (Text, Gegner, Leben), `leichter` (Proben) und `nur` (Wege). Gegnerzahl je Spieler: `mehrAb`, `lebenProSpieler`.
+- Neustart: Belohnungs-Eintrag `neustart`; nur Einträge danach zählen (`geltendeBelohnungen` statt `c.belohnungen` benutzen!).
 
 ## Oberfläche
 - Spieler-Leiste: Charakter, Team, Karte (Spielfeld), Verlauf, Mehr. SL-Leiste: Pult, Team, Karte, Verlauf, Mehr

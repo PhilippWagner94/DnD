@@ -6,6 +6,7 @@ import { WerteTabelle } from '../../components/WerteTabelle';
 import { ELEMENTE, STATS } from '../../data/balance';
 import { klasseNachId } from '../../data/klassen';
 import { volkNachId } from '../../data/voelker';
+import { geltendeBelohnungen } from '../../lib/neustart';
 import { darfSteuern, steuertFremd } from '../../lib/rolle';
 import { belohnungText, DAUER_TEXT } from '../../lib/belohnung';
 import { abgeleitet, aktiveEffekte, gesamtEp, gesamtWerte, istFertig, levelAusEp, manaRechnung, punkteUebrig, schnellanlage, stufe } from '../../lib/werte';
@@ -109,9 +110,9 @@ export default function CharakterPage() {
       <Section
         title="Werte"
         aktion={
-          steuerbar && uebrig > 0 ? (
+          steuerbar && (uebrig > 0 || stufe(c) === 1) ? (
             <button className="link" onClick={() => setVerteilen(!verteilen)}>
-              {verteilen ? 'Fertig' : `${uebrig} Punkte verteilen`}
+              {verteilen ? 'Fertig' : uebrig > 0 ? `${uebrig} Punkte verteilen` : 'Punkte ändern'}
             </button>
           ) : undefined
         }
@@ -179,11 +180,11 @@ export default function CharakterPage() {
         </>
       ) : null}
 
-      {c.belohnungen?.length ? (
+      {geltendeBelohnungen(c).length ? (
         <>
           <Section title="Belohnungen" />
           <Card>
-            {[...c.belohnungen]
+            {[...geltendeBelohnungen(c)]
               .sort((a, b) => b.zeit.localeCompare(a.zeit))
               .map((b) => (
                 <p key={b.id}>

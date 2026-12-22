@@ -5,7 +5,6 @@ import { gelernteSkills, itemSkills, resistenzen, ruestungsWert, schwaechen, waf
 import type { GegnerId } from '../data/bilder';
 import { GEGNER_WERTE } from '../data/gegner';
 import { klasseNachId } from '../data/klassen';
-import type { GegnerGruppe } from '../data/missionen/typen';
 import type { Charakter, Element, StatId, WuerfelArt } from './typen';
 import { abgeleitet, gesamtWerte } from './werte';
 
@@ -265,7 +264,7 @@ export function reihenfolgeBestimmen(t: Teilnehmer[], w6: () => number): { reihe
 }
 
 /** Stellt Spieler unten, Gegner oben auf freie Felder. */
-export function aufstellen(k: Karte, spieler: Charakter[], gruppen: GegnerGruppe[]): Teilnehmer[] {
+export function aufstellen(k: Karte, spieler: Charakter[], gruppen: { gegner: GegnerId; anzahl: number; leben?: number }[]): Teilnehmer[] {
   const frei = (zeilen: number[]) => {
     const l: { x: number; y: number }[] = [];
     for (const y of zeilen) for (let x = 0; x < k.breite; x++) if (begehbar(feld(k, x, y))) l.push({ x, y });
@@ -276,7 +275,7 @@ export function aufstellen(k: Karte, spieler: Charakter[], gruppen: GegnerGruppe
   const oben = mitte(frei([0, 1]));
   const t: Teilnehmer[] = spieler.map((c, i) => spielerTeilnehmer(c, unten[i % unten.length]));
   let i = 0;
-  for (const g of gruppen) for (let n = 1; n <= g.anzahl; n++) t.push(gegnerTeilnehmer(g.gegner, n, oben[i++ % oben.length]));
+  for (const g of gruppen) for (let n = 1; n <= g.anzahl; n++) t.push({ ...gegnerTeilnehmer(g.gegner, n, oben[i++ % oben.length]), ...(g.leben ? { leben: g.leben, lebenMax: g.leben } : {}) });
   return t;
 }
 

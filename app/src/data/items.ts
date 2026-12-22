@@ -66,6 +66,8 @@ export const ITEMS: Item[] = [
   { id: 'hammer', name: 'Hammer', typ: 'waffe', art: 'einhand', wuerfel: 'W4', bonus: 1, schadensart: 'schlag', stat: 'staerke', reichweite: 1 },
   { id: 'dolch', name: 'Dolch', typ: 'waffe', art: 'einhand', wuerfel: 'W4', bonus: 0, schadensart: 'stich', stat: 'geschick', reichweite: 1 },
   { id: 'frostdolch', name: 'Frostdolch', typ: 'waffe', art: 'einhand', wuerfel: 'W4', bonus: 2, schadensart: 'stich', element: 'wasser', stat: 'geschick', reichweite: 1, hinweis: 'Fund aus dem Eislabyrinth' },
+  { id: 'kraehendolch', name: 'Krähendolch', typ: 'waffe', art: 'einhand', wuerfel: 'W6', bonus: 0, schadensart: 'stich', stat: 'geschick', reichweite: 1, boni: { initiative: 1 }, hinweis: 'gehörte Krall' },
+  { id: 'glockenhammer', name: 'Glockenhammer', typ: 'waffe', art: 'einhand', wuerfel: 'W6', bonus: 2, schadensart: 'schlag', stat: 'staerke', reichweite: 1, hinweis: 'summt leise' },
   // Zweihand
   { id: 'kampfstab', name: 'Kampfstab', typ: 'waffe', art: 'zweihand', wuerfel: 'W6', bonus: 0, schadensart: 'schlag', stat: 'staerke', reichweite: 1 },
   { id: 'speer', name: 'Speer', typ: 'waffe', art: 'zweihand', wuerfel: 'W6', bonus: 0, schadensart: 'stich', stat: 'geschick', reichweite: 2 },
@@ -73,6 +75,7 @@ export const ITEMS: Item[] = [
   { id: 'zweihaender', name: 'Zweihänder', typ: 'waffe', art: 'zweihand', wuerfel: 'W8', bonus: 1, schadensart: 'schnitt', stat: 'staerke', reichweite: 1 },
   // Fernkampf
   { id: 'bogen', name: 'Bogen', typ: 'waffe', art: 'fern', wuerfel: 'W6', bonus: 0, schadensart: 'stich', stat: 'geschick', reichweite: 6 },
+  { id: 'geweihbogen', name: 'Geweihbogen', typ: 'waffe', art: 'fern', wuerfel: 'W8', bonus: 0, schadensart: 'stich', element: 'pflanzen', stat: 'geschick', reichweite: 6, hinweis: 'aus dem Geweih des Hollerkönigs' },
   { id: 'armbrust', name: 'Armbrust', typ: 'waffe', art: 'fern', wuerfel: 'W8', bonus: 0, schadensart: 'stich', stat: 'geschick', reichweite: 6, nachladen: true },
   { id: 'schleuder', name: 'Steinschleuder', typ: 'waffe', art: 'fern', wuerfel: 'W4', bonus: 0, schadensart: 'schlag', stat: 'geschick', reichweite: 4 },
   { id: 'pistole', name: 'Repetierpistole', typ: 'waffe', art: 'fern', wuerfel: 'W8', bonus: 1, schadensart: 'stich', stat: 'geschick', reichweite: 4, nachladen: true },
@@ -89,6 +92,7 @@ export const ITEMS: Item[] = [
   // Rüstung
   { id: 'lederkappe', name: 'Lederkappe', typ: 'ruestung', slot: 'kopf', ruestung: 1 },
   { id: 'eisenhelm', name: 'Eisenhelm', typ: 'ruestung', slot: 'kopf', ruestung: 2 },
+  { id: 'hollerkranz', name: 'Hollerkranz', typ: 'ruestung', slot: 'kopf', ruestung: 1, resistenzen: ['pflanzen'], boni: { glauben: 1, intelligenz: 1 }, hinweis: 'blüht das ganze Jahr' },
   { id: 'lederwams', name: 'Lederwams', typ: 'ruestung', slot: 'brust', ruestung: 1 },
   { id: 'kettenhemd', name: 'Kettenhemd', typ: 'ruestung', slot: 'brust', ruestung: 2, resistenzen: ['schnitt'] },
   { id: 'plattenruestung', name: 'Plattenrüstung', typ: 'ruestung', slot: 'brust', ruestung: 3, bewegung: -1 },
@@ -98,6 +102,7 @@ export const ITEMS: Item[] = [
   { id: 'beinschienen', name: 'Beinschienen', typ: 'ruestung', slot: 'beine', ruestung: 2 },
   // Sonstiges
   { id: 'heiltrank', name: 'Heiltrank', typ: 'sonstiges', verbrauch: { leben: 8 } },
+  { id: 'quellwasser', name: 'Quellwasser', typ: 'sonstiges', verbrauch: { leben: 10 }, hinweis: 'aus der Quelle des Hollerkönigs' },
   { id: 'seil', name: 'Seil', typ: 'sonstiges' },
   { id: 'fackel', name: 'Fackel', typ: 'sonstiges' },
 ];

@@ -1,4 +1,5 @@
 import { darfTragen, itemNachId, itemSuchen, SLOT_NAME, STARTAUSRUESTUNG, type Item, type Ruestung, type Slot, type Waffe } from '../data/items';
+import { geltendeBelohnungen } from './neustart';
 import { skillNachId, type Skill } from '../data/skills';
 import { volkNachId } from '../data/voelker';
 import type { Charakter, Element, StatId } from './typen';
@@ -30,7 +31,7 @@ export function inventarEintraege(c: Charakter): InventarEintrag[] {
   };
   (c.klasse ? STARTAUSRUESTUNG[c.klasse] : []).forEach((id, n) => add(id, 'start', `start:${id}:${n}`));
   (c.inventar ?? []).forEach((t, n) => add(t, 'inventar', `inv:${n}`));
-  for (const b of c.belohnungen ?? []) if (b.art === 'gegenstand' && b.gegenstand) add(b.gegenstand, 'belohnung', `bel:${b.id}`, b.item);
+  for (const b of geltendeBelohnungen(c)) if (b.art === 'gegenstand' && b.gegenstand) add(b.gegenstand, 'belohnung', `bel:${b.id}`, b.item);
   return liste;
 }
 

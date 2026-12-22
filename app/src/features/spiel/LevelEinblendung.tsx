@@ -34,8 +34,8 @@ export function LevelEinblendung() {
     }
     setGesehen(neu);
   };
-  if (vorher === undefined) {
-    // erstes Mal: still merken
+  if (vorher === undefined || lv < vorher) {
+    // erstes Mal oder Abstieg/Neustart: still merken
     queueMicrotask(merken);
     return null;
   }

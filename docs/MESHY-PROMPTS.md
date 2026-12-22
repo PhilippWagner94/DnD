@@ -158,3 +158,21 @@ Hand-drawn fantasy region map on aged parchment, seen from above, illustrated st
 | gebiet-wald.webp | `a dense forest with a small clearing and a winding path` |
 | gebiet-dorf.webp | `a small village with a few houses, fields and a road` |
 | gebiet-hoehle.webp | `the inside of an ice cave, seen from above, with a glowing blue pool in the middle` |
+
+## E) Gegner Mission 1 „Die stumme Glocke“ (5, noch offen)
+
+Quadratisch (1024² oder 2048²), Ablage als `app/public/icons/<name>.png`. Danach `python3 scripts/vorschaubilder.py` und in
+`app/src/data/bilder.ts` beim Gegner die Angabe `ohneBild` löschen. Bis dahin zeigt die App ein Symbol. Räuber gibt es schon.
+
+Gemeinsamer Anfang:
+```
+2D fantasy RPG enemy full-body illustration, stylized hand-painted look, clean bold outline, soft cel shading, full body, standing in a relaxed neutral pose, front-facing, entire figure from head to feet visible, centered, neutral plain light-grey background, consistent proportions and lighting across the whole set, no text, no frame, no watermark, square format. Enemy version: menacing expression, slightly darker palette, same painted style as the hero portraits. Subject:
+```
+
+| Datei | Ende des Prompts |
+|---|---|
+| gegner_wurzelwicht.png | `small waist-high goblin-like creature made of tangled roots and wet soil, hollow dark holes instead of eyes, twig fingers, a few autumn leaves. Main colour: earth brown.` |
+| gegner_nebelwolf.png | `spectral wolf as big as a calf, dark fur dissolving into pale mist at legs and tail, sickly green glowing eyes. Main colour: grey-green.` |
+| gegner_moosgolem.png | `huge hunched stone golem overgrown with moss and glowing green fungi, massive fists, a pulsing amber lump in its chest. Main colour: moss green and grey.` |
+| gegner_hollerkoenig.png | `ancient giant stag spirit king, fur of moss and bark, elderberry blossoms, one mighty antler and one broken antler stump, sad glowing golden eyes. Main colour: deep forest green and gold.` |
+| gegner_glockenschatten.png | `shadow demon shaped like a large floating bell of black smoke, many faint screaming faces in it, a glowing violet clapper inside. Main colour: black and violet.` |

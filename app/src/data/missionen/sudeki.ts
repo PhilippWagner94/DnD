@@ -1,6 +1,6 @@
 import type { Mission } from './typen';
 
-// Mission 1 „Sudeki“ (früher „Mission 2“ der Excel-Liste), zugleich Testmission.
+// Tutorial „Sudeki“ (früher Mission 1, davor „Mission 2“ der Excel-Liste).
 // Szenenfolge nach docs/KONZEPT.md Abschnitt 11 und dem Phase-1-Auftrag, leicht ausgebaut.
 // Proben sind auf das neue Wertesystem umgerechnet (W20 + Stat/2 ≥ Schwierigkeit, KONZEPT Abschnitt 16):
 // aus „Intelligenz 21+“ (alte Rechnung W20 + voller Stat) wird „Intelligenz, schwer (16)“.
@@ -8,7 +8,8 @@ import type { Mission } from './typen';
 export const SUDEKI: Mission = {
   id: 'sudeki',
   version: 1,
-  nummer: 1,
+  nummer: 0,
+  tutorial: true,
   titel: 'Sudeki',
   untertitel: 'Flucht ins Eis',
   beschreibung:
@@ -223,7 +224,7 @@ export const SUDEKI: Mission = {
     {
       id: 'schwimmrennen',
       gebiet: 'kueste',
-      spezial: { typ: 'rennen', ziel: 100, stat: 'geschick', boostStat: 'ausdauer', was: 'Schwimmen', verfolger: { name: 'Schwertrobben', ab: 2, bonus: 4, schaden: 'W6' }, folgen: [{ text: 'Die Schwertrobben erwischen euch kurz vor dem Ufer', leben: 5 }, { text: 'Halb erfroren an Land gespült', leben: 2, stat: 'ausdauer', wert: -1 }] },
+      spezial: { typ: 'rennen', ziel: 100, stat: 'geschick', boostStat: 'ausdauer', was: 'Schwimmen', verfolger: { name: 'Schwertrobben', symbol: '🦈', ab: 2, bonus: 4, schaden: 'W6' }, folgen: [{ text: 'Die Schwertrobben erwischen euch kurz vor dem Ufer', leben: 5 }, { text: 'Halb erfroren an Land gespült', leben: 2, stat: 'ausdauer', wert: -1 }] },
       titel: 'Schwimmen um das Leben',
       typ: 'rennen',
       vorlesetext:
@@ -379,8 +380,8 @@ export const SUDEKI: Mission = {
           misserfolg: 'Die Kammer bleibt leer. (Aniq kann einmal einen Tipp geben.)',
         },
       ],
-      belohnung: { ep: 40, gegenstaende: ['Frostdolch (2 Stich, 1 Wasser)'], text: 'Ende von Mission 1.' },
-      geheim: 'Der Frostdolch ist der Schlüssel zu Mission 2. Aniq erkennt ihn als Waffe seiner Ahnen.',
+      belohnung: { ep: 40, gegenstaende: ['Frostdolch (2 Stich, 1 Wasser)'], text: 'Ende des Tutorials.' },
+      geheim: 'Aniq erkennt den Frostdolch als Waffe seiner Ahnen. Mit Mission 1 beginnt eine neue Geschichte bei Level 1.',
     },
   ],
 };

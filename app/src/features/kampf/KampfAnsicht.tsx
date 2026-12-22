@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Balken, Button, Card, Chip, Section } from '../../components/ui';
+import { PlatzhalterBild } from '../../components/Figur';
 import { bildUrl, figurDatei, GEGNER } from '../../data/bilder';
 import { klasseNachId } from '../../data/klassen';
 import { skillNachId, type Skill } from '../../data/skills';
@@ -70,9 +71,10 @@ function ringFarbe(t: Teilnehmer, chars: Charakter[]): string {
 
 function Token({ t, chars, klein }: { t: Teilnehmer; chars: Charakter[]; klein?: boolean }) {
   const bild = tokenBild(t, chars);
+  const ohneBild = t.gegner ? GEGNER[t.gegner].ohneBild : undefined;
   return (
     <span className={`token ${t.art} ${lebt(t) ? '' : 'boden'} ${klein ? 'klein' : ''}`} style={{ borderColor: ringFarbe(t, chars) }} title={t.name}>
-      {bild ? <img src={bild} alt="" /> : <b>{t.name.slice(0, 1)}</b>}
+      {ohneBild ? <PlatzhalterBild {...ohneBild} /> : bild ? <img src={bild} alt="" /> : <b>{t.name.slice(0, 1)}</b>}
     </span>
   );
 }
