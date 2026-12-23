@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Balken, Button, Card, Chip, Section } from '../../components/ui';
 import { PlatzhalterBild } from '../../components/Figur';
-import { bildUrl, figurDatei, GEGNER } from '../../data/bilder';
+import { ausschnittStil, bildUrl, figurDatei, GEGNER } from '../../data/bilder';
 import { klasseNachId } from '../../data/klassen';
 import { skillNachId, skillWerte, zustandText, type Skill, type Zustand } from '../../data/skills';
 import {
@@ -72,7 +72,7 @@ function Token({ t, chars, klein }: { t: Teilnehmer; chars: Charakter[]; klein?:
   const ohneBild = t.gegner ? GEGNER[t.gegner].ohneBild : undefined;
   return (
     <span className={`token ${t.art} ${lebt(t) ? '' : 'boden'} ${klein ? 'klein' : ''}`} style={{ borderColor: ringFarbe(t, chars) }} title={t.name}>
-      {ohneBild ? <PlatzhalterBild {...ohneBild} /> : bild ? <img src={bild} alt="" /> : <b>{t.name.slice(0, 1)}</b>}
+      {ohneBild ? <PlatzhalterBild {...ohneBild} /> : bild ? <img src={bild} alt="" style={t.gegner ? ausschnittStil(GEGNER[t.gegner].datei) : undefined} /> : <b>{t.name.slice(0, 1)}</b>}
     </span>
   );
 }

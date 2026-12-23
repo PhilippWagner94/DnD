@@ -811,6 +811,7 @@ try {
     await page.click('.nav >> text=Karte');
     await sichtbar(page, '[data-test=spieler-entscheidung] >> text=Erst alle in den Turm bringen');
     if ((await page.textContent('[data-test=szene]')).includes('vertraut euch')) throw new Error('Spieler sieht die Vorschau der Spielleitung');
+    await sichtbar(page, '[data-test=gebietskarte] img[src*="szene-hollergrund"]');
     await page.screenshot({ path: SCREENS + '52-spieler-szene.png', fullPage: true });
     ok('Spieler sieht Szene und Entscheidung, aber nicht die Folgen');
     await page.click('[data-test=rollenleiste] >> text=Spielleitung');

@@ -1,4 +1,4 @@
-import { bildUrl } from '../data/bilder';
+import { ausschnittStil, bildUrl } from '../data/bilder';
 
 /** Platzhalter für Gegner, deren Bild noch fehlt. */
 export function PlatzhalterBild({ symbol, farbe }: { symbol: string; farbe: string }) {
@@ -13,7 +13,7 @@ export function PlatzhalterBild({ symbol, farbe }: { symbol: string; farbe: stri
 export function Figur({ datei, groesse = 48, titel, ohneBild }: { datei: string; groesse?: number; titel?: string; ohneBild?: { symbol: string; farbe: string } }) {
   return (
     <span className="figur" style={{ width: groesse, height: groesse }} title={titel}>
-      {ohneBild ? <PlatzhalterBild {...ohneBild} /> : <img src={bildUrl(datei)} alt={titel ?? ''} />}
+      {ohneBild ? <PlatzhalterBild {...ohneBild} /> : <img src={bildUrl(datei)} alt={titel ?? ''} style={ausschnittStil(datei)} />}
     </span>
   );
 }

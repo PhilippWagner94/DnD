@@ -5,7 +5,7 @@ Diese Datei wird nach jeder Änderung an der App mit aktualisiert (Zeile „Stan
 
 ```
 Projekt: meine DnD-PWA, Repo PhilippWagner94/DnD (App in app/), Daten-Repo PhilippWagner94/Apps_privat (Ordner dnd/).
-Stand: v0.14.0 vom 22.12.2026 – Phasen 1–7 fertig, zuletzt Skills und Gegenstände ausgebaut, davor Mission 1 „Die stumme Glocke“.
+Stand: v0.15.0 vom 23.12.2026 – Phasen 1–7 fertig, zuletzt Bilder für Mission 1, davor Skills und Gegenstände ausgebaut.
 
 Lies zuerst nur UEBERGABE.md im Repo-Root, das reicht als Einstieg. PROJEKT-BACKUP.md und docs/KONZEPT.md nur gezielt
 durchsuchen, wenn du ein Detail brauchst, nicht komplett lesen. Antworte auf Deutsch, kurz, ohne unnötige Rückfragen

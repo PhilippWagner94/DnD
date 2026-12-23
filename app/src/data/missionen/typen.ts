@@ -117,6 +117,8 @@ export interface Szene {
   spezial?: SpezialVorgabe;
   /** Gebietskarte für die Erkundung; ohne Angabe aus dem Text geraten */
   gebiet?: GebietArt;
+  /** Szenenbild statt Gebietskarte: Dateiname in public/karten ohne Endung, mehrere Szenen dürfen dasselbe nutzen */
+  bild?: string;
   /** Aussehen der Karte; ohne Angabe aus dem Text geraten */
   boden?: 'planken' | 'stein' | 'schnee' | 'gras' | 'sand' | 'erde';
 }

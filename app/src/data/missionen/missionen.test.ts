@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GEGNER } from '../bilder';
 import { itemSuchen } from '../items';
@@ -77,5 +78,11 @@ describe('Die stumme Glocke', () => {
     const k = GLOCKE.szenen.filter((s) => s.typ === 'kampf');
     expect(k).toHaveLength(6);
     for (const s of k) expect(s.niederlage, s.id).toBeTruthy();
+  });
+});
+
+describe('Szenenbilder', () => {
+  it('jede Szene von Mission 1 hat ein vorhandenes Bild', () => {
+    for (const s of GLOCKE.szenen) expect(existsSync(`public/karten/${s.bild}.webp`), s.id).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 22.12.2026, Version 0.14.0 (Phase 7 fertig, Mission 1 gebaut, Skills ausgebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 23.12.2026, Version 0.15.0 (Phase 7 fertig, Mission 1 gebaut, Skills ausgebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -289,6 +289,13 @@ app/
 - **Balance:** Klassen in gleicher Gruppe verglichen (Runden bis zum Sieg, Restleben), Barde war deutlich schwächer und wurde angehoben.
   Endgegner von Mission 1 haben dafür etwas mehr Leben.
 
+## Bilder für Mission 1 (0.15.0)
+- Fünf Gegnerbilder von Philipp (Meshy) ersetzen die Symbole. `ohneBild` bleibt als Platzhalter für künftige Gegner.
+- Runde Figuren: `ausschnitt` am Gegner (Mitte und Zoom), wenn der Kopf nicht oben in der Mitte sitzt.
+- Neun Szenenbilder, aus den quadratischen Meshy-Bildern auf quer zugeschnitten (Ränder weg). Grund: Das allgemeine Höhlenbild ist eine Eishöhle
+  und passte nicht unter den Wald. Mehrere Szenen teilen sich ein Bild. Vier Bilder waren reine Landschaften ohne Szene; zwei davon passen als
+  Hohlweg/Mühle und „Freier Wald“, der Rest bleibt ungenutzt.
+
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
   liegen in `kampf.json` mit eigener ID. So funktionieren Abgleich, WLAN und Offline-Warteschlange ohne neue Datei. Stand: `lib/spezial.ts`.
@@ -338,3 +345,4 @@ app/
 - **0.12.0 (22.12.2026)** Spieltest-Feedback: SL heilt, Konsequenzen, gemischter Verlauf, Würfe je Angriff, Gegenstände anpassen, Labyrinth und Rätsel neu.
 - **0.13.0 (22.12.2026)** Mission 1 „Die stumme Glocke“, Entscheidungen mit Spätfolgen, Sudeki als Tutorial, Neustart auf Level 1, Simulation.
 - **0.14.0 (22.12.2026)** Skills ausgebaut (Start-Skill, 8 je Klasse, neue Wirkungen), 44 neue Gegenstände, Schmuck, Barden-Mana über Charisma.
+- **0.15.0 (23.12.2026)** Gegner- und Szenenbilder für Mission 1.
