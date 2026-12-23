@@ -180,7 +180,7 @@ Gemeinsamer Anfang:
 ## F) Szenenbilder
 
 Ablage: `app/public/karten/szene-<name>.webp`, quer ca. 3:2, in der Mission bei der Szene als `bild` eintragen. Meshy liefert quadratisch: zuschneiden.
-Immer Anfang **und** Szene zusammen in ein Feld kopieren, sonst kommt nur eine beliebige Landschaft heraus. Noch offen, optional:
+Immer Anfang **und** Szene zusammen in ein Feld kopieren, sonst kommt nur eine beliebige Landschaft heraus. Beispiel (alte Mühle, fertig 23.12.):
 ```
 Detailed hand-painted fantasy landscape illustration, atmospheric lighting, rich but muted colours, no characters, no text, no frame. Scene: an abandoned old wooden watermill at night beside a small stream, broken water wheel, warm light shining through cracks in the shutters, dark autumn forest and thin fog behind it
 ```
