@@ -263,7 +263,7 @@ export const GLOCKE: Mission = {
     {
       id: 'muehle',
       gebiet: 'dorf',
-      bild: 'szene-huegel',
+      bild: 'szene-muehle',
       titel: 'Die alte Mühle',
       typ: 'erkundung',
       vorlesetext:
@@ -286,7 +286,7 @@ export const GLOCKE: Mission = {
     {
       id: 'muehle-list',
       gebiet: 'dorf',
-      bild: 'szene-huegel',
+      bild: 'szene-muehle',
       titel: 'Durch die Hintertür',
       typ: 'ereignis',
       vorlesetext:
@@ -318,7 +318,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-muehle',
       gebiet: 'dorf',
-      bild: 'szene-huegel',
+      bild: 'szene-muehle',
       boden: 'planken',
       titel: 'Kampf in der Mühle',
       typ: 'kampf',

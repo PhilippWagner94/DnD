@@ -1,6 +1,6 @@
 # DnD-App – Projekt-Backup für spätere Chats
 
-Stand: 23.12.2026, Version 0.15.0 (Phase 7 fertig, Mission 1 gebaut, Skills ausgebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
+Stand: 23.12.2026, Version 0.15.1 (Phase 7 fertig, Mission 1 gebaut, Skills ausgebaut). Konzept und alle inhaltlichen Entscheidungen: `docs/KONZEPT.md`.
 App: https://philippwagner94.github.io/DnD/ · Daten: `PhilippWagner94/Apps_privat`, Ordner `dnd/`.
 
 ## Stand
@@ -294,7 +294,7 @@ app/
 - Runde Figuren: `ausschnitt` am Gegner (Mitte und Zoom), wenn der Kopf nicht oben in der Mitte sitzt.
 - Neun Szenenbilder, aus den quadratischen Meshy-Bildern auf quer zugeschnitten (Ränder weg). Grund: Das allgemeine Höhlenbild ist eine Eishöhle
   und passte nicht unter den Wald. Mehrere Szenen teilen sich ein Bild. Vier Bilder waren reine Landschaften ohne Szene; zwei davon passen als
-  Hohlweg/Mühle und „Freier Wald“, der Rest bleibt ungenutzt.
+  Hohlweg und „Freier Wald“, der Rest bleibt ungenutzt.
 
 ## Entscheidungen in Phase 7
 - **Gemeinsames Log:** Minispiel-Ereignisse (`spStart`, `spRennen`, `spVerfolger`, `spSchritt`, `spHinweis`, `spEingabe`, `spEnde`)
@@ -346,3 +346,4 @@ app/
 - **0.13.0 (22.12.2026)** Mission 1 „Die stumme Glocke“, Entscheidungen mit Spätfolgen, Sudeki als Tutorial, Neustart auf Level 1, Simulation.
 - **0.14.0 (22.12.2026)** Skills ausgebaut (Start-Skill, 8 je Klasse, neue Wirkungen), 44 neue Gegenstände, Schmuck, Barden-Mana über Charisma.
 - **0.15.0 (23.12.2026)** Gegner- und Szenenbilder für Mission 1.
+- **0.15.1 (23.12.2026)** Eigenes Bild für die alte Mühle.
