@@ -132,7 +132,7 @@ function Szene({ m, s, figur }: { m: Mission; s: Spielstand; figur?: Charakter }
   const eigene = figur ? eigeneWuensche(wuensche, s, figur.id).slice(0, 2) : [];
   return (
     <>
-      {szene ? <GebietsKarte missionId={m.id} szeneId={szene.id} titel={szene.titel} text={szene.vorlesetext} art={szene.gebiet} /> : null}
+      {szene ? <GebietsKarte missionId={m.id} szeneId={szene.id} titel={szene.titel} text={szene.vorlesetext} art={szene.gebiet} eigenesBild={szene.bild} /> : null}
       {szene ? (
         <Card>
           <div data-test="szene">
@@ -337,7 +337,7 @@ function SlSzenenKarte({ m, s }: { m: Mission; s: Spielstand }) {
   if (!szene) return null;
   return (
     <>
-      <GebietsKarte missionId={m.id} szeneId={szene.id} titel={szene.titel} text={szene.vorlesetext} art={szene.gebiet} />
+      <GebietsKarte missionId={m.id} szeneId={szene.id} titel={szene.titel} text={szene.vorlesetext} art={szene.gebiet} eigenesBild={szene.bild} />
       <p className="muted klein mitte">
         {m.titel} · {szene.titel}
       </p>

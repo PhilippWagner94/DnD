@@ -5,16 +5,17 @@
 > (Entscheidungen je Version, chronologisch) und `docs/KONZEPT.md` (Regelwerk, Ideen) – dort **nur gezielt suchen** (`grep`), nicht ganz lesen.
 
 ## Stand
-- **Version 0.14.0** (22.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#20). App läuft: https://philippwagner94.github.io/DnD/
-- Letzte Änderung: **Skills ausgebaut** (Start-Skill + 8 je Klasse, Flächen, Zustände, Stärkungen, Gift, Aussetzen), **44 neue Gegenstände**
+- **Version 0.15.0** (23.12.2026), Phasen 1–7 fertig, alles in `main` gemergt (PR #1–#21). App läuft: https://philippwagner94.github.io/DnD/
+- Letzte Änderung: Bilder für alle Gegner und Szenen von Mission 1 (`bild` an der Szene, Dateien `public/karten/szene-*.webp`).
+- Davor: **Skills ausgebaut** (Start-Skill + 8 je Klasse, Flächen, Zustände, Stärkungen, Gift, Aussetzen), **44 neue Gegenstände**
   mit Seltenheit und neuem Platz „Schmuck“, Mana der Barden über Charisma.
 - Davor: **Mission 1 „Die stumme Glocke“** (26 Szenen, Skript `docs/MISSION-1.md`), Entscheidungen mit Spätfolgen (Merker),
   Sudeki ist jetzt das Tutorial, Neustart aller Charaktere auf Level 1, Mission neu beginnen, automatische Simulation.
-- Tests: 236 Unit-Tests (`npm test`), Browser-Smoke-Test 78 Schritte (`npm run smoke`), beide grün.
+- Tests: 237 Unit-Tests (`npm test`), Browser-Smoke-Test 78 Schritte (`npm run smoke`), beide grün.
 
 ## Offen / nächste Schritte
-- **Bilder für 5 neue Gegner** (Wurzelwicht, Nebelwolf, Moosgolem, Hollerkönig, Glockenschatten): Prompts in `docs/MESHY-PROMPTS.md`
-  Abschnitt E. Bis dahin Symbole (`ohneBild` in `data/bilder.ts`).
+- Optional: eigenes Bild für die alte Mühle (3 Szenen nutzen bisher `szene-huegel`), Prompt in `docs/MESHY-PROMPTS.md` Abschnitt F.
+- Ideen für neue Spielmodi (Mission 2): Schleichen, Belagerung, Ermittlung mit verteilten Hinweisen, Geheimauftrag.
 - Mission 2: Aufhänger „sieben Glocken“, Frau in Grau (Ende von Mission 1). Die drei Enden und Merker könnten dorthin mitgenommen werden.
 - Phase 8: Porträts/Icons (Meshy bzw. Higgsfield, Prompts in `docs/MESHY-PROMPTS.md`), Feinschliff, Backup-Export prüfen.
 - Nach dem nächsten Spieltest prüfen: Schaden (Schnitt zählt ohne Rüstung doppelt), Labyrinth-Länge (Simulation: im Schnitt ca. 23 Züge),

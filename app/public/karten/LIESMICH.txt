@@ -2,3 +2,5 @@ Bilder für Karten (optional). Siehe docs/MESHY-PROMPTS.md, Abschnitte C und D.
 kampf-<boden>.webp  (planken, stein, schnee, gras, sand, erde) – Hintergrund der Kampfkarte, 4:5 hochkant
 gebiet-<art>.webp   (meer, kueste, berge, tal, eis, wald, dorf, hoehle) – Gebietskarte, 3:2 quer
 gebiet-<mission>-<szene>.webp – Gebietskarte nur für diese Szene (hat Vorrang)
+
+szene-<name>.webp   – Szenenbild, in der Mission bei der Szene als `bild` eingetragen (mehrere Szenen möglich)

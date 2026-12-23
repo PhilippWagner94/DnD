@@ -1,5 +1,7 @@
 # DnD-App – Ideensammlung (Stand 15.12.2026, v2 mit Antworten)
 
+> **Hinweis (22.12.2026):** „Sudeki“ heißt hier noch Mission 1. Inzwischen ist es das Tutorial; Mission 1 ist „Die stumme Glocke“ (`MISSION-1.md`).
+
 Private PWA für Philipp (Spielleitung) und 3–4 Mitspielende (mind. 3 Spieler). Nur eine Gedankensammlung, noch kein Code.
 Repo: `PhilippWagner94/DnD` · Daten/Sync: `PhilippWagner94/Apps_privat` (Ordner `dnd/`) · Stack und Lehren: `PhilippWagner94/Allgemein/app-learnings.md`
 

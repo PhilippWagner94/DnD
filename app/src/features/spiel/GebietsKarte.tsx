@@ -78,11 +78,11 @@ function FormSvg({ f }: { f: Form }) {
   }
 }
 
-/** Grobe Karte des Gebiets (kein Raster). Bilder unter public/karten/: gebiet-<mission>-<szene>.webp oder gebiet-<art>.webp ersetzen die Zeichnung. */
-export function GebietsKarte({ missionId, szeneId, titel, text, art }: { missionId: string; szeneId: string; titel: string; text: string; art?: GebietArt }) {
+/** Szenenbild oder grobe Karte des Gebiets (kein Raster). Bilder unter public/karten/: gebiet-<mission>-<szene>.webp oder gebiet-<art>.webp ersetzen die Zeichnung. */
+export function GebietsKarte({ missionId, szeneId, titel, text, art, eigenesBild }: { missionId: string; szeneId: string; titel: string; text: string; art?: GebietArt; eigenesBild?: string }) {
   const g = art ?? gebietRaten(`${titel} ${text}`);
   // Bild für genau diese Szene, sonst eins für die Gebietsart, sonst Zeichnung
-  const szenenBild = kartenBild(`gebiet-${missionId}-${szeneId}`);
+  const szenenBild = kartenBild(eigenesBild ?? `gebiet-${missionId}-${szeneId}`);
   const artBild = kartenBild(`gebiet-${g}`);
   const szenenDa = useBildDa(szenenBild);
   const artDa = useBildDa(artBild);
@@ -120,7 +120,7 @@ export function GebietsKarte({ missionId, szeneId, titel, text, art }: { mission
           <rect width={k.breite} height={k.hoehe} fill="url(#vignette)" />
         </svg>
       )}
-      <div className="gebiet-name">{GEBIET_NAME[g]}</div>
+      <div className="gebiet-name">{eigenesBild ? titel : GEBIET_NAME[g]}</div>
     </div>
   );
 }

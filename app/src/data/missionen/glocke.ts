@@ -20,6 +20,7 @@ export const GLOCKE: Mission = {
     {
       id: 'ankunft',
       gebiet: 'wald',
+      bild: 'szene-huegel',
       titel: 'Der Karren im Hohlweg',
       typ: 'gespraech',
       vorlesetext:
@@ -51,6 +52,7 @@ export const GLOCKE: Mission = {
     {
       id: 'fest',
       gebiet: 'dorf',
+      bild: 'szene-hollergrund',
       titel: 'Das Erntefest',
       typ: 'erkundung',
       vorlesetext:
@@ -94,6 +96,7 @@ export const GLOCKE: Mission = {
     {
       id: 'stille',
       gebiet: 'dorf',
+      bild: 'szene-hollergrund',
       titel: 'Die Stille',
       typ: 'ereignis',
       vorlesetext:
@@ -141,6 +144,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-feld',
       gebiet: 'dorf',
+      bild: 'szene-hollergrund',
       boden: 'erde',
       titel: 'Kampf im Rübenfeld',
       typ: 'kampf',
@@ -155,6 +159,7 @@ export const GLOCKE: Mission = {
     {
       id: 'auftrag',
       gebiet: 'dorf',
+      bild: 'szene-hollergrund',
       titel: 'Der Auftrag',
       typ: 'gespraech',
       vorlesetext:
@@ -193,6 +198,7 @@ export const GLOCKE: Mission = {
     {
       id: 'glockenturm',
       gebiet: 'dorf',
+      bild: 'szene-glockenturm',
       titel: 'Im Glockenturm',
       typ: 'erkundung',
       vorlesetext:
@@ -257,6 +263,7 @@ export const GLOCKE: Mission = {
     {
       id: 'muehle',
       gebiet: 'dorf',
+      bild: 'szene-huegel',
       titel: 'Die alte Mühle',
       typ: 'erkundung',
       vorlesetext:
@@ -279,6 +286,7 @@ export const GLOCKE: Mission = {
     {
       id: 'muehle-list',
       gebiet: 'dorf',
+      bild: 'szene-huegel',
       titel: 'Durch die Hintertür',
       typ: 'ereignis',
       vorlesetext:
@@ -310,6 +318,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-muehle',
       gebiet: 'dorf',
+      bild: 'szene-huegel',
       boden: 'planken',
       titel: 'Kampf in der Mühle',
       typ: 'kampf',
@@ -329,6 +338,7 @@ export const GLOCKE: Mission = {
     {
       id: 'waldpfad',
       gebiet: 'wald',
+      bild: 'szene-nebelwald',
       titel: 'Der Pfad im Nebel',
       typ: 'erkundung',
       vorlesetext:
@@ -376,6 +386,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-woelfe',
       gebiet: 'wald',
+      bild: 'szene-nebelwald',
       boden: 'gras',
       titel: 'Die Nebelwölfe',
       typ: 'kampf',
@@ -394,6 +405,7 @@ export const GLOCKE: Mission = {
     {
       id: 'runa',
       gebiet: 'wald',
+      bild: 'szene-nebelwald',
       titel: 'Runa',
       typ: 'gespraech',
       vorlesetext:
@@ -447,6 +459,7 @@ export const GLOCKE: Mission = {
     {
       id: 'verfolgung',
       gebiet: 'wald',
+      bild: 'szene-nebelwald',
       spezial: {
         typ: 'rennen',
         ziel: 80,
@@ -474,6 +487,7 @@ export const GLOCKE: Mission = {
     {
       id: 'krall',
       gebiet: 'wald',
+      bild: 'szene-nebelwald',
       titel: 'Krall',
       typ: 'ereignis',
       vorlesetext:
@@ -525,6 +539,7 @@ export const GLOCKE: Mission = {
     {
       id: 'tor',
       gebiet: 'hoehle',
+      bild: 'szene-wurzeltor',
       spezial: {
         typ: 'raetsel',
         frage: 'In den Torstein ist ein Ring aus Zeichen geritzt. Wer die Hand darauflegt, hört Stimmen, und jeder hört etwas anderes. Sagt laut, was ihr hört. Aber der Wald träumt schlecht: Eine der Stimmen lügt.',
@@ -548,6 +563,7 @@ export const GLOCKE: Mission = {
     {
       id: 'wurzelhallen',
       gebiet: 'hoehle',
+      bild: 'szene-wurzelhallen',
       spezial: {
         typ: 'labyrinth',
         waechter: 'Der Moosgolem',
@@ -572,6 +588,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-golem',
       gebiet: 'hoehle',
+      bild: 'szene-wurzeltor',
       boden: 'stein',
       titel: 'Der Moosgolem',
       typ: 'kampf',
@@ -593,6 +610,7 @@ export const GLOCKE: Mission = {
     {
       id: 'quelle',
       gebiet: 'hoehle',
+      bild: 'szene-quelle',
       titel: 'Die Quelle',
       typ: 'erkundung',
       vorlesetext:
@@ -635,6 +653,7 @@ export const GLOCKE: Mission = {
     {
       id: 'herz',
       gebiet: 'hoehle',
+      bild: 'szene-koenigssaal',
       titel: 'Der Hollerkönig',
       typ: 'gespraech',
       vorlesetext:
@@ -669,6 +688,7 @@ export const GLOCKE: Mission = {
     {
       id: 'pakt',
       gebiet: 'hoehle',
+      bild: 'szene-koenigssaal',
       titel: 'Ein neuer Vertrag',
       typ: 'gespraech',
       vorlesetext:
@@ -714,6 +734,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-koenig',
       gebiet: 'hoehle',
+      bild: 'szene-koenigssaal',
       boden: 'erde',
       titel: 'Der Zorn des Waldes',
       typ: 'kampf',
@@ -734,6 +755,7 @@ export const GLOCKE: Mission = {
     {
       id: 'kampf-schatten',
       gebiet: 'hoehle',
+      bild: 'szene-koenigssaal',
       boden: 'erde',
       titel: 'Der Glockenschatten',
       typ: 'kampf',
@@ -760,6 +782,7 @@ export const GLOCKE: Mission = {
     {
       id: 'ende-gebunden',
       gebiet: 'dorf',
+      bild: 'szene-glockenturm',
       titel: 'Die Marthe läutet',
       typ: 'gespraech',
       vorlesetext:
@@ -771,6 +794,7 @@ export const GLOCKE: Mission = {
     {
       id: 'ende-frei',
       gebiet: 'wald',
+      bild: 'szene-wildnis',
       titel: 'Freier Wald',
       typ: 'gespraech',
       vorlesetext:
@@ -782,6 +806,7 @@ export const GLOCKE: Mission = {
     {
       id: 'ende-pakt',
       gebiet: 'dorf',
+      bild: 'szene-hollergrund',
       titel: 'Der zweite Vertrag',
       typ: 'gespraech',
       vorlesetext:
@@ -792,6 +817,7 @@ export const GLOCKE: Mission = {
     {
       id: 'heimkehr',
       gebiet: 'dorf',
+      bild: 'szene-hollergrund',
       titel: 'Was bleibt',
       typ: 'gespraech',
       vorlesetext:
